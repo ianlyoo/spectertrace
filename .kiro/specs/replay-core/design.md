@@ -1098,6 +1098,7 @@ All under `packages/core/test/support/`, imported by relative path, not exported
 | P-12 | Monotonic restriction: when some rule already decided the verdict, adding a rule never makes it less restrictive in the order `evaluate < allow < ask < deny` (`unanswered` counts as `ask`). The first draft left out `evaluate`, which is the weakest by 5.4, and the condition "some rule already decided": with no rule applying, the default decides, and adding an `allow` rule can lower an `ask` default. | 5.4 |
 | P-13 | Parser accounting: every top-level key and every item of `rules` is in exactly one of: a rule, an invalid rule, an item of unmodelled content, an error. Nothing is dropped, and a malformed document gives no rules. | 5.13, 5.14, 5.19 |
 | P-14 | Shape lookup: `lookupCheckedShape` depends on the shape only (two rules with equal shapes get equal answers, whatever their scope, line or patterns), never throws, and answers `checked: true` only for a listed shape. | 5.21, 5.22 |
+| P-15 | Formatter round trip: for generated valid rules, `parsePermissions(formatRules(rules), scope)` has no errors, no invalid rules, no unmodelled content and the same keys, in the same order; formatting is deterministic and formatting what was read back gives the same text. | 5.23 |
 
 P-11 to P-14 follow from existing requirements and add no new IDs. P-4 and P-3 also run over adversarial inputs: one very long line, deep nesting, a line of 100000 `[`, lone surrogates, NUL bytes.
 

@@ -193,7 +193,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 7.1, 7.4, 7.5, 7.7, 7.8, 7.9_
   - Tests: golden test on a synthetic session and a synthetic ACP stream with secrets and paths in values and in keys. `[7.7]` every line that was JSON is still JSON and the line count is equal. `[7.9]` a non-JSON line is sanitized as text. `[7.8]` the report serialized to a string contains no part of any original value (checked for every replaced value of the golden test). `[7.5]` sanitizing the output again changes nothing.
 
-- [ ] 27. Sanitizer properties
+- [x] 27. Sanitizer properties
   - Add `arbitraries-secrets.ts` (every forbidden shape assembled from fragments at run time and embedded in JSON values, JSON keys, plain lines and multi-line key blocks) and the properties. No new source code is expected; failures are fixed in tasks 24 to 26.
   - _Requirements: 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 9.9, 9.12_
   - Tests: `P-8 [7.3 to 7.8, 9.9]` sanitizing is deterministic and idempotent, keeps line count, keeps JSON lines valid, leaves no pattern from design 9.2 in the output, gives equal values equal placeholders, and the report contains no substring (4 or more characters) of any replaced value. `P-9 [7.2, 7.6, 9.9, 9.12]` the sanitized output of a text with secrets in every position passes `node scripts/scan.mjs` (a temporary file; one process spawn per run over a combined text).
