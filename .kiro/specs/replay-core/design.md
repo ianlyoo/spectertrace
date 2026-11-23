@@ -322,10 +322,10 @@ Front end per `type`:
 | Line | Result |
 |---|---|
 | `runStarted`, `payloadSchema === 'acp'` | `turn_boundary` `run_start` (3.2) |
-| `runStarted`, other schema | The line and all following lines of that run are rejected `unsupported-schema`; result has `unsupportedSchema: { found }` (3.3). A run ends at `runFinished` / `runError` or the end of input. |
+| `runStarted`, other schema | The line and all following records of that run are rejected `unsupported-schema` (class `unsupported`); the result has `unsupportedSchema: { found, source }` for the first such run (3.3). `found` is a string `payloadSchema` as written, any other value as its JSON text cut at 100 characters, and `null` when the field is missing. A run ends at `runFinished` / `runError` (rejected with it) or the end of input. A `runStarted` always begins a new run and is judged on its own schema, so a supported run after an unsupported one is read. Blank and diagnostic lines inside the run keep their own reasons. |
 | `sessionUpdate` | by `update.sessionUpdate`, below |
 | `runFinished` | `turn_boundary` `run_end`, status `finished` (3.6) |
-| `runError` | `turn_boundary` `run_error` with the recorded error, status `error` (3.7). **⏳ pending**: no `runError` sample yet; the adapter stores whatever error fields exist in `raw` and takes a message only from known keys. |
+| `runError` | `turn_boundary` `run_error` with the recorded error, status `error` (3.7). **⏳ pending**: no `runError` sample yet. The whole record is in `raw`, and the error text is taken only from `data.error` (a string), `data.error.message`, or `data.message`, in that order, and is `null` otherwise. These keys are an assumption until task 39. |
 | other `type` | `unrecognized` |
 
 `update.sessionUpdate`:
@@ -346,7 +346,9 @@ Front end per `type`:
 
 For `session_info_update` the front end lifts `update._meta.kiro` to `fields` (this equals the IDE payload) and the nested `_meta.kiro` to its `_meta`, so `mapRecord` is identical for both formats. `unrecognized` events for known-but-uninteresting updates (focus, steering, available commands) are labelled by `recordType` so an app can hide them without losing them.
 
-**Run status (3.1, 3.8).** `finished` after a `runFinished`, `error` after a `runError`, `incomplete` when neither was seen. Events read before the end are kept.
+**Run status (3.1, 3.8).** The status follows the supported runs only: a supported `runStarted` sets `incomplete`, `runFinished` sets `finished`, `runError` sets `error`, and the last of these wins. A stream with no supported run, or whose last supported run has no end record, is `incomplete`. Events read before the end are kept. Unsupported runs do not change it.
+
+**Mapper tables.** The ACP adapter uses `ACP_MAPPERS`, which is the session table (5.3) plus the ACP-only types `run_start`, `run_end` and `run_error`. The session adapter uses the session table alone, so a session file with a record named `run_start` is an unknown type. A top-level ACP `type` the adapter does not know never goes through a table: it is an `unrecognized` Event with that type as `recordType`, so a stream record named `user` is not read as a prompt. A record with no string `type` is rejected as `bad-envelope`.
 
 **Prompts.** The sample stream has no user prompt update, so the ACP adapter emits no `prompt` Event today. If a `user_message_chunk` update appears in another sample it becomes `prompt`; until then it would be `unrecognized`.
 

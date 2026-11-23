@@ -337,3 +337,84 @@ export const arbApprovalSession: fc.Arbitrary<ApprovalSession> = fc
     for (let u = 0; u < specs.length; u++) while (take(u));
     return { text: lines.join('\n') + '\n', units };
   });
+
+// --- ACP stream records ---
+
+const UPDATE_TYPES = [
+  'agent_message_chunk', 'agent_thought_chunk', 'tool_call', 'tool_call_update', 'session_info_update',
+  'available_commands_update', 'config_option_update', 'user_message_chunk', 'plan', 'constructor', '__proto__', '',
+] as const;
+
+const arbSchema: fc.Arbitrary<JsonValue> = fc.oneof(
+  { weight: 8, arbitrary: fc.constant('acp') },
+  { weight: 2, arbitrary: fc.constantFrom('legacy-v0', 'ACP', 'acp ', '') },
+  { weight: 1, arbitrary: arbJson },
+);
+
+const arbAcpUpdate: fc.Arbitrary<JsonObject> = fc
+  .tuple(fc.oneof({ weight: 8, arbitrary: fc.constantFrom(...UPDATE_TYPES) }, { weight: 1, arbitrary: arbJson }), arbJsonObject)
+  .map(([sessionUpdate, rest]) => ({ ...rest, sessionUpdate }));
+
+const dataOf = (fields: fc.Arbitrary<JsonObject>): fc.Arbitrary<JsonValue> =>
+  fc.oneof({ weight: 9, arbitrary: fields }, { weight: 1, arbitrary: arbJson });
+
+// One ACP record as a JSON object: `{ type, data }`. Types and fields are mostly right and sometimes not.
+export const arbAcpRecord: fc.Arbitrary<JsonObject> = fc.oneof(
+  dataOf(
+    fc.record({ payloadSchema: arbSchema, acpProtocolVersion: fc.integer({ min: 0, max: 3 }), engine: plausibleString }, { requiredKeys: [] }),
+  ).map((data): JsonObject => ({ type: 'runStarted', data })),
+  dataOf(
+    fc.record({ sessionId: plausibleString, status: plausibleString, stopReason: plausibleString, finalText: plausibleString, finalTextTruncated: fc.boolean() }, { requiredKeys: [] }),
+  ).map((data): JsonObject => ({ type: 'runFinished', data })),
+  dataOf(
+    fc.record({ sessionId: plausibleString, status: plausibleString, error: fc.oneof(plausibleString, fc.record({ message: plausibleString }), arbJson), message: plausibleString }, { requiredKeys: [] }),
+  ).map((data): JsonObject => ({ type: 'runError', data })),
+  dataOf(fc.record({ sessionId: plausibleString, update: fc.oneof({ weight: 9, arbitrary: arbAcpUpdate }, { weight: 1, arbitrary: arbJson }) }, { requiredKeys: [] })).map(
+    (data): JsonObject => ({ type: 'sessionUpdate', data }),
+  ),
+  fc.tuple(fc.oneof(fc.constantFrom('constructor', '__proto__', 'toString', 'user', 'tool_call', 'newType', ''), arbJson), arbJson).map(([type, data]): JsonObject => ({ type, data })),
+  arbJsonObject, // no type at all, usually
+);
+
+const arbAcpLine: fc.Arbitrary<string> = fc.oneof(
+  { weight: 10, arbitrary: arbAcpRecord.map((r) => JSON.stringify(r)) },
+  { weight: 3, arbitrary: arbAcpRecord.chain((r) => corrupt(JSON.stringify(r))) },
+  { weight: 3, arbitrary: arbOneLine.map((s) => '[INFO] ' + s) },
+  { weight: 1, arbitrary: fc.constantFrom('[WARN] x', '[ERROR] y', '[DEBUG]', '[TRACE] z') },
+  { weight: 1, arbitrary: fc.constantFrom('', ' ', '\t') },
+  { weight: 1, arbitrary: fc.constantFrom('[]', '"x"', '5', 'null', '{"type":"runStarted","data":{"payloadSchema":"acp","n":1e999}}') },
+  { weight: 1, arbitrary: arbOneLine.map((s) => '@' + s) },
+);
+
+// ACP text: lines joined with \n or \r\n, with or without a final newline, sometimes with a byte order mark.
+export const arbAcpText: fc.Arbitrary<string> = fc
+  .tuple(fc.array(arbAcpLine, { maxLength: 14 }), fc.constantFrom('\n', '\r\n'), fc.boolean(), fc.boolean())
+  .map(([lines, eol, finalEol, bom]) => (bom ? '\uFEFF' : '') + lines.join(eol) + (finalEol && lines.length > 0 ? eol : ''));
+
+// --- Runs: blocks of one runStarted, some updates and an end record, with the expected result known ---
+
+export interface RunBlock {
+  schema: 'acp' | 'other' | 'missing';
+  updates: number;
+  end: 'finished' | 'error' | 'none';
+}
+
+export const arbRunBlock: fc.Arbitrary<RunBlock> = fc.record({
+  schema: fc.constantFrom<RunBlock['schema']>('acp', 'acp', 'acp', 'other', 'missing'),
+  updates: fc.integer({ min: 0, max: 3 }),
+  end: fc.constantFrom<RunBlock['end']>('finished', 'error', 'none'),
+});
+
+export function runBlockLines(blocks: readonly RunBlock[]): string[] {
+  const lines: string[] = [];
+  blocks.forEach((b, n) => {
+    const schema = b.schema === 'acp' ? { payloadSchema: 'acp' } : b.schema === 'other' ? { payloadSchema: `other-${n}` } : {};
+    lines.push(JSON.stringify({ type: 'runStarted', data: { ...schema, engine: 'v3' } }));
+    for (let i = 0; i < b.updates; i++) {
+      lines.push(JSON.stringify({ type: 'sessionUpdate', data: { sessionId: 's', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: `b${n}u${i}` } } } }));
+    }
+    if (b.end === 'finished') lines.push(JSON.stringify({ type: 'runFinished', data: { status: 'success', stopReason: 'end_turn' } }));
+    if (b.end === 'error') lines.push(JSON.stringify({ type: 'runError', data: { status: 'error', error: `failure ${n}` } }));
+  });
+  return lines;
+}

@@ -39,6 +39,8 @@ export interface MapWarning {
   message: string;
 }
 
+export type MapperTable = ReadonlyMap<string, Mapper>;
+
 export interface MapResult {
   body: EventBody;
   time: Time;
@@ -83,7 +85,7 @@ interface Malformed {
   malformed: string;
 }
 
-type Mapper = (rec: NormalizedRecord, warn: (code: WarningCode, message: string) => void) => EventBody | Malformed;
+export type Mapper = (rec: NormalizedRecord, warn: (code: WarningCode, message: string) => void) => EventBody | Malformed;
 
 function toolRef(name: string | null, nameSource: ToolRef['nameSource']): ToolRef | null {
   return name === null ? null : { name, nameSource };
@@ -257,7 +259,8 @@ function boundaryMapper(boundary: TurnBoundaryData['boundary']): Mapper {
   };
 }
 
-const MAPPERS: ReadonlyMap<string, Mapper> = new Map<string, Mapper>([
+// Record types of the session file (the IDE vocabulary). The ACP front end writes its records in this vocabulary too.
+export const SESSION_MAPPERS: MapperTable = new Map<string, Mapper>([
   ['user', mapPrompt],
   ['assistant', mapMessage],
   ['tool_call', mapToolCall],
@@ -271,11 +274,42 @@ const MAPPERS: ReadonlyMap<string, Mapper> = new Map<string, Mapper>([
   ['session_start', boundaryMapper('session_start')],
 ]);
 
-function unrecognized(recordType: string): EventBody {
+// ACP run records. Their types exist only in the ACP stream, so a session file with a record of the same name
+// stays an unknown type.
+function errorText(fields: JsonObject): string | null {
+  // No runError has been seen yet (design 5.4). These keys are an assumption; anything else gives null, and the
+  // whole record is still in `raw`.
+  const error = get(fields, 'error');
+  return str(error) ?? str(get(obj(error), 'message')) ?? str(get(fields, 'message'));
+}
+
+function runBoundaryMapper(boundary: TurnBoundaryData['boundary']): Mapper {
+  return (rec) => {
+    const f = rec.fields;
+    const data: TurnBoundaryData = {
+      boundary,
+      stopReason: boundary === 'run_end' ? str(get(f, 'stopReason')) : null,
+      status: boundary === 'run_start' ? null : str(get(f, 'status')),
+      error: boundary === 'run_error' ? errorText(f) : null,
+      executionId: null,
+      turnId: null,
+    };
+    return { kind: 'turn_boundary', actor: 'agent', data };
+  };
+}
+
+export const ACP_MAPPERS: MapperTable = new Map<string, Mapper>([
+  ...SESSION_MAPPERS,
+  ['run_start', runBoundaryMapper('run_start')],
+  ['run_end', runBoundaryMapper('run_end')],
+  ['run_error', runBoundaryMapper('run_error')],
+]);
+
+export function unrecognizedBody(recordType: string): EventBody {
   return { kind: 'unrecognized', actor: 'unknown', data: { recordType } };
 }
 
-export function mapRecord(rec: NormalizedRecord): MapResult {
+export function mapRecord(rec: NormalizedRecord, table: MapperTable = SESSION_MAPPERS): MapResult {
   const warnings: MapWarning[] = [];
   const warn = (code: WarningCode, message: string): void => {
     warnings.push({ code, message });
@@ -287,13 +321,13 @@ export function mapRecord(rec: NormalizedRecord): MapResult {
     if (!time.known) warn('bad-timestamp', 'the timestamp is not a UTC ISO-8601 time; the event has no time');
   }
 
-  const mapper = MAPPERS.get(rec.recordType);
-  if (mapper === undefined) return { body: unrecognized(rec.recordType), time, warnings };
+  const mapper = table.get(rec.recordType);
+  if (mapper === undefined) return { body: unrecognizedBody(rec.recordType), time, warnings };
 
   const mapped = mapper(rec, warn);
   if ('malformed' in mapped) {
     warn('malformed-record', `${rec.recordType}: ${mapped.malformed}; kept as an unrecognized record`);
-    return { body: unrecognized(rec.recordType), time, warnings };
+    return { body: unrecognizedBody(rec.recordType), time, warnings };
   }
   return { body: mapped, time, warnings };
 }

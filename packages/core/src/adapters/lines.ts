@@ -27,6 +27,7 @@ export type RejectReason =
   | 'too-deep'
   | 'number-out-of-range'
   | 'bad-envelope'
+  | 'unsupported-schema'
   | 'diagnostic-line';
 
 // 2.8, 3.9: the line number (or stream index) is in `source`; the reason says why.
@@ -60,6 +61,24 @@ export interface ParseResult {
   rejected: Rejected[];
   warnings: Warning[];
   recordsRead: number;
+}
+
+// 3.1: how an ACP run ended. `incomplete` means the stream ended with neither runFinished nor runError (or no
+// supported run was seen).
+export type RunStatus = 'finished' | 'error' | 'incomplete';
+
+// 3.3: the first run whose payloadSchema is not `acp`.
+export interface UnsupportedSchema {
+  // What payloadSchema held: a string as it is, any other value as its JSON text (cut at 100 characters), and null
+  // when the field is missing.
+  found: string | null;
+  // The runStarted record.
+  source: SourcePointer;
+}
+
+export interface AcpParseResult extends ParseResult {
+  runStatus: RunStatus;
+  unsupportedSchema: UnsupportedSchema | null;
 }
 
 export interface ReadLinesOptions {

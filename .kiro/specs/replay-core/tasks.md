@@ -89,7 +89,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.8, 1.11, 2.3, 2.4, 2.5, 2.6, 2.13, 2.14_
   - Tests: golden link cases from the fixture, including the warnings and their source pointers. P-3 on `arbApprovalSession` (generated pairs in shuffled order): validator empty. Property: linking is independent of whether the request comes before or after the tool call. Property: `link` does not mutate its input (frozen), keeps event count and order, is idempotent (`link(link(x))` equals `link(x)`), and pairs each request with at most one outcome and the reverse. `[1.11]` property: decider is never `user` or `policy` unless the basis code is set.
 
-- [ ] 9. ACP stream: run envelope, status and unsupported schema
+- [x] 9. ACP stream: run envelope, status and unsupported schema
   - Add `adapters/acp-stream.ts` front end for `runStarted`, `runFinished`, `runError` and unknown top-level types; the run status (`finished`, `error`, `incomplete`); the unsupported-schema path that rejects the run's updates and names the schema found; diagnostic lines rejected with class `diagnostic`. Stream-index pointers (0-based). `sessionUpdate` records are accepted here but mapped in task 10 (until then they become `unrecognized`).
   - The real shape of `runError` has not been observed. The adapter takes an error message only from documented keys and keeps the whole record in `raw`. The fixture for it is marked as an assumed shape in the manifest. Task 39 revisits it.
   - Add `fixtures/synthetic/acp-run-finished.jsonl`, `acp-run-error.jsonl`, `acp-incomplete.jsonl`, `acp-other-schema.jsonl`, `acp-diagnostics.jsonl`.

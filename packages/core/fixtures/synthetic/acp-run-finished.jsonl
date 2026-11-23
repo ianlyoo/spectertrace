@@ -1,0 +1,7 @@
+{"type":"runStarted","data":{"payloadSchema":"acp","acpProtocolVersion":1,"engine":"v3"}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"available_commands_update","availableCommands":[{"name":"help","description":"Show help","input":null,"_meta":{}}]}}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"session_info_update","_meta":{"kiro":{"kind":"focus_update","focus":{"status":"working"}}}}}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"Greeting the user."},"_meta":{"kiro":{"executionId":"exec-0001","turnId":"turn-0001","replayId":"replay-0001"}}}}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Hello"},"_meta":{"kiro":{"executionId":"exec-0001","turnId":"turn-0001","replayId":"replay-0001"}}}}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":" there."},"_meta":{"kiro":{"executionId":"exec-0001","turnId":"turn-0001","replayId":"replay-0001"}}}}}
+{"type":"runFinished","data":{"sessionId":"sess-0001","status":"success","stopReason":"end_turn","finalText":"Hello there.","finalTextTruncated":false}}
