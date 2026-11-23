@@ -33,7 +33,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part A. Setup
 
-- [ ] 1. Scaffold the `packages/core` workspace
+- [x] 1. Scaffold the `packages/core` workspace
   - Create `packages/core` with `package.json` (name `@spectertrace/core`, `"type": "module"`, `exports` pointing at `dist`, scripts `build` = `tsc -p tsconfig.json`, `test` = `npm run build && tsc -p tsconfig.test.json --noEmit && vitest run`), `tsconfig.json` (strict, `lib: ["ES2022"]`, `types: []`, `moduleResolution: NodeNext`), `tsconfig.test.json` (adds Node types), `vitest.config.ts`.
   - Install dev dependencies in the workspace: `typescript`, `vitest`, `fast-check`, `@types/node`. Core has no runtime dependency yet.
   - Add `src/index.ts` (empty export) and the folder layout from design 3.1 only where files exist (no empty placeholder folders except `test/regressions/`).
