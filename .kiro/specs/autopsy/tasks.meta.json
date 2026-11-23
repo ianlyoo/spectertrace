@@ -93,6 +93,59 @@
         "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
         "timestamp": 1795416484057
       }
+    ],
+    "4.1 Size gate and time text": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795416576844
+      },
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417317333
+      }
+    ],
+    "4.2 Virtual window arithmetic": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795416576895
+      },
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417318144
+      },
+      {
+        "executionId": "2da0cdff-3eeb-4bfb-b44b-eaee288b4a5b",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417507963
+      },
+      {
+        "executionId": "2da0cdff-3eeb-4bfb-b44b-eaee288b4a5b",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417629823
+      }
+    ],
+    "4.3 Shortcut guard": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795416577508
+      },
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417318685
+      }
+    ],
+    "4. Pure helpers that need no Core exports (START NOW)": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417318787
+      }
     ]
   }
 }

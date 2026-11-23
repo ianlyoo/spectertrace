@@ -55,16 +55,16 @@ Rules for every task:
     - _Design: No-network and no-storage enforcement, layer 3_
     - Tests: `[13.4]` each guarded API records a call and throws when used; `deepFreeze` makes mutation throw.
 
-- [ ] 4. Pure helpers that need no Core exports (START NOW)
-  - [ ] 4.1 Size gate and time text
+- [x] 4. Pure helpers that need no Core exports (START NOW)
+  - [x] 4.1 Size gate and time text
     - Add `src/load/gate.ts` (`MAX_FILE_BYTES = 25_000_000`, `checkSize`, MB text with one decimal) and `src/session/time.ts` (`timeText`: ISO-8601 UTC when known, exactly `time unknown` otherwise, no locale formatting).
     - _Requirements: 1.10, 1.15, 4.9, 6.1_
     - Tests: `[1.10]` P-7 (size half): `checkSize` is `ok: false` exactly when size is over the limit and override is false, and the message holds both numbers; `[1.15]` override loads; `[4.9]` P-19 (time half): known time gives ISO text, unknown gives `time unknown` with no date digits.
-  - [ ] 4.2 Virtual window arithmetic
+  - [x] 4.2 Virtual window arithmetic
     - Add `src/nav/window.ts` with `visibleRange` and `scrollToReveal` as in the design.
     - _Requirements: 4.8, 4.10, 8.12_
     - Tests: P-13 `[4.8, 4.10]` range stays in `[0, count)`, includes the required index, length is within the bound, and `scrollToReveal` returns an in-range offset that shows the index and is unchanged when it already is visible; unit tests for count 0 and viewport larger than content.
-  - [ ] 4.3 Shortcut guard
+  - [x] 4.3 Shortcut guard
     - Add `src/nav/keys.ts`: the key bindings table (`p`, `Shift+P`, `i`, `Shift+I`) and `shouldHandle(event)`.
     - _Requirements: 5.8_
     - Tests: `[5.8]` false for input, textarea, select, contenteditable, modifier keys and prevented events; true otherwise; every binding has a label that the shortcuts list can show.
