@@ -1,0 +1,286 @@
+# Requirements: replay-core
+
+## Introduction
+
+`replay-core` is the shared skeleton in `packages/core`. Both apps use it: `apps/autopsy` replays one session, `apps/wards` compares permission rules against recorded requests. This spec covers the log contract, two adapters, the reducer, the permission rule evaluator, the sanitizer, the divergence function and the property-based tests for the core invariants.
+
+This spec adds no UI. It adds no runtime dependency to core unless the design justifies one (for example a YAML parser). Any such dependency is a design decision for review.
+
+## Glossary
+
+- **Core**: the package at `packages/core`, imported only through its public entry.
+- **Event**: one normalized record in the log contract.
+- **Source pointer**: the reference from an Event back to its raw record. For session files it is the file and 1-based line number. For streams it is the 0-based stream index.
+- **Session JSONL**: the per-session `messages.jsonl` file that Kiro writes. Record types: `user`, `assistant`, `tool_call`, `tool_result`, `pending_interaction`, `interaction_resolved`, `usage_summary`.
+- **ACP stream**: the stream-json output of `kiro-cli chat --no-interactive --output-format stream-json`. It starts with `runStarted` (with `payloadSchema: "acp"`), carries `sessionUpdate` records, and ends with `runFinished` or `runError`.
+- **Rule**: an entry in `permissions.yaml` with `capability`, `match`, `exclude` and `effect`.
+- **Rule set**: the Rules to evaluate together, each labelled with the scope it came from.
+- **Effect**: one of `allow`, `ask`, `deny`, `evaluate`.
+- **Request**: one recorded permission request: a capability plus a path or a command, with the Event it came from.
+- **Verdict**: the evaluator's result for one Request and one Rule set. It is an Effect, or `cannot-assess`, plus the deciding Rule and a reason.
+- **Mode**: `interactive` or `headless`.
+- **Conformance table**: the recorded results of running rules in real Kiro. It will be added to the design and is the reference for evaluator behaviour.
+
+## Requirements
+
+### Requirement 1: Log contract
+
+**User story:** As an app developer, I want one normalized event model for every record the apps show, so that both apps render any Kiro log without knowing its file format.
+
+#### Acceptance Criteria
+
+1.1 THE Core SHALL define one Event type with these fields: actor, kind, time, order, tool name, tool arguments, and source pointer.
+
+1.2 THE Core SHALL restrict actor to `user`, `agent`, `hook` or `policy`.
+
+1.3 THE Core SHALL restrict kind to `prompt`, `message`, `tool_call`, `tool_result`, `permission_request`, `permission_outcome`, `hook_run`, `usage`, `turn_boundary` or `unrecognized`.
+
+1.4 THE Core SHALL give every Event an order value that is unique within its log and increases with the position of its source record.
+
+1.5 WHEN a source record carries no timestamp, THE Core SHALL set the Event time to an explicit "unknown" value and SHALL NOT infer or invent a time.
+
+1.6 WHERE an Event is a tool call, a tool result or a permission request, THE Core SHALL carry the tool name and the tool arguments as recorded.
+
+1.7 THE Core SHALL give every Event a source pointer that identifies the exact source record it came from.
+
+1.8 WHEN a permission outcome Event exists, THE Core SHALL link it to the tool call Event it gates and SHALL record who decided (`user` or `policy`).
+
+1.9 THE Core SHALL export a validator for the log contract that returns each violation with the Event order and the field name.
+
+1.10 THE Core SHALL keep Events as plain serializable data, so that serializing and parsing an Event returns an equal Event.
+
+### Requirement 2: Session JSONL adapter
+
+**User story:** As a user of Autopsy, I want to load a Kiro `messages.jsonl` file, so that I can replay what the agent did.
+
+#### Acceptance Criteria
+
+2.1 WHEN given the text of a Session JSONL file, THE Core SHALL return the Events in file order, a list of rejected records, and a count of records read.
+
+2.2 THE Core SHALL map `user` to a `prompt` Event, `assistant` to a `message` Event, `tool_call` to a `tool_call` Event, `tool_result` to a `tool_result` Event, and `usage_summary` to a `usage` Event.
+
+2.3 WHEN a record has type `pending_interaction`, THE Core SHALL produce a `permission_request` Event linked to the tool call it gates.
+
+2.4 WHEN a record has type `interaction_resolved`, THE Core SHALL produce a `permission_outcome` Event that records accept or reject, records the option chosen, and links to the matching `permission_request` Event and the tool call it gates.
+
+2.5 IF a `pending_interaction` has no `interaction_resolved` in the file, THEN THE Core SHALL keep the `permission_request` Event and mark it unresolved.
+
+2.6 IF an `interaction_resolved` cannot be matched to a `pending_interaction` or tool call, THEN THE Core SHALL keep the `permission_outcome` Event, leave the link empty and add a warning that names the source pointer.
+
+2.7 WHEN a record has a type that the adapter does not recognize, THE Core SHALL produce an `unrecognized` Event that keeps the raw record and its source pointer, and SHALL NOT drop the record.
+
+2.8 IF a line is empty, is not valid JSON, or is not a JSON object, THEN THE Core SHALL add an entry to the rejected records with the line number and a reason, and SHALL continue with the next line.
+
+2.9 THE Core SHALL NOT throw for any text input.
+
+2.10 THE Core SHALL set each Event's source pointer to the file label passed by the caller and the 1-based line number of the record.
+
+2.11 WHEN a line has no trailing newline, such as the last line of a file that is still being written, THE Core SHALL read it as a normal record if it parses and SHALL reject it with a reason if it does not.
+
+### Requirement 3: ACP stream adapter
+
+**User story:** As a user of either app, I want to load the stream-json output of a headless Kiro run, so that I can replay and test rules against it.
+
+#### Acceptance Criteria
+
+3.1 WHEN given the text of an ACP stream, THE Core SHALL return the Events in stream order, a list of rejected records, and a run status of `finished`, `error` or `incomplete`.
+
+3.2 WHEN the stream contains a `runStarted` record whose `payloadSchema` is `acp`, THE Core SHALL produce a `turn_boundary` Event for the start of the run.
+
+3.3 IF the stream contains a `runStarted` record whose `payloadSchema` is not `acp`, THEN THE Core SHALL report an unsupported schema, name the value found, and produce no Events from the `sessionUpdate` records of that run.
+
+3.4 WHEN the stream contains a `sessionUpdate` record, THE Core SHALL map it to a prompt, message, tool call, tool result, permission request, permission outcome or usage Event according to its update type.
+
+3.5 WHEN a `sessionUpdate` record has an update type that the adapter does not recognize, THE Core SHALL produce an `unrecognized` Event that keeps the raw record and its source pointer.
+
+3.6 WHEN the stream contains `runFinished`, THE Core SHALL produce a `turn_boundary` Event for the end of the run and set the run status to `finished`.
+
+3.7 WHEN the stream contains `runError`, THE Core SHALL produce a `turn_boundary` Event that records the error and set the run status to `error`.
+
+3.8 IF the stream ends with neither `runFinished` nor `runError`, THEN THE Core SHALL set the run status to `incomplete` and SHALL keep every Event read so far.
+
+3.9 IF a line is empty, is not valid JSON, or is not a JSON object, THEN THE Core SHALL add an entry to the rejected records with the stream index and a reason, and SHALL continue with the next line.
+
+3.10 THE Core SHALL set each Event's source pointer to the stream label passed by the caller and the 0-based stream index of the record.
+
+3.11 WHILE the run is headless, THE Core SHALL mark each permission outcome that came from the headless rule that turns `ask` into `deny` as decided by `policy`.
+
+3.12 THE Core SHALL NOT throw for any text input.
+
+### Requirement 4: Deterministic reducer
+
+**User story:** As an app developer, I want a reducer from Events to timeline state, so that scrubbing, selection and the decision trail behave the same every time.
+
+#### Acceptance Criteria
+
+4.1 THE Core SHALL provide a reducer that takes timeline state and an action and returns new timeline state, and SHALL NOT mutate its inputs.
+
+4.2 THE Core SHALL define timeline state as the ordered Events, the cursor position, the selected Event, and the decision trail up to the cursor.
+
+4.3 WHEN given a list of Events, THE Core SHALL provide an initial state with the cursor at the first Event and no Event selected.
+
+4.4 WHEN the cursor-move action targets a position outside the Events, THE Core SHALL clamp the cursor to the nearest valid position.
+
+4.5 WHEN the cursor moves, THE Core SHALL recompute the decision trail so that it contains, in order, exactly the permission requests and permission outcomes at or before the cursor, each paired with the tool call it gates and who decided.
+
+4.6 WHEN the select action targets an Event, THE Core SHALL set it as the selected Event, and WHEN the target does not exist, THE Core SHALL leave the state unchanged.
+
+4.7 THE Core SHALL compute state from its arguments only, using no clock, no randomness and no I/O.
+
+4.8 WHEN the same Events and the same sequence of actions are applied twice, THE Core SHALL return deeply equal states.
+
+4.9 WHEN a sequence of cursor-move actions ends at position P, THE Core SHALL return the same state as a single cursor-move to P, except for selection set between the moves.
+
+### Requirement 5: Permission rule evaluator (launch scope)
+
+**User story:** As a user of Wards, I want to know what Kiro would do with a recorded request under a given rule set, so that I can trust a rule before I use it.
+
+#### Acceptance Criteria
+
+5.1 WHEN given a Rule set, a Request and a Mode, THE Core SHALL return a Verdict that contains an Effect or `cannot-assess`, the deciding Rule (with its scope and its position in the file), and a reason.
+
+5.2 THE Core SHALL support the capabilities `fs_read` and `fs_write` at launch, with `match` and `exclude` written as path globs.
+
+5.3 A Rule SHALL apply to a Request WHEN the Rule's capability equals the Request's capability, the Request's path matches at least one `match` glob, and the Request's path matches no `exclude` glob.
+
+5.4 WHEN more than one Rule applies, THE Core SHALL pick the effect by the precedence deny, then ask, then allow, then evaluate, and SHALL report a Rule that carries that effect as the deciding Rule.
+
+5.5 WHEN Rules from more than one scope apply, THE Core SHALL apply the most restrictive effect across all scopes and SHALL name the scope of the deciding Rule.
+
+5.6 WHEN the winning effect is `evaluate`, THE Core SHALL return the effect `evaluate` with the reason "Kiro decides at run time" and SHALL NOT simulate the evaluation.
+
+5.7 WHILE the Mode is `headless`, THE Core SHALL return `deny` in place of `ask` and SHALL state in the reason that the effect was `ask` before conversion.
+
+5.8 WHILE the Mode is `headless`, THE Core SHALL NOT return `ask` as an Effect.
+
+5.9 WHEN the Rule set and the Request are the same, THE Core SHALL return the same Verdict regardless of the order of the Rules, except where the precedence in 5.4 and the scope rule in 5.5 define an order.
+
+5.10 IF no Rule applies to a Request, THEN THE Core SHALL return the result that the Conformance table records for that case, and SHALL name it as "no matching rule" in the reason.
+
+5.11 IF a Request uses a capability that the evaluator does not model, THEN THE Core SHALL return `cannot-assess` with a reason that names the capability, and SHALL NOT guess an Effect.
+
+5.12 IF a Request has no path, or has a path that cannot be read as a path, THEN THE Core SHALL return `cannot-assess` with a reason.
+
+5.13 IF a Rule has an unknown effect, an unknown capability, a missing field, or a glob that cannot be parsed, THEN THE Core SHALL report the Rule as invalid with its position and reason, SHALL NOT use it for any Verdict, and SHALL mark every Verdict as made with an invalid Rule present.
+
+5.14 WHEN given the text of a `permissions.yaml` file, THE Core SHALL parse it into a Rule set at the boundary and SHALL return parse errors with a line number instead of throwing.
+
+5.15 THE Core SHALL match globs and normalize paths as the Conformance table records, and SHALL cite the matching Conformance table row in the evaluator's test names.
+
+5.16 THE Core SHALL NOT read the file system, the clock or the network in the evaluator.
+
+### Requirement 6: Shell capability (deferred)
+
+**User story:** As a user of Wards, I want shell commands checked against rules too, so that I can test the rules that matter most for risk.
+
+This requirement is not part of the launch scope. It is recorded here so that its number stays stable. It will be specified and designed separately before any shell code is written.
+
+#### Acceptance Criteria
+
+6.1 UNTIL this requirement is accepted for implementation, THE Core SHALL return `cannot-assess` for every Request with capability `shell`, with a reason that says shell support is a later requirement (Requirement 6).
+
+6.2 WHEN this requirement is accepted, its acceptance criteria SHALL cover command parsing, compound commands and the Conformance table rows for shell.
+
+### Requirement 7: Sanitizer
+
+**User story:** As a maintainer, I want to turn one of our own sessions into a publishable one, so that I can use real behaviour as a fixture without leaking anything personal.
+
+#### Acceptance Criteria
+
+7.1 WHEN given the text of a session or stream file, THE Core SHALL return sanitized text and a report.
+
+7.2 THE Core SHALL replace absolute home-directory paths for macOS, Linux and Windows, email addresses other than GitHub noreply addresses, AWS account ids, AWS access key ids, GitHub tokens, `sk-` style keys, private key blocks, and long high-entropy values after `key`, `token` or `secret`.
+
+7.3 THE Core SHALL replace each distinct original value with a placeholder that depends only on the category and on the order in which that value first appears, so that equal values receive equal placeholders within one run.
+
+7.4 WHEN the same input is sanitized twice, THE Core SHALL return identical text and an identical report.
+
+7.5 WHEN already sanitized text is sanitized again, THE Core SHALL return it unchanged.
+
+7.6 THE Core SHALL choose placeholders that match none of the shapes in 7.2.
+
+7.7 THE Core SHALL apply replacements inside JSON string values and JSON object keys, SHALL keep every line valid JSON if it was valid JSON, and SHALL keep line count and line order unchanged, so that source pointers stay valid.
+
+7.8 THE Core SHALL return a report that holds only counts per category and the number of lines changed, and SHALL NOT include any original value, any placeholder-to-original mapping, or any part of an original value.
+
+7.9 WHEN a line is not valid JSON, THE Core SHALL still replace matches in it as plain text.
+
+7.10 THE Core SHALL document in its test fixtures that sanitizing is a safety net and that the maintainer reviews sanitized output before it is added to the repository.
+
+### Requirement 8: Divergence
+
+**User story:** As a user of Wards, I want to see where two rule sets first give different results on the same run, so that I can find the request that matters.
+
+#### Acceptance Criteria
+
+8.1 WHEN given two Rule sets, a list of Events and a Mode, THE Core SHALL extract the Requests from the Events in order, evaluate each Request under both Rule sets, and return one row per Request with both Verdicts and the Event it came from.
+
+8.2 THE Core SHALL return the index of the first row where the two Effects differ, or no index when they never differ.
+
+8.3 WHEN either Verdict is `cannot-assess`, THE Core SHALL mark the row as not comparable, SHALL NOT count it as a difference, and SHALL list the row separately.
+
+8.4 THE Core SHALL return the count of differing rows and the count of not comparable rows.
+
+8.5 WHEN a Request has no tool call Event to read from, or its tool arguments do not contain the data needed to build a Request, THE Core SHALL return a row marked not comparable with a reason.
+
+8.6 WHEN the two Rule sets are equal as sets of Rules, THE Core SHALL return no first-difference index.
+
+8.7 WHEN the two Rule sets are swapped, THE Core SHALL return the same first-difference index and the same counts.
+
+8.8 THE Core SHALL use the recorded Requests only and SHALL NOT use the recorded outcomes to choose an Effect.
+
+### Requirement 9: Property-based tests
+
+**User story:** As a maintainer, I want the core invariants checked with generated input, so that bugs in edge cases show up before the apps do.
+
+#### Acceptance Criteria
+
+9.1 THE Core test suite SHALL include a fast-check property for each invariant in 9.2 to 9.10, each citing the requirement it checks.
+
+9.2 (Requirements 4.7, 4.8) For any list of Events and any action sequence, running the reducer twice returns deeply equal states.
+
+9.3 (Requirement 4.9) For any list of Events and any cursor positions, a sequence of cursor moves returns the same state as a single move to the last position.
+
+9.4 (Requirements 1.4, 1.7, 1.9, 2.9, 3.12) For any text input, including malformed and truncated text, each adapter returns without throwing, and every Event it returns passes the log contract validator.
+
+9.5 (Requirements 2.7, 2.8, 3.5, 3.9) For any text input, every non-empty line is accounted for exactly once, as an Event or as a rejected record.
+
+9.6 (Requirement 5.9) For any Rule set, Request and Mode, permuting the Rules within one scope returns the same Verdict.
+
+9.7 (Requirements 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`.
+
+9.8 (Requirement 5.3) For any Rule and Request, adding an `exclude` glob to the Rule never makes the Rule apply to more Requests.
+
+9.9 (Requirements 7.4, 7.5, 7.6, 7.7, 7.8) For any text input, sanitizing is deterministic and idempotent, preserves line count, and produces output where none of the shapes in 7.2 remain, and the report contains no substring of any replaced value.
+
+9.10 (Requirements 8.6, 8.7) For any two Rule sets and any Events, swapping the Rule sets returns the same first-difference index, and two equal Rule sets return none.
+
+9.11 THE Core test suite SHALL record every shrunk counterexample found as a fixed regression test.
+
+9.12 THE Core tests SHALL use synthetic fixtures only, SHALL NOT read from `~/.kiro` or the network, and SHALL pass `npm run scan -- --all`.
+
+### Requirement 10: Package boundary
+
+**User story:** As an app developer, I want one public entry for Core, so that Autopsy and Wards stay independent products.
+
+#### Acceptance Criteria
+
+10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, and SHALL export nothing else.
+
+10.2 THE Core SHALL import nothing from `apps/autopsy` or `apps/wards`.
+
+10.3 THE Core SHALL define `test` and `build` scripts so that `npm test` and `npm run build` from the repository root run them.
+
+10.4 THE Core SHALL run in a browser without Node-only APIs, so that both apps can bundle it for a static site with no network access at runtime.
+
+## Open points for review
+
+These need your decision, or the Conformance table, before design.
+
+1. **No matching rule (5.10).** The default result when no Rule applies is not defined here. I have not assumed one. The Conformance table must record it.
+2. **Scopes (5.5).** The spec says "scope" without listing them. The design needs the list of scopes and how a scope is labelled in the input, taken from the Conformance table.
+3. **Path and glob semantics (5.3, 5.15).** Relative versus absolute paths, `~` expansion, `**`, case sensitivity and symlinks all affect the result. The Conformance table must fix these. Until then, the evaluator cannot be designed.
+4. **Rows that cannot be assessed (8.3).** I chose not to count them as differences. The alternative is to count `cannot-assess` against a concrete Effect as a difference. Say which you prefer.
+5. **`evaluate` in headless Mode (5.6, 5.7).** I kept `evaluate` unchanged in headless Mode, because only `ask` is documented as becoming `deny`. Confirm after the Conformance table is in.
+6. **Headless attribution (3.11).** This assumes the ACP stream shows enough to tell a policy denial from a user denial. If it does not, the criterion changes to "unknown decider".
+7. **YAML parser (5.14).** A parser is the likeliest runtime dependency for Core. The design must justify it or propose a small in-house parser for the subset that `permissions.yaml` uses.
