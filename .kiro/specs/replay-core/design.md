@@ -428,6 +428,8 @@ loadLog(text: string, label: string, format?: Format): LoadedLog
 - The result is the adapter's own result with the format fields added, so `loadLog(text, label, f)` and the adapter called directly give equal `events`, `rejected`, `warnings` and `recordsRead`. Nothing is merged, filtered or re-sorted.
 - A `text` or `label` that is not a string is read as an empty string, so the function never throws. `detectFormat` shares `splitLines` with `readLines` (5.6), so the sniffing and the adapters split a text the same way.
 
+**Details fixed while building `lineAt` (task 29a).** It reads the pointer with own-property reads only (an inherited field is no field), accepts a position that is a safe integer (negative zero is 0), and is wrapped so that a hostile getter gives `null`. A `text` that is not a string gives `null`. Survivors of the teeth check are equivalent mutants: the `typeof` tests that a later `Number.isSafeInteger`, `Object.hasOwn` or the surrounding `try` already cover.
+
 **Details fixed while building it (task 42).** `splitLines` returns the lines only; `readLines` finds a cut last line from the text itself (it does not end in a newline). `detectFormat` reads the records with plain property reads, because they are fresh results of `JSON.parse` (an own key named `__proto__` is just a key); a line that is a JSON array is not an object and does not count towards the 20. A session record with a `payload` of `null` or of another type is not session-shaped and stops nothing. `loadLog` adds the field `unsupportedSchema` to the list that Wards asked for, because an ACP run of another schema has no events and the app needs to say why.
 
 ### 5.8 Bundled samples and the Incident (10.12, 10.13)

@@ -42,7 +42,7 @@ export type { AcpParseResult, ParseResult, Rejected, RunStatus, UnsupportedSchem
 
 export { parseSessionJsonl } from './adapters/session-jsonl.js';
 export { parseAcpStream } from './adapters/acp-stream.js';
-export { detectFormat } from './adapters/source.js';
+export { detectFormat, lineAt } from './adapters/source.js';
 export type { Format } from './adapters/source.js';
 export { loadLog } from './adapters/load.js';
 export type { LoadedLog, LoadFormat } from './adapters/load.js';

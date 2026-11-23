@@ -210,7 +210,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.9, 2.1, 3.1, 4.5, 8.1, 9.12_
   - Tests: the integration test above. Property: for any fixture and any prefix of its lines, the whole chain (adapter, validator, timeline) does not throw. Manifest completeness (every file listed, every listed file exists, kind is `synthetic` or `sanitized`).
 
-- [ ] 29a. `lineAt`: the exact source line for a source pointer
+- [x] 29a. `lineAt`: the exact source line for a source pointer
   - Make the line splitting of `readLines` one function, `splitLines`, in `adapters/lines.ts`, used by `readLines` and by the new `adapters/source.ts`. Add `lineAt(text, pointer)` (design 5.6). Export `lineAt`.
   - _Requirements: 10.5, 2.10, 3.10_
   - Tests: unit tests for a leading byte order mark, CRLF, a final line with and without a newline, blank lines (which count), position 0 and 1 for each unit (0 is no line for `line`), out-of-range and non-integer positions, `NaN`, a pointer that is not an object, a missing field. `[10.5]` property against the adapters' own `raw`: for any generated session text and ACP text, for every Event `JSON.parse(lineAt(text, e.source))` equals `e.raw` (negative zero read as 0), and for every rejected record `excerptOf(lineAt(text, r.source))` equals its excerpt. `[10.5]` property: `lineAt` never throws for any text and any value as the pointer (`fc.anything()`), and equals the `readLines` line at every position of any text. The existing line-reader tests still pass unchanged.
