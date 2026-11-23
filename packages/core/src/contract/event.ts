@@ -31,6 +31,14 @@ export type Origin = (typeof ORIGINS)[number];
 export const DECIDERS = ['user', 'policy', 'unknown'] as const;
 export type Decider = (typeof DECIDERS)[number];
 
+// Why an outcome's decider has its value (1.8, 1.11, 10.8). One code for each way that an adapter reaches it:
+//  - `ide-option-selected`: the session file shows that an option was selected or a question answered, so the user decided.
+//  - `no-selection-recorded`: the session file shows no selection (an automatic answer, a cancel), so nobody is named.
+//  - `acp-no-decider-field`: the ACP stream has no field that shows who answered (3.11).
+// A code for the headless cancellation is added in task 39, with the rule that produces it.
+export const DECIDER_BASES = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field'] as const;
+export type DeciderBasis = (typeof DECIDER_BASES)[number];
+
 // Where a tool name came from (1.6, 3.15). The same tool has a different name in each source.
 export const TOOL_NAME_SOURCES = ['ide-tool-name', 'ide-action-type', 'ide-tool-id', 'acp-title'] as const;
 export type ToolNameSource = (typeof TOOL_NAME_SOURCES)[number];
@@ -131,8 +139,8 @@ export interface PermissionOutcomeData {
   appliesTo: string | null;
   // 1.8, 1.11
   decider: Decider;
-  // Short code that says why the decider has this value, for example 'ide-option-selected'.
-  deciderBasis: string;
+  // Says why the decider has this value (10.8).
+  deciderBasis: DeciderBasis;
   // Order of the permission_request Event this outcome answers, or null when none matched (2.6).
   requestOrder: number | null;
   // Order of the tool_call Event it gates, or null.

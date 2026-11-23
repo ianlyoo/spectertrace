@@ -6,6 +6,7 @@ export type { Time } from './contract/time.js';
 export type {
   Actor,
   Decider,
+  DeciderBasis,
   Event,
   EventBase,
   EventKind,

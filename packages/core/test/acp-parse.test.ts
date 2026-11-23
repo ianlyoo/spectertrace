@@ -141,3 +141,18 @@ describe('parseAcpStream: properties', () => {
     );
   });
 });
+
+describe('the basis of every outcome (10.8, 1.11)', () => {
+  it('[1.11] every outcome that the ACP adapter produces from generated text has the basis acp-no-decider-field, and validates', () => {
+    // The fixture has outcomes, so the property is not empty.
+    const fixture = parseAcpStream(readText(join(fileURLToPath(new URL('..', import.meta.url)), 'fixtures', 'synthetic', 'acp-approvals.jsonl')), 'f');
+    expect(fixture.events.filter((e) => e.kind === 'permission_outcome').length).toBeGreaterThan(0);
+    fc.assert(
+      fc.property(arbAcpText, (text) => {
+        const r = parseAcpStream(text, 'g');
+        for (const e of r.events) if (e.kind === 'permission_outcome') expect(e.data.deciderBasis).toBe('acp-no-decider-field');
+        expect(validateEvents(r.events)).toEqual([]);
+      }),
+    );
+  });
+});
