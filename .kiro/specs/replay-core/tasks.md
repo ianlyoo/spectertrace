@@ -43,7 +43,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 10.2, 10.3, 10.4, 9.11 (regressions folder), 9.12_
   - Tests: public entry imports; a trivial fast-check property runs with the configured seed; purity guard passes on `src/` and fails on a temporary string fixture that contains `Date.now` (tested on a string, not on a file in `src/`); boundary test passes. Gate: root `npm test`, `npm run build` and the scan are green.
 
-- [ ] 2. Make the scan catch `/Volumes/<name>/` paths and JSON-escaped Windows home paths
+- [x] 2. Make the scan catch `/Volumes/<name>/` paths and JSON-escaped Windows home paths
   - In `scripts/scan.mjs` add rule `mounted-volume-path` (absolute path under `/Volumes/<name>/`) and widen `home-path-windows` to accept one or two backslashes per separator. Keep the placeholder exemption for names that start with `<`, `$`, `{` or `*`. Keep output as file, line and rule name only.
   - Add `scripts/scan.test.mjs` using `node:test` (built into Node 24, so the script stays dependency-free). Each test writes a temporary file built from fragments and runs `node scripts/scan.mjs <file>`.
   - Change the root `test` script to `npm run test --workspaces --if-present && node --test scripts/*.test.mjs`. Check that the glob works in the npm shell.

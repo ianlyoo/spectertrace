@@ -15,7 +15,7 @@ inclusion: always
 - `yaml` in `packages/core`, pinned to the exact version 2.9.1 (ISC licence, no dependencies of its own, runs in a browser). Accepted in `replay-core` (design 7.2) because Kiro reads real YAML, and a hand-written subset parser would silently disagree on files that use YAML features outside the subset. Use it only in `packages/core/src/permissions/parse.ts`, with aliases and custom tags off. Pin it without a range (`"yaml": "2.9.1"`), and do not upgrade it without checking the Conformance table still passes.
 
 ## Commands (run from the repo root)
-- `npm test`: runs each workspace's `test` script.
+- `npm test`: runs each workspace's `test` script, then the Node tests in `scripts/` (`node --test`).
 - `npm run build`: runs each workspace's `build` script. Core builds first (`packages/*` is listed before `apps/*`).
 - `npm run scan`: secret and path scan of staged files. `npm run scan -- --all` scans every tracked and untracked, non-ignored file. `npm run scan -- <paths>` scans given paths.
 - `npm run hooks`: sets `core.hooksPath` to `.githooks` so the pre-commit scan runs. Run once per clone.

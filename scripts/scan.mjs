@@ -13,13 +13,16 @@ import { join } from 'node:path';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'coverage']);
 const MAX_BYTES = 2 * 1024 * 1024;
 
-// A name that starts with a placeholder character (<name>, $USER, {user}, *) is not a real user.
+// A name segment that holds a placeholder character (<name>, $USER, {user}, *) is not a real name.
 const NAME = String.raw`[^/\\\s<$\{*"'` + '`' + String.raw`]+`;
 
 const RULES = [
   { id: 'home-path-macos', re: new RegExp(String.raw`/Users/${NAME}/`) },
   { id: 'home-path-linux', re: new RegExp(String.raw`/home/${NAME}/`) },
-  { id: 'home-path-windows', re: new RegExp(String.raw`[A-Za-z]:\\Users\\${NAME}\\`) },
+  // One or two backslashes per separator: plain paths and paths inside JSON strings.
+  { id: 'home-path-windows', re: new RegExp(String.raw`[A-Za-z]:\\{1,2}Users\\{1,2}${NAME}\\{1,2}`) },
+  // Mounted volumes hold project checkouts and carry machine-specific names.
+  { id: 'mounted-volume-path', re: new RegExp(String.raw`/Volumes/${NAME}/`) },
   {
     id: 'email',
     re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/,
