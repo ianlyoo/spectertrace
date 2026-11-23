@@ -51,6 +51,7 @@ describe('window', () => {
 
   it('[4.8, 4.10] P-13 a required slot adjacent to the natural window adds one slot', () => {
     const [base] = visibleRange(1000, 300, 10, 5000, 3, null);
+    if (base === undefined) throw new Error('expected a natural window segment');
     const segs = visibleRange(1000, 300, 10, 5000, 3, base.end);
     expect(segs).toEqual([{ start: base.start, end: base.end + 1 }]);
   });
