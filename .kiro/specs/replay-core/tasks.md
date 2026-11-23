@@ -110,7 +110,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part D. Reducer
 
-- [ ] 12. Timeline state, cursor and selection
+- [x] 12. Timeline state, cursor and selection
   - Add `reducer/timeline.ts`: `createTimeline`, `reduceTimeline` with `moveCursor`, `step` and `select` (design 6.1). Clamp with `Math.trunc`; `NaN` returns the same state object; selecting a missing order returns the same state object; moving the cursor never changes the selection. `createTimeline` throws a `TypeError` naming the first violation if the events are invalid. Export `createTimeline`, `reduceTimeline` and the state and action types.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7_
   - Tests: unit tests for the initial state (cursor 0, or -1 when empty), clamping at both ends, `NaN`, `Infinity`, non-integer, select existing and missing, invalid events rejected. `[4.1]` property: for any log and any action list, the cursor is always within range and inputs (deep-frozen) are not mutated. `[4.6]` property: selecting a missing order returns the identical state object.

@@ -432,6 +432,9 @@ reduceTimeline(state: TimelineState, action: TimelineAction): TimelineState
 - `moveCursor`: `to` is truncated with `Math.trunc`, then clamped to `[0, n-1]` (4.4). `NaN` leaves state unchanged (same object returned). `step` is `moveCursor` to `cursor + by` and so is a cursor move for 4.9.
 - `select`: if an Event with that `order` exists, `selected` becomes it; otherwise state is returned unchanged (4.6). There is no deselect action (YAGNI; add if Autopsy needs it).
 - Selection and cursor are independent: moving the cursor never changes `selected`. That makes 4.9 an exact equality.
+- **Details fixed while building it (task 12).** A step is a move to `cursor + by`, so a fraction is truncated after the addition (from cursor 2, `step(1.5)` goes to 3 and `step(-0.5)` to 1). `-0` never becomes the cursor. An action that changes nothing (NaN, a move to the current position, a select of an order no Event has or of the Event already selected, an action of an unknown type) returns the **same state object**, so an app can skip a redraw by comparing references. An empty log has no cursor, so every action returns the same state. Orders need not start at 0 or be contiguous: `select` finds an Event by binary search on `order`, which the contract keeps increasing. `createTimeline` keeps the Events array as given (no copy), so moves cost nothing; the array is read-only by type.
+- Task 12 builds the state without `trail` and `trailAll`; task 13 adds them (4.5).
+- The test generator's action type (`TestAction`) is checked against `TimelineAction` at compile time, in both directions.
 
 ### 6.2 Decision trail (4.5)
 

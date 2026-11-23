@@ -42,3 +42,6 @@ export type { AcpParseResult, ParseResult, Rejected, RunStatus, UnsupportedSchem
 
 export { parseSessionJsonl } from './adapters/session-jsonl.js';
 export { parseAcpStream } from './adapters/acp-stream.js';
+
+export { createTimeline, reduceTimeline } from './reducer/timeline.js';
+export type { TimelineAction, TimelineState } from './reducer/timeline.js';
