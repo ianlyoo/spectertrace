@@ -239,7 +239,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 Each task turns a `PENDING` profile field into a cited value, so that the replay harness (task 22) covers its rows. A replay mismatch is reported as a finding about Kiro's behaviour or my reading of it; the row is never edited to fit the code. The probes of 2026-11-23 (design 8.6.1, 8.6.2) added 68 rows and unblocked these tasks, except for the parts that say they stay open. Every probe was headless: where a task claims something for the interactive mode, it says so.
 
-- [ ] 32. P7: `permissions.yaml` layout and YAML version
+- [x] 32. P7: `permissions.yaml` layout and YAML version
   - **Unblocked by:** CT-FILE-001 (scalar `match`), 002 (empty `match`), 008 (bare list), 010 (unknown top-level key), 011 and 012 (anchors and aliases), 013 (unquoted `*`), 014 and 015 (`policies:`).
   - Change only the top-level reading and the YAML options in `permissions/parse.ts`. A top level that is not a mapping is an error that says Kiro refuses the file (`ParseError.kiroRefuses`, new). An unknown top-level key stays unmodelled content. Anchors and aliases are accepted (Kiro accepts them), bounded: more than 100 aliases is an error; tags stay refused (not probed). `match: []` is a valid rule that applies to every path, like an absent `match` (the key of the rule keeps the two apart). `profile.layout` is filled. Replace the FILE stub of the replay harness for the rows above. Update `tech.md` (aliases are no longer off).
   - **Stays open:** the YAML version (the rows do not record it).

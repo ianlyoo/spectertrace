@@ -56,6 +56,17 @@ describe('applicability (5.3)', () => {
     expect(effect(run([r], req({ path: 'a.md' }))).decidedBy).toBeNull();
   });
 
+  it('[5.3] a rule with an empty match list applies to every path, like one with no match, and is another rule by its key (CT-FILE-002)', () => {
+    for (const path of ['README.md', 'a/b/c.ts', '.hidden']) {
+      const v = effect(run([rule({ effect: 'deny', match: [] })], req({ path })));
+      expect(v.effect, path).toBe('deny');
+      expect(v.decidedBy?.key, path).toBe(ruleKey(rule({ effect: 'deny', match: [] })));
+    }
+    expect(ruleKey(rule({ match: [] }))).not.toBe(ruleKey(rule({ match: null })));
+    const both = effect(run([rule({ scope: 'a', effect: 'deny', match: [] }), rule({ scope: 'b', effect: 'deny', match: null })]));
+    expect(both.alsoMatched).toHaveLength(1);
+  });
+
   it('[5.3] a rule for another capability never applies, shell rules included', () => {
     expect(effect(run([rule({ capability: 'fs_read', effect: 'deny' }), rule({ capability: 'shell', effect: 'deny' })])).decidedBy).toBeNull();
     expect(effect(run([rule({ capability: 'fs_read', effect: 'deny' })], req({ capability: 'fs_read' }))).effect).toBe('deny');
@@ -354,7 +365,7 @@ describe('what cannot be decided (5.2, 5.13, 5.18)', () => {
   });
 
   it('[5.16] a rule set whose rules are not rules is bad-request, not a throw', () => {
-    const hostile: unknown[] = [null, 1, 'x', [], {}, { capability: 'fs_write' }, { ...rule(), scope: 1 }, { ...rule(), position: null }, { ...rule(), position: { line: 'x' } }, { ...rule(), effect: 'maybe' }, { ...rule(), match: [] }, { ...rule(), exclude: 'x' }];
+    const hostile: unknown[] = [null, 1, 'x', [], {}, { capability: 'fs_write' }, { ...rule(), scope: 1 }, { ...rule(), position: null }, { ...rule(), position: { line: 'x' } }, { ...rule(), effect: 'maybe' }, { ...rule(), match: 'x' }, { ...rule(), exclude: 'x' }];
     for (const item of hostile) {
       const v = evaluateWith(P, { rules: [item as Rule], invalid: [], unmodelled: [] }, req(), 'interactive');
       expect(cannot(v).code).toBe('bad-request');

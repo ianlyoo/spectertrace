@@ -65,6 +65,7 @@ describe('the mixed fixture: every item, with its line and reason', () => {
   it('[5.14] the two valid rules, with their fields and lines', () => {
     expect(rules).toEqual([
       { scope: 'user', capability: 'fs_write', match: ['docs/**'], exclude: ['docs/keep/**'], effect: 'allow', position: { line: 7 } },
+      { scope: 'user', capability: 'fs_write', match: [], exclude: [], effect: 'ask', position: { line: 21 } },
       { scope: 'user', capability: 'fs_read', match: null, exclude: [], effect: 'deny', position: { line: 39 } },
     ]);
   });
@@ -85,20 +86,19 @@ describe('the mixed fixture: every item, with its line and reason', () => {
   });
 
   it('[5.13] invalid rules, each at the line of its first problem, in file order', () => {
-    expect(invalid.map((i) => i.line)).toEqual([17, 19, 22, 25, 28, 29, 34, 36, 38]);
+    expect(invalid.map((i) => i.line)).toEqual([17, 19, 25, 28, 29, 34, 36, 38]);
     const reasons = invalid.map((i) => i.reason);
     expect(reasons[0]).toMatch(/match is a single string.*PR-21/);
     expect(reasons[1]).toMatch(/unknown capability "fs_destroy"/);
-    expect(reasons[2]).toMatch(/match is an empty list.*PR-22/);
-    expect(reasons[3]).toMatch(/match item 1 is not a valid pattern: a \[ has no closing \]/);
-    expect(reasons[4]).toMatch(/effect must be allow, ask, deny or evaluate \(found "block"/);
-    expect(reasons[5]).toBe('missing capability');
-    expect(reasons[6]).toMatch(/unknown key "note" in a rule/);
-    expect(reasons[7]).toMatch(/match item 1 is not text \(quote it\)/);
-    expect(reasons[8]).toMatch(/a rule must be a mapping/);
+    expect(reasons[2]).toMatch(/match item 1 is not a valid pattern: a \[ has no closing \]/);
+    expect(reasons[3]).toMatch(/effect must be allow, ask, deny or evaluate \(found "block"/);
+    expect(reasons[4]).toBe('missing capability');
+    expect(reasons[5]).toMatch(/unknown key "note" in a rule/);
+    expect(reasons[6]).toMatch(/match item 1 is not text \(quote it\)/);
+    expect(reasons[7]).toMatch(/a rule must be a mapping/);
   });
 
-  it('[5.19] accounting: 13 rule items = 2 rules + 2 unmodelled capabilities + 9 invalid, and 3 other top-level keys', () => {
+  it('[5.19] accounting: 13 rule items = 3 rules + 2 unmodelled capabilities + 8 invalid, and 3 other top-level keys', () => {
     expect(rules.length + invalid.length + unmodelled.filter((u) => u.kind === 'capability' || u.kind === 'meta-capability').length).toBe(13);
     expect(unmodelled.filter((u) => u.kind === 'policies' || u.kind === 'workspace-trusted' || u.kind === 'unknown-key')).toHaveLength(3);
   });
@@ -109,8 +109,8 @@ describe('document errors: no rules, and every error has a line', () => {
     ['a duplicate key', 'rules: []\nrules: []\n', 2, /unique/i],
     ['a second document', 'rules: []\n---\nrules: []\n', 2, /multiple documents/i],
     ['a tab used as indentation', 'rules:\n\t- a\n', 2, /tab/i],
-    ['an anchor', 'rules:\n  - &r {capability: fs_write, effect: ask}\n', 2, /anchor \(&r\)/],
-    ['an alias of an anchor', 'a: &x 1\nb: *x\n', 1, /anchor \(&x\)/],
+    ['an alias that names no anchor', 'a: *x\n', 1, /alias \*x names no anchor/],
+    ['an alias that comes before its anchor', 'rules:\n  - *r\n  - &r {capability: fs_write, effect: ask}\n', 2, /alias \*r names no anchor/],
     ['an unquoted pattern that starts with a star', 'rules:\n  - {capability: fs_write, match: [*.md], effect: ask}\n', 2, /alias.*quote/],
     ['an explicit tag that Core knows', 'a: !!str 5\n', 1, /tag \(tag:yaml.org,2002:str\)/],
     ['an explicit tag that nobody knows', 'rules:\n  - !custom {capability: fs_write, effect: ask}\n', 2, /tag \(!custom\)/],
@@ -132,15 +132,17 @@ describe('document errors: no rules, and every error has a line', () => {
     expect(r.errors[0]?.message.length).toBeGreaterThan(5);
   });
 
-  it('[5.14] an alias and its anchor are both reported, at their own lines', () => {
+  it('[5.14] an alias that names an anchor before it is read as the node that it names: the rule twice, at the line of the anchor', () => {
     const r = parse('rules:\n  - &r {capability: fs_write, effect: ask}\n  - *r\n');
-    expect(r.errors.map((e) => [e.line, /anchor/.test(e.message) ? 'anchor' : /alias/.test(e.message) ? 'alias' : e.message])).toEqual([[2, 'anchor'], [3, 'alias']]);
+    expect(r.errors).toEqual([]);
+    expect(r.ruleSet.rules.map((x) => [x.capability, x.effect, x.position.line])).toEqual([['fs_write', 'ask', 2], ['fs_write', 'ask', 2]]);
+    expect(r.ruleSet.rules.map(ruleKey)[0]).toBe(r.ruleSet.rules.map(ruleKey)[1]);
   });
 
   it('[5.14] a top level that is a list or a single value is an error and gives no rules', () => {
     const list = parse('- {capability: fs_write, effect: ask}\n');
     expect(list.ruleSet).toEqual(noRules);
-    expect(list.errors).toEqual([{ line: 1, message: expect.stringMatching(/top level is a list.*mapping with a "rules" list.*PR-28/) }]);
+    expect(list.errors).toEqual([{ line: 1, kiroRefuses: true, message: expect.stringMatching(/top level is a list.*mapping with a "rules" list.*Kiro refuses a file like this/) }]);
     const scalar = parse('hello\n');
     expect(scalar.ruleSet).toEqual(noRules);
     expect(scalar.errors[0]?.message).toMatch(/top level is a single value/);
@@ -150,7 +152,7 @@ describe('document errors: no rules, and every error has a line', () => {
     for (const text of ['rules: 5\n', 'rules: yes\n', 'rules:\n  a: 1\n', 'rules: "x"\n']) {
       const r = parse(text);
       expect(r.ruleSet, text).toEqual(noRules);
-      expect(r.errors, text).toEqual([{ line: expect.any(Number), message: '"rules" must be a list of rules' }]);
+      expect(r.errors, text).toEqual([{ line: expect.any(Number), kiroRefuses: false, message: '"rules" must be a list of rules' }]);
     }
   });
 
@@ -162,14 +164,14 @@ describe('document errors: no rules, and every error has a line', () => {
     expect(ok.ruleSet.unmodelled).toEqual([expect.objectContaining({ kind: 'unknown-key', key: 'a' })]);
     const over = parse(big + 'x');
     expect(over.ruleSet).toEqual(noRules);
-    expect(over.errors).toEqual([{ line: 1, message: expect.stringMatching(/larger than 2097152/) }]);
+    expect(over.errors).toEqual([{ line: 1, kiroRefuses: false, message: expect.stringMatching(/larger than 2097152/) }]);
   });
 
   it('[5.14] a value that is not text is an error and not an exception', () => {
     for (const v of [undefined, null, 5, {}, [], ['rules: []']]) {
       const r = parsePermissions(v as unknown as string, 'x');
       expect(r.ruleSet).toEqual(noRules);
-      expect(r.errors).toEqual([{ line: 1, message: 'the text is not a string' }]);
+      expect(r.errors).toEqual([{ line: 1, kiroRefuses: false, message: 'the text is not a string' }]);
     }
   });
 });
@@ -269,7 +271,6 @@ describe('rule fields', () => {
     expect(reason('capability: fs_write\nmatch: README.md\neffect: ask')).toMatch(/single string.*PR-21/);
     expect(reason('capability: fs_write\nmatch: 5\neffect: ask')).toMatch(/match must be a list of patterns/);
     expect(reason('capability: fs_write\nmatch: {a: 1}\neffect: ask')).toMatch(/match must be a list of patterns/);
-    expect(reason('capability: fs_write\nmatch: []\neffect: ask')).toMatch(/empty list.*PR-22/);
     expect(reason('capability: fs_write\nmatch: [a, 5]\neffect: ask')).toMatch(/match item 2 is not text/);
     expect(reason('capability: fs_write\nmatch: [a, true]\neffect: ask')).toMatch(/match item 2 is not text/);
     expect(reason('capability: fs_write\nmatch: [a, ~]\neffect: ask')).toMatch(/match item 2 is not text/);
@@ -332,14 +333,32 @@ describe('rule fields', () => {
 });
 
 describe('hostile documents', () => {
-  it('[5.14] an alias-expansion bomb is reported quickly, because aliases are never expanded', () => {
+  const bomb = (levels: number): string => {
     const lines = ['l0: &l0 [x, x, x, x, x, x, x, x, x]'];
-    for (let i = 1; i <= 20; i++) lines.push(`l${i}: &l${i} [${Array.from({ length: 9 }, () => `*l${i - 1}`).join(', ')}]`);
+    for (let i = 1; i <= levels; i++) lines.push(`l${i}: &l${i} [${Array.from({ length: 9 }, () => `*l${i - 1}`).join(', ')}]`);
+    return lines.join('\n') + '\n';
+  };
+
+  it('[5.14] an alias-expansion bomb (more than 100 aliases) is refused quickly, because the aliases are never expanded', () => {
     const started = Date.now();
-    const r = parse(lines.join('\n') + '\n');
+    const r = parse(bomb(20));
     expect(Date.now() - started).toBeLessThan(2000);
     expect(r.ruleSet).toEqual(noRules);
-    expect(r.errors.length).toBeGreaterThan(20);
+    expect(r.errors).toEqual([{ line: 1, kiroRefuses: false, message: 'the file has 180 aliases; at most 100 are read' }]);
+  });
+
+  it('[5.14] a file of 99 aliases that nest is read quickly too: the nested lists are never walked', () => {
+    const started = Date.now();
+    const r = parse(bomb(11));
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(r.errors).toEqual([]);
+    expect(r.ruleSet.unmodelled).toHaveLength(12);
+  });
+
+  it('[5.14] exactly 100 aliases are read and 101 are refused', () => {
+    const anchors = (n: number) => `a: &a x\n${Array.from({ length: n }, (_, i) => `k${i}: *a`).join('\n')}\n`;
+    expect(parse(anchors(100)).errors).toEqual([]);
+    expect(parse(anchors(101)).errors).toEqual([{ line: 1, kiroRefuses: false, message: 'the file has 101 aliases; at most 100 are read' }]);
   });
 
   it('[5.14] very deep nesting gives errors or rules and does not throw', () => {
@@ -396,7 +415,7 @@ const arbItem: fc.Arbitrary<Item> = fc.oneof(
   {
     weight: 4,
     arbitrary: fc
-      .record({ capability: fc.constantFrom('fs_read', 'fs_write'), match: fc.option(arbGoodPatterns, { nil: undefined }), exclude: fc.option(arbGoodPatterns, { nil: undefined }), effect: arbEffect })
+      .record({ capability: fc.constantFrom('fs_read', 'fs_write'), match: fc.option(fc.oneof(arbGoodPatterns, fc.constant<string[]>([])), { nil: undefined }), exclude: fc.option(arbGoodPatterns, { nil: undefined }), effect: arbEffect })
       .map((o): Item => ({ kind: 'rule', obj: { capability: o.capability, ...(o.match === undefined ? {} : { match: o.match }), ...(o.exclude === undefined ? {} : { exclude: o.exclude }), effect: o.effect } })),
   },
   {
@@ -412,7 +431,6 @@ const arbItem: fc.Arbitrary<Item> = fc.oneof(
       { capability: 'fs_write', effect: 'block' },
       { capability: 'fs_write' },
       { effect: 'ask' },
-      { capability: 'fs_write', match: [], effect: 'ask' },
       { capability: 'fs_write', match: 'README.md', effect: 'ask' },
       { capability: 'fs_write', match: ['[bad'], effect: 'ask' },
       { capability: 'fs_write', match: [''], effect: 'ask' },
@@ -480,7 +498,7 @@ describe('parser properties', () => {
         for (const rule of ruleSet.rules) {
           expect(['fs_read', 'fs_write']).toContain(rule.capability);
           expect(['allow', 'ask', 'deny', 'evaluate']).toContain(rule.effect);
-          expect(rule.match === null || rule.match.length > 0).toBe(true);
+          expect(rule.match === null || Array.isArray(rule.match)).toBe(true);
           for (const p of [...(rule.match ?? []), ...rule.exclude]) expect(parseGlob(p, { caseSensitive: true, dot: false, braces: true, classes: true, question: true, escapes: false, implicitChildren: false, trailingSlash: 'children' }).ok).toBe(true);
           expect(rule.position.line).toBeGreaterThanOrEqual(2);
           expect(rule.position.line).toBeLessThanOrEqual(lineCount);

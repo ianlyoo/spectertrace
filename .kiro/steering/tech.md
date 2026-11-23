@@ -12,7 +12,7 @@ inclusion: always
 - No runtime dependencies in `packages/core` unless a spec justifies one. The root scripts have none. Accepted exceptions are listed under "Runtime dependency exceptions".
 
 ## Runtime dependency exceptions
-- `yaml` in `packages/core`, pinned to the exact version 2.9.1 (ISC licence, no dependencies of its own, runs in a browser). Accepted in `replay-core` (design 7.2) because Kiro reads real YAML, and a hand-written subset parser would silently disagree on files that use YAML features outside the subset. Use it only in `packages/core/src/permissions/parse.ts` (the parser and `formatRules`), with aliases and custom tags off. Pin it without a range (`"yaml": "2.9.1"`), and do not upgrade it without checking the Conformance table still passes.
+- `yaml` in `packages/core`, pinned to the exact version 2.9.1 (ISC licence, no dependencies of its own, runs in a browser). Accepted in `replay-core` (design 7.2) because Kiro reads real YAML, and a hand-written subset parser would silently disagree on files that use YAML features outside the subset. Use it only in `packages/core/src/permissions/parse.ts` (the parser and `formatRules`), with custom tags off. Aliases are on, at most 100 in one file, because Kiro accepts them (CT-FILE-011); the parser walks the document and never converts it. Pin it without a range (`"yaml": "2.9.1"`), and do not upgrade it without checking the Conformance table still passes.
 
 ## Commands (run from the repo root)
 - `npm test`: runs each workspace's `test` script, then the Node tests in `scripts/` (`node --test`).

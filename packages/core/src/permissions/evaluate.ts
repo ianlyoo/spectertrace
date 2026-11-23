@@ -251,7 +251,8 @@ function anyMatches(patterns: readonly string[], path: string, options: GlobOpti
 // 5.3: the capability is already equal. The rule applies when its match is absent or some match glob matches, and no
 // exclude glob matches.
 function ruleApplies(rule: Rule, path: string, options: GlobOptions): boolean | Undecided {
-  if (rule.match !== null) {
+  // An absent match and an empty list both apply to every path (CT-HEADLESS-001, CT-FILE-002).
+  if (rule.match !== null && rule.match.length > 0) {
     const m = anyMatches(rule.match, path, options);
     if (m !== true) return m;
   }

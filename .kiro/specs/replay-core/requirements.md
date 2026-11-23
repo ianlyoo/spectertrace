@@ -190,7 +190,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.13 IF a Rule has an unknown effect, an unknown capability, a missing field, or a glob that cannot be parsed, THEN THE Core SHALL report the Rule as invalid with its position and reason, SHALL NOT use it for any Verdict, and SHALL mark every Verdict as made with an invalid Rule present.
 
-5.14 WHEN given the text of a `permissions.yaml` file, THE Core SHALL parse it into a Rule set at the boundary and SHALL return parse errors with a line number instead of throwing.
+5.14 WHEN given the text of a `permissions.yaml` file, THE Core SHALL parse it into a Rule set at the boundary and SHALL return parse errors with a line number instead of throwing. THE Core SHALL read the layout that the Conformance table records: a top-level mapping with a `rules` list; a top-level key that it does not know is accepted (as Unmodelled content); YAML anchors and aliases are accepted (at most 100 aliases in one file) and an alias is read as the node that it names; an alias that names no anchor before it, a syntax error, and a top level that is not a mapping are errors and give no Rules; a `match` that is an empty list is a Rule that applies to every path. WHEN a recording shows that Kiro refuses a file with a defect, and denies every tool call until it is fixed, THE Core SHALL mark the parse error for that defect as one that Kiro refuses.
 
 5.15 THE Core SHALL match globs and normalize paths as the Conformance table records, and SHALL cite the matching Conformance table row in the evaluator's test names.
 
