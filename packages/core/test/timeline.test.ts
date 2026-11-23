@@ -22,11 +22,11 @@ const select = (order: number): TimelineAction => ({ type: 'select', order });
 describe('createTimeline', () => {
   it('[4.3] the cursor is on the first Event and nothing is selected', () => {
     const events = log(4);
-    expect(createTimeline(events)).toEqual({ events, cursor: 0, selected: null });
+    expect(createTimeline(events)).toEqual({ events, cursor: 0, selected: null, trail: [], trailAll: [] });
   });
 
   it('[4.3] an empty log has the cursor -1 and nothing selected', () => {
-    expect(createTimeline([])).toEqual({ events: [], cursor: -1, selected: null });
+    expect(createTimeline([])).toEqual({ events: [], cursor: -1, selected: null, trail: [], trailAll: [] });
   });
 
   it('[4.2] the state holds the Events as given, without copying them', () => {

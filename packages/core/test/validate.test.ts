@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { validateEvents } from '../src/index.js';
 import type { Violation, ViolationCode } from '../src/index.js';
+import { outcomeEv, requestEv } from './support/builders.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = Record<string, any>;
@@ -359,6 +360,13 @@ describe('validateEvents: one test per violation code', () => {
     (d[4] as Loose)['data'].gatesOrder = 3; // a request, not a tool call
     const got2 = validateEvents(d);
     expect(got2).toContainEqual(expect.objectContaining({ order: 4, field: 'data.gatesOrder', code: 'bad-link' }));
+  });
+
+  it('[4.5] bad-link: an outcome that comes before the request it answers', () => {
+    const events = [outcomeEv(0, { requestOrder: 1 }), requestEv(1, { resolved: true })];
+    expectViolations(events, [{ order: 0, field: 'data.requestOrder', code: 'bad-link' }]);
+    // The same pair in the right order is valid.
+    expect(validateEvents([requestEv(0, { resolved: true }), outcomeEv(1, { requestOrder: 0 })])).toEqual([]);
   });
 
   it('[2.5] resolved-without-outcome', () => {

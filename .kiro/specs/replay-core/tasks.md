@@ -115,7 +115,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7_
   - Tests: unit tests for the initial state (cursor 0, or -1 when empty), clamping at both ends, `NaN`, `Infinity`, non-integer, select existing and missing, invalid events rejected. `[4.1]` property: for any log and any action list, the cursor is always within range and inputs (deep-frozen) are not mutated. `[4.6]` property: selecting a missing order returns the identical state object.
 
-- [ ] 13. Decision trail
+- [x] 13. Decision trail
   - Add `reducer/trail.ts`: `trailAll` computed once at creation, `trailAt` per cursor (design 6.2). Each entry holds the request, the outcome (null while pending at the cursor), the gated tool call, the decision (or `pending`) and the decider. Outcomes without a request get their own entry.
   - _Requirements: 4.2, 4.5_
   - Tests: trail at every cursor of `session-approvals` and `acp-approvals` fixtures against hand-written expected trails (including a request that is still pending at the cursor). `[4.5]` property: for any valid log and any cursor, the trail contains exactly the requests (and outcomes) with order at or below the cursor, in order. Property: as the cursor moves forward, entries only get added or change from `pending` to resolved, never removed.

@@ -4,10 +4,11 @@
 // a pure function of (state, action): no clock, no randomness, no I/O, and it never changes its inputs (4.1, 4.7).
 // Same Events and same actions give deeply equal states, every time (4.8).
 //
-// The decision trail (4.5) is added to the state by the next task.
 
 import type { Event } from '../contract/event.js';
 import { validateEvents } from '../contract/validate.js';
+import { buildTrail, trailAt } from './trail.js';
+import type { TrailEntry } from './trail.js';
 
 export interface TimelineState {
   // The Events of the log, as given. Validated at creation.
@@ -16,6 +17,11 @@ export interface TimelineState {
   readonly cursor: number;
   // The Event the user picked, or null. It is independent of the cursor.
   readonly selected: Event | null;
+  // The decisions up to the cursor: the permission requests and outcomes at or before it, in order, each with the
+  // tool call it gates and who decided (4.5). Recomputed when the cursor moves.
+  readonly trail: readonly TrailEntry[];
+  // The decisions of the whole log, computed once. `trail` is the part of it that the cursor has reached.
+  readonly trailAll: readonly TrailEntry[];
 }
 
 export type TimelineAction =
@@ -37,7 +43,9 @@ export function createTimeline(events: readonly Event[]): TimelineState {
     const where = first.order === null ? first.field : `event ${first.order}, ${first.field}`;
     throw new TypeError(`createTimeline: the events do not satisfy the log contract (${violations.length} violation(s)); first: ${first.code} at ${where}: ${first.message}`);
   }
-  return { events, cursor: events.length === 0 ? -1 : 0, selected: null };
+  const trailAll = buildTrail(events);
+  const start = events[0];
+  return { events, cursor: events.length === 0 ? -1 : 0, selected: null, trail: start === undefined ? [] : trailAt(trailAll, start.order), trailAll };
 }
 
 // Truncates toward zero, then clamps to [0, last]. NaN has no position, so it gives null. -0 becomes 0.
@@ -51,7 +59,8 @@ function moveTo(state: TimelineState, to: number): TimelineState {
   if (state.events.length === 0) return state;
   const next = clampIndex(to, state.events.length - 1);
   if (next === null || next === state.cursor) return state;
-  return { ...state, cursor: next };
+  const at = state.events[next] as Event;
+  return { ...state, cursor: next, trail: trailAt(state.trailAll, at.order) };
 }
 
 // Events are in increasing `order` (the contract guarantees it), so a binary search finds one.

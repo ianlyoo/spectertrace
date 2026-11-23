@@ -261,7 +261,7 @@ IDE timestamps must match `^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$`. They 
 - `order` is a safe integer, unique and strictly increasing. The validator does not require the first order to be 0. Adapter output is always 0..n-1 with no gaps, and the adapter tests assert that. `createTimeline` (6.1) puts the cursor at index 0, so it does not need order 0 either.
 - `source.position` is an integer, at least 1 for `line` and at least 0 for `stream-index`, and positions increase with `order` within one `label`.
 - `time.epochMs` is finite.
-- Links: `gatesOrder`, `requestOrder` refer to an existing Event of the right kind. A resolved request's outcome points back to it.
+- Links: `gatesOrder`, `requestOrder` refer to an existing Event of the right kind, and the request an outcome answers comes before it. A resolved request's outcome points back to it.
 - JSON purity: no `undefined`, `NaN`, `Infinity`, non-plain objects. Depth is capped at 64 (iterative walk, no recursion).
 
 ## 5. Adapters (Requirements 2 and 3)
@@ -433,7 +433,7 @@ reduceTimeline(state: TimelineState, action: TimelineAction): TimelineState
 - `select`: if an Event with that `order` exists, `selected` becomes it; otherwise state is returned unchanged (4.6). There is no deselect action (YAGNI; add if Autopsy needs it).
 - Selection and cursor are independent: moving the cursor never changes `selected`. That makes 4.9 an exact equality.
 - **Details fixed while building it (task 12).** A step is a move to `cursor + by`, so a fraction is truncated after the addition (from cursor 2, `step(1.5)` goes to 3 and `step(-0.5)` to 1). `-0` never becomes the cursor. An action that changes nothing (NaN, a move to the current position, a select of an order no Event has or of the Event already selected, an action of an unknown type) returns the **same state object**, so an app can skip a redraw by comparing references. An empty log has no cursor, so every action returns the same state. Orders need not start at 0 or be contiguous: `select` finds an Event by binary search on `order`, which the contract keeps increasing. `createTimeline` keeps the Events array as given (no copy), so moves cost nothing; the array is read-only by type.
-- Task 12 builds the state without `trail` and `trailAll`; task 13 adds them (4.5).
+- The state has `trail` and `trailAll` since task 13 (6.2).
 - The test generator's action type (`TestAction`) is checked against `TimelineAction` at compile time, in both directions.
 
 ### 6.2 Decision trail (4.5)
@@ -444,6 +444,14 @@ reduceTimeline(state: TimelineState, action: TimelineAction): TimelineState
 - show its outcome only when `outcome.order <= events[cursor].order`; otherwise the entry is `decision: 'pending'`, `outcome: null`.
 
 This yields "exactly the permission requests and outcomes at or before the cursor" in order. Cost is O(entries) per move.
+
+**Details fixed while building it (task 13).**
+
+- `TrailEntry` has narrower types than first drawn: `request: PermissionRequestEvent | null`, `outcome: PermissionOutcomeEvent | null`, `gates: ToolCallEvent | null`, `decider: Decider | null`, so an app does not have to check the kind. `TrailEntry` is exported; `buildTrail` and `trailAt` are not (the state carries their results).
+- **The gated tool call is shown whatever the cursor.** A request may come before its tool call in the log (the session file does that). The link is a fact of the log, and a decision is made about a known call, so `gates` is set from the first moment the request is in the trail. Only the outcome is hidden until the cursor reaches it.
+- **Pending means no outcome at the cursor.** A request that no outcome ever answers has the decision `pending` at every cursor; an app tells it from a request whose answer is still ahead by `request.data.resolved`.
+- **Entries.** There is one entry for each request, and one for each outcome that answers no request (its `request` is null). Each outcome is in exactly one entry. Entries are in order of the Event each starts at. `trailAt` finds the entries that have started by binary search, so a move costs the number of decisions shown, and the entries that hide nothing are the same objects as in `trailAll`.
+- **A contract rule was added for this** (validator, 4.4): the request that an outcome answers must come before it. The link pass already guaranteed it, but a hand-built log could break it, and then "the outcomes at or before the cursor" would have no meaning. It is the `bad-link` code at `data.requestOrder`.
 
 ### 6.3 Determinism
 

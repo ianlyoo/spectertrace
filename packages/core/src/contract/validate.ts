@@ -433,6 +433,11 @@ function checkLinks(events: readonly unknown[], kindByOrder: ReadonlyMap<number,
       linkTo(order, 'data.gatesOrder', data['gatesOrder'], 'tool_call');
     } else if (ev['kind'] === 'permission_outcome') {
       linkTo(order, 'data.requestOrder', data['requestOrder'], 'permission_request');
+      // An answer never comes before its question (the link pass pairs an outcome only with an earlier request).
+      const asked = data['requestOrder'];
+      if (order !== null && isNonNegativeSafeInteger(asked) && kindByOrder.get(asked) === 'permission_request' && asked > order) {
+        add(order, 'data.requestOrder', 'bad-link', 'the request this outcome answers must come before it');
+      }
       linkTo(order, 'data.gatesOrder', data['gatesOrder'], 'tool_call');
       const target = data['requestOrder'];
       if (isNonNegativeSafeInteger(target) && kindByOrder.get(target) === 'permission_request') {
