@@ -14,11 +14,15 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 - **Session JSONL**: the per-session `messages.jsonl` file that Kiro writes. Record types: `user`, `assistant`, `tool_call`, `tool_result`, `pending_interaction`, `interaction_resolved`, `usage_summary`.
 - **ACP stream**: the stream-json output of `kiro-cli chat --no-interactive --output-format stream-json`. It starts with `runStarted` (with `payloadSchema: "acp"`), carries `sessionUpdate` records, and ends with `runFinished` or `runError`.
 - **Rule**: an entry in `permissions.yaml` with `capability`, `match`, `exclude` and `effect`.
-- **Rule set**: the Rules to evaluate together, each labelled with the scope it came from.
+- **Rule set**: the Rules to evaluate together, each labelled with the scope it came from. It also lists the invalid Rules and the unmodelled content of the file it was parsed from (5.13, 5.19).
 - **Effect**: one of `allow`, `ask`, `deny`, `evaluate`.
-- **Request**: one recorded permission request: a capability plus a path or a command, with the Event it came from.
-- **Verdict**: the evaluator's result for one Request and one Rule set. It is an Effect, or `cannot-assess`, plus the deciding Rule and a reason.
+- **Request**: one recorded permission request: a capability plus a path or a command, the workspace root of the run, and the Event it came from.
+- **Verdict**: the evaluator's result for one Request and one Rule set. It is a Verdict effect, or `cannot-assess`, plus the deciding Rule and a reason.
 - **Mode**: `interactive` or `headless`.
+- **Verdict effect**: an Effect, or `unanswered`. `unanswered` is what a headless run gives when the winning effect is `ask`: Kiro raises the permission request and cancels it because nobody can answer, so the tool call does not run. It is neither a `deny` by a rule nor a rejection by a person (5.7).
+- **Unmodelled content**: content of a `permissions.yaml` that is valid but that Core does not evaluate: a `policies:` key, a `workspaceTrusted:` key, a top-level key it does not know, and a rule for a capability it does not model (5.19).
+- **Rule shape**: the capability, the effect, the forms of the `match` patterns (or their absence) and the forms of the `exclude` patterns (or their absence) of a Rule (5.22).
+- **Checked shape**: a Rule shape that the conformance profile lists, together with the Kiro versions and the Conformance rows in which Kiro was run with a Rule of that shape (5.22).
 - **Display item**: one entry of the list that the chunk-merging function returns. It shows one Event, or a run of merged text chunks.
 - **Decider**: who answered a permission request: `user`, `policy` or `unknown`. `unknown` means the source record does not show it.
 - **Tool table**: the one table that maps a Kiro tool name to a permission capability and to the argument that holds the path or the command (Requirement 5.17).
@@ -114,7 +118,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 3.10 THE Core SHALL set each Event's source pointer to the stream label passed by the caller and the 0-based stream index of the record.
 
-3.11 THE Core SHALL set the decider of every permission outcome read from an ACP stream to `unknown`, because the stream has no decider field, EXCEPT WHERE the Conformance table records a distinctive shape for a headless denial, in which case THE Core SHALL set the decider to `policy` for outcomes of that shape and SHALL cite the Conformance row.
+3.11 THE Core SHALL set the decider of every permission outcome read from an ACP stream to `unknown`, because the stream has no decider field, EXCEPT WHERE the Conformance table records a distinctive shape for an explicit `deny` by a rule in headless mode, in which case THE Core SHALL set the decider to `policy` for outcomes of that shape and SHALL cite the Conformance row.
 
 3.12 THE Core SHALL NOT throw for any text input.
 
@@ -123,6 +127,8 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 3.14 IF a line of the stream is not JSON and starts with a bracketed log level such as `[INFO]`, THEN THE Core SHALL reject it with the class `diagnostic` and SHALL continue with the next line.
 
 3.15 WHEN a tool call update has no tool name field, THE Core SHALL use its title as the tool name and SHALL mark the name source as `acp-title`.
+
+3.16 WHEN an `interaction_resolved` record has the outcome `cancelled` (no option was selected), as Kiro records a permission request that a headless run cancels, THE Core SHALL record the decision `cancelled`, the decider `unknown` and the basis `acp-cancelled-no-responder`, and SHALL NOT record the decider `policy` or `user`, because no rule decided and nobody answered. THE Core SHALL cite the Conformance rows that record this shape.
 
 ### Requirement 4: Deterministic reducer
 
@@ -158,7 +164,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 #### Acceptance Criteria
 
-5.1 WHEN given a Rule set, a Request and a Mode, THE Core SHALL return a Verdict that contains an Effect or `cannot-assess`, the deciding Rule (with its scope and its identity, which is its canonical content, and with its position in the file as information only), and a reason.
+5.1 WHEN given a Rule set, a Request and a Mode, THE Core SHALL return a Verdict that contains a Verdict effect or `cannot-assess`, the deciding Rule (with its scope and its identity, which is its canonical content, and with its position in the file as information only), and a reason.
 
 5.2 THE Core SHALL support the capabilities `fs_read` and `fs_write` at launch, with `match` and `exclude` written as path globs.
 
@@ -170,7 +176,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.6 WHEN the winning effect is `evaluate`, THE Core SHALL return the effect `evaluate` with the reason "Kiro decides at run time" and SHALL NOT simulate the evaluation.
 
-5.7 WHILE the Mode is `headless`, THE Core SHALL return `deny` in place of `ask` and SHALL state in the reason that the effect was `ask` before conversion.
+5.7 WHILE the Mode is `headless`, WHEN the winning effect is `ask`, THE Core SHALL return the Verdict effect `unanswered` and SHALL state in the reason that the rule's effect is `ask`, that Kiro raises the permission request and cancels it because no interactive channel can answer it, that the tool call therefore does not run, and that this is neither a `deny` by a rule nor a rejection by a person. WHEN the winning effect is `deny`, THE Core SHALL return `deny`.
 
 5.8 WHILE the Mode is `headless`, THE Core SHALL NOT return `ask` as an Effect.
 
@@ -191,6 +197,16 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 5.16 THE Core SHALL NOT read the file system, the clock or the network in the evaluator.
 
 5.17 THE Core SHALL turn a recorded tool call into a Request through one table that maps each Kiro tool name to its permission capability and names the argument that holds the path or the command, and IF a tool name is missing from the table, THEN THE Core SHALL return `cannot-assess` with the tool name in the reason. The rows of the table SHALL come from the capability map in the Conformance table.
+
+5.18 THE Core SHALL carry on every Request the workspace root of the run it comes from, as a path that the log shows or as null when the log shows none or shows several different ones, and SHALL use it, and nothing else, to decide whether a path is inside the workspace. WHEN that decision is needed and the Request has no workspace root, THEN THE Core SHALL return `cannot-assess` with a reason and SHALL NOT assume a root.
+
+5.19 WHEN given the text of a `permissions.yaml` file, THE Core SHALL report, in the result of the parser, every part of the text that is valid but that it does not evaluate (Unmodelled content): a `policies:` key, a `workspaceTrusted:` key, a top-level key it does not know, and a rule for a capability it does not model, including the meta-capabilities `all`, `builtin` and `filesystem`. Each item SHALL have its line and a reason. THE Core SHALL NOT drop any such part silently and SHALL NOT evaluate it.
+
+5.20 WHEN a Rule set holds Unmodelled content, THE Core SHALL mark every Verdict made with it, including `cannot-assess` Verdicts, as made with unmodelled content present, so that no Verdict is read as the behaviour of the whole file.
+
+5.21 THE Core SHALL provide read-only information about the conformance profile: the Kiro versions named by the Conformance rows that the profile cites, the number of checked shapes, and the decisions that are still pending, so that an app can say which behaviour its Verdicts follow.
+
+5.22 THE Core SHALL provide a lookup that takes a valid Rule and returns whether its Rule shape is a Checked shape. WHEN it is, THE lookup SHALL return the Kiro versions and the Conformance row ids that check it. WHEN it is not, THE lookup SHALL return that it is not, with a reason. THE lookup SHALL depend on the Rule's shape only, never on a Request, a Mode or a Verdict, and SHALL NOT throw for any input.
 
 ### Requirement 6: Shell capability (deferred)
 
@@ -240,7 +256,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 8.1 WHEN given two Rule sets, a list of Events and a Mode, THE Core SHALL extract the Requests from the Events in order, evaluate each Request under both Rule sets, and return one row per Request with both Verdicts and the Event it came from.
 
-8.2 THE Core SHALL return the index of the first row where the two Effects differ, or no index when they never differ.
+8.2 THE Core SHALL return the index of the first row where the two Verdict effects differ, or no index when they never differ. `unanswered` is a Verdict effect of its own, so a row where one side is `deny` and the other `unanswered` differs.
 
 8.3 WHEN either Verdict is `cannot-assess`, THE Core SHALL mark the row as not comparable, SHALL NOT count it as a difference, and SHALL list the row separately.
 
@@ -272,7 +288,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 9.6 (Requirement 5.9) For any Rule set, Request and Mode, permuting the Rules within one scope returns the same Verdict.
 
-9.7 (Requirements 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`.
+9.7 (Requirements 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`, and its Verdict effect equals the one in `interactive` Mode with `ask` replaced by `unanswered`.
 
 9.8 (Requirement 5.3) For any Rule and Request, adding an `exclude` glob to the Rule never makes the Rule apply to more Requests.
 
@@ -290,7 +306,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 #### Acceptance Criteria
 
-10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, together with the functions and types named in 10.5 to 10.8, and SHALL export nothing else.
+10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, together with the functions and types named in 10.5 to 10.9, and SHALL export nothing else.
 
 10.2 THE Core SHALL import nothing from `apps/autopsy` or `apps/wards`.
 
@@ -305,6 +321,8 @@ This requirement is not part of the launch scope. It is recorded here so that it
 10.7 THE Core SHALL export the `DisplayItem` type that the chunk-merging function returns.
 
 10.8 THE Core SHALL export the `DeciderBasis` type, the union of the codes that say why an outcome's decider has its value, and the log contract SHALL use it as the type of `deciderBasis`.
+
+10.9 THE Core SHALL export the rule identity functions `ruleKey` and `sameRuleSet`, the conformance profile information of 5.21, the checked-shape lookup of 5.22, and the types that these and the parser and the evaluator use, so that an app can compare Rules, say which Kiro behaviour its Verdicts follow, and decide which Rules were checked in Kiro, without a list of its own.
 
 ### Requirement 11: Scan coverage for paths seen in real sessions
 
@@ -327,7 +345,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 Resolved on review:
 
 - **Not comparable rows (8.3).** Accepted as written: a `cannot-assess` row is not counted as a difference.
-- **Headless attribution (3.11).** Resolved: the decider is `unknown` for the ACP stream unless the Conformance table records a distinctive headless-denial shape.
+- **Headless attribution (3.11).** Resolved: the decider is `unknown` for the ACP stream unless the Conformance table records a distinctive shape for an explicit `deny` by a rule in headless mode. A cancelled request is its own shape (3.16) and has the decider `unknown`.
 - **YAML parser (5.14).** Resolved: the `yaml` package, pinned to 2.9.1 (ISC licence), recorded as an exception in `tech.md`.
 
 Waiting for the Conformance table (tasks for these are blocked):

@@ -15,7 +15,7 @@ Every spec's task list must include property-based tests for the core invariants
 - **Replay is deterministic.** Reducing the same event log twice gives deeply equal state. Reducing a log in one pass or in chunks gives the same state.
 - **Adapters satisfy the contract.** For any input (valid, truncated or garbage), adapter output either passes the log contract validator or is reported as a rejected record. Adapters never throw on malformed lines and never emit an invalid event.
 - **Rule order does not matter**, except where Kiro's precedence says otherwise. Permuting the rules never changes the effect for a request. Precedence deny > ask > allow > evaluate is the only ordering, and the most restrictive matching effect wins.
-- **Headless never yields `ask`.** In headless mode the evaluator returns only `allow` or `deny`, for any rules and any request.
+- **Headless never yields `ask`.** In headless mode the evaluator returns `allow`, `deny`, `evaluate` or `unanswered`, never `ask`, for any rules and any request, and its result equals the interactive one with `ask` replaced by `unanswered`.
 - **Exclude narrows.** Adding an `exclude` to a rule never makes it match more requests.
 - **Divergence is symmetric.** The first divergence point between rule A and rule B equals the one between B and A, and is absent when the rules are identical.
 
