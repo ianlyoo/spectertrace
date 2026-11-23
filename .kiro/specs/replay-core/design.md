@@ -280,7 +280,10 @@ interface NormalizedRecord {
   fields: JsonObject;          // the payload in IDE shape
   timestamp: string | null;
   partial: boolean;            // ACP chunks
-  toolNameSource: 'ide-tool-name' | 'acp-title' | null;
+  toolNameSource: ToolNameSource | null;   // where fields.toolName came from; null = the IDE toolName field
+  origin: 'session-jsonl' | 'acp-stream';  // some facts depend on the format, e.g. only the session file shows who answered
+  phase: 'start' | 'progress'; // ACP sends several records per tool call
+  sourceType?: string;         // the record's own type name (e.g. 'agent_message_chunk'), used if it is kept as unrecognized
 }
 type FrontEnd = (line: JsonObject) => NormalizedRecord | Reject;
 ```
@@ -342,9 +345,11 @@ Front end per `type`:
 | … `hook_update` | hook run | `hook_run` |
 | … `turn_start`, `turn_end` | `turn_start`, `turn_end` | `turn_boundary` |
 | … `turn_completion`, `session_usage`, `context_usage` | usage | `usage` (Δ3) |
-| other `session_info_update` kinds, `available_commands_update`, `config_option_update`, unknown | `unrecognized` with `recordType = 'session_info_update/<kind>'` etc. | `unrecognized` |
+| other `session_info_update` kinds, `available_commands_update`, `config_option_update`, unknown | `unrecognized` with `recordType` = the update type, or `'session_info_update/<kind>'` (just `'session_info_update'` when there is no kind) | `unrecognized` |
 
-For `session_info_update` the front end lifts `update._meta.kiro` to `fields` (this equals the IDE payload) and the nested `_meta.kiro` to its `_meta`, so `mapRecord` is identical for both formats. `unrecognized` events for known-but-uninteresting updates (focus, steering, available commands) are labelled by `recordType` so an app can hide them without losing them.
+For `session_info_update` the front end passes `update._meta.kiro` as `fields` (this equals the IDE payload, including its own `_meta.kiro` block), so `mapRecord` is identical for both formats. Only these kinds go to the mapper: `pending_interaction`, `interaction_resolved`, `hook_update`, `turn_start`, `turn_end`, `turn_completion`, `session_usage`, `context_usage`. Any other kind is unrecognized without a table lookup, so a kind named `user` or `tool_call` is not read as a prompt or a tool call. Only `turn_start` and `turn_end` take a time, from `timestamp` in the block.
+
+**Chunks and tool calls.** A chunk's text is `update.content.text`; a chunk without a text string is kept as unrecognized (named by its update type) with the warning `malformed-record`. A tool call's name is its `title` (source `acp-title`) and its arguments are `rawInput`. A `tool_call_update` with status `completed` or `failed` is a `tool_result` (`success` only for `completed`); with any other status it is a `tool_call` in the `progress` phase. A progress record has no title, so its `tool` is `null`; the tool table lookup (7.6) uses the group's start record for the name. `hook_update` is a `hook_run` read from the block's `hook` object. `turn_completion`, `session_usage` and `context_usage` are `usage` Events with category `turn`, `session` and `context`, keeping the block's fields as `values` (including `kind`). `unrecognized` events for known-but-uninteresting updates (focus, steering, available commands) are labelled by `recordType` so an app can hide them without losing them.
 
 **Run status (3.1, 3.8).** The status follows the supported runs only: a supported `runStarted` sets `incomplete`, `runFinished` sets `finished`, `runError` sets `error`, and the last of these wins. A stream with no supported run, or whose last supported run has no end record, is `incomplete`. Events read before the end are kept. Unsupported runs do not change it.
 
@@ -352,7 +357,7 @@ For `session_info_update` the front end lifts `update._meta.kiro` to `fields` (t
 
 **Prompts.** The sample stream has no user prompt update, so the ACP adapter emits no `prompt` Event today. If a `user_message_chunk` update appears in another sample it becomes `prompt`; until then it would be `unrecognized`.
 
-**Headless attribution (3.11, open point 6).** The stream has no decider field. Outcomes from this adapter get `decider: 'unknown'`, `deciderBasis: 'acp-no-decider-field'`. If the Conformance recording shows a distinct headless-denial shape, the adapter marks that shape `policy` and cites the row. **⏳ pending**
+**Headless attribution (3.11, open point 6).** The stream has no decider field. Outcomes from this adapter get `decider: 'unknown'`, `deciderBasis: 'acp-no-decider-field'` and the actor `policy`. The mapper does this, from `NormalizedRecord.origin`, so the session file's rule (the user, when an option was selected) cannot leak into the ACP stream. If the Conformance recording shows a distinct headless-denial shape, the adapter marks that shape `policy` and cites the row. **⏳ pending**
 
 ### 5.5 Linking permission requests, outcomes and tool calls
 
@@ -515,8 +520,8 @@ There is **one** table: `profile.tools: readonly ToolRow[]`. It is data, not cod
 `extractRequests(events): RequestRow[]` (private, used by `diverge` and exposed to the app only through divergence rows) works per tool call:
 
 1. Group `tool_call` Events by `toolCallId`. Calls with no id are each their own group.
-2. Choose the representative Event: the **last** `tool_call` Event of the group whose `args` is non-empty (ACP progress records carry the full `rawInput`; the start record may be partial).
-3. Look up `(tool.nameSource, tool.name)` in the table. Missing, or `tool = null` → `cannot-assess`, `unknown-tool`, reason contains the tool name (5.17).
+2. Take the **name** and the **arguments** from different Events of the group. The name comes from the first Event of the group that has a `tool` (the start record: an ACP progress record has a `tool` of `null` because it carries no title). The arguments come from the **last** Event of the group whose `args` is non-empty (ACP progress records carry the full `rawInput`; the start record may be partial). Reading both from one Event would find no tool name on every ACP progress record.
+3. Look up `(tool.nameSource, tool.name)` in the table. No Event in the group has a `tool`, or the pair is not in the table → `cannot-assess`, `unknown-tool`, reason contains the tool name when there is one (5.17).
 4. Read `args[argument.key]`. Absent or not a string → `cannot-assess`, `missing-argument` (8.5).
 5. Build the `Request` with the capability from the row.
 

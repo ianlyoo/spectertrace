@@ -1,11 +1,12 @@
 // ACP stream adapter (design 5.4): the stream-json that `kiro-cli chat --no-interactive --output-format stream-json`
-// prints. This part reads the run envelope (`runStarted`, `runFinished`, `runError`), tracks how the run ended, and
-// refuses runs whose payload schema is not `acp`. The `sessionUpdate` records are mapped in the next task; until
-// then each one becomes an `unrecognized` Event, so nothing is dropped.
+// prints. It reads the run envelope (`runStarted`, `runFinished`, `runError`), tracks how the run ended, refuses
+// runs whose payload schema is not `acp`, and maps each `sessionUpdate` record. A `sessionUpdate` the adapter does
+// not map becomes an `unrecognized` Event, so nothing is dropped. Linking is added in the next task.
 
 import type { Event } from '../contract/event.js';
 import type { JsonObject, JsonValue } from '../contract/json.js';
 import { readLines } from './lines.js';
+import { acpUpdateFrontEnd } from './normalize.js';
 import type { AcpParseResult, ParsedLine, Rejected, RunStatus, UnsupportedSchema, Warning } from './lines.js';
 import { ACP_MAPPERS, mapRecord, unrecognizedBody } from './map.js';
 import type { EventBody, MapResult } from './map.js';
@@ -62,7 +63,7 @@ export function mapAcpLines(text: string, label: string): AcpParseResult {
     emit(line, { body, time: { known: false }, warnings: [] });
   };
   const runRecord = (line: ParsedLine, recordType: 'run_start' | 'run_end' | 'run_error', data: JsonObject): void => {
-    emit(line, mapRecord({ recordType, fields: data, timestamp: null, partial: false, toolNameSource: null }, ACP_MAPPERS));
+    emit(line, mapRecord({ recordType, fields: data, timestamp: null, partial: false, toolNameSource: null, origin: 'acp-stream', phase: 'start' }, ACP_MAPPERS));
   };
 
   for (const line of read.parsed) {
@@ -101,8 +102,9 @@ export function mapAcpLines(text: string, label: string): AcpParseResult {
       runStatus = 'error';
       runRecord(line, 'run_error', data);
     } else if (type === 'sessionUpdate') {
-      const updateType = own(asObject(own(data, 'update')) ?? {}, 'sessionUpdate');
-      unrecognized(line, typeof updateType === 'string' ? updateType : 'sessionUpdate');
+      const front = acpUpdateFrontEnd(data);
+      if ('unrecognized' in front) unrecognized(line, front.unrecognized);
+      else emit(line, mapRecord(front, ACP_MAPPERS));
     } else {
       unrecognized(line, type);
     }

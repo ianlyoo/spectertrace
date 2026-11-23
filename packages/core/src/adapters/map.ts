@@ -11,6 +11,7 @@ import type {
   Decider,
   Event,
   EventBase,
+  HookRunData,
   MessageData,
   PermissionOption,
   PermissionOutcomeData,
@@ -117,7 +118,7 @@ function mapToolCall(rec: NormalizedRecord): EventBody {
     toolCallId: str(get(f, 'toolCallId')),
     tool: toolRef(str(get(f, 'toolName')), rec.toolNameSource ?? 'ide-tool-name'),
     args: obj(get(f, 'args')),
-    phase: 'start',
+    phase: rec.phase,
     status: str(get(f, 'status')),
     toolKind: str(get(f, 'kind')),
   };
@@ -215,16 +216,17 @@ function mapOutcome(rec: NormalizedRecord): EventBody {
   const meta = kiroMeta(f);
   const outcome = str(get(f, 'outcome'));
   const selectedOption = str(get(f, 'selectedOption'));
-  // 2.14: an option was selected or a question was answered, in a prompt that Kiro showed to the user.
-  const answered = outcome === 'answered' || (outcome === 'selected' && selectedOption !== null);
-  const decider: Decider = answered ? 'user' : 'unknown';
+  // 2.14: an option was selected or a question was answered, in a prompt that Kiro showed to the user. Only the
+  // session file says so. An ACP stream has no field that shows who answered (3.11), so its decider is unknown.
+  const fromUser = rec.origin === 'session-jsonl' && (outcome === 'answered' || (outcome === 'selected' && selectedOption !== null));
+  const decider: Decider = fromUser ? 'user' : 'unknown';
   const data: PermissionOutcomeData = {
     decision: decisionFromOption(outcome, selectedOption),
     selectedOption,
     optionKind: null, // set by linking, from the paired request's options
     appliesTo: str(get(obj(get(meta, 'consentOutcome')), 'scope')),
     decider,
-    deciderBasis: answered ? 'ide-option-selected' : 'no-selection-recorded',
+    deciderBasis: fromUser ? 'ide-option-selected' : rec.origin === 'acp-stream' ? 'acp-no-decider-field' : 'no-selection-recorded',
     requestOrder: null, // set by linking
     gatesOrder: null, // set by linking
     askId: str(get(meta, 'askId')),
@@ -298,8 +300,24 @@ function runBoundaryMapper(boundary: TurnBoundaryData['boundary']): Mapper {
   };
 }
 
+function mapHook(rec: NormalizedRecord): EventBody {
+  const hook = obj(get(rec.fields, 'hook'));
+  const data: HookRunData = {
+    hookName: str(get(hook, 'name')),
+    status: str(get(hook, 'status')),
+    actionType: str(get(hook, 'actionType')),
+    hookId: str(get(hook, 'hookId')),
+    operationId: str(get(hook, 'operationId')),
+  };
+  return { kind: 'hook_run', actor: 'hook', data };
+}
+
 export const ACP_MAPPERS: MapperTable = new Map<string, Mapper>([
   ...SESSION_MAPPERS,
+  ['hook_update', mapHook],
+  ['turn_completion', usageMapper(() => 'turn')],
+  ['session_usage', usageMapper(() => 'session')],
+  ['context_usage', usageMapper(() => 'context')],
   ['run_start', runBoundaryMapper('run_start')],
   ['run_end', runBoundaryMapper('run_end')],
   ['run_error', runBoundaryMapper('run_error')],
@@ -326,8 +344,9 @@ export function mapRecord(rec: NormalizedRecord, table: MapperTable = SESSION_MA
 
   const mapped = mapper(rec, warn);
   if ('malformed' in mapped) {
-    warn('malformed-record', `${rec.recordType}: ${mapped.malformed}; kept as an unrecognized record`);
-    return { body: unrecognizedBody(rec.recordType), time, warnings };
+    const name = rec.sourceType ?? rec.recordType;
+    warn('malformed-record', `${name}: ${mapped.malformed}; kept as an unrecognized record`);
+    return { body: unrecognizedBody(name), time, warnings };
   }
   return { body: mapped, time, warnings };
 }

@@ -2,6 +2,11 @@
   "note": "Every file under fixtures/ is listed here. Kinds: synthetic (written by hand with invented values) or sanitized (a real session after the sanitizer, reviewed by the maintainer; see fixtures/README.md once it exists).",
   "files": [
     {
+      "path": "synthetic/acp-approvals.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream with a shell tool call, a pending_interaction and its interaction_resolved inside session_info_update records, a hook_update, turn_start and turn_end with timestamps, and usage records. The permission metadata is the same block the session file has. Every value is invented."
+    },
+    {
       "path": "synthetic/acp-diagnostics.jsonl",
       "kind": "synthetic",
       "description": "ACP stream with bracketed log lines ([INFO], [WARN]) and a blank line mixed in, as kiro-cli prints them to the same output."
@@ -25,6 +30,11 @@
       "path": "synthetic/acp-run-finished.jsonl",
       "kind": "synthetic",
       "description": "ACP stream of one finished run: runStarted with payloadSchema acp, a few sessionUpdate records (message and thought chunks, available commands, a focus update), and runFinished. Shapes follow design 2.2; every value is invented."
+    },
+    {
+      "path": "synthetic/acp-tools.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream with thought and message chunks, a tool call whose arguments arrive in pieces (empty, partial, then full) and completes, a second call that fails, and updates the adapter does not map (available commands, config options, a focus update, a plan). Shapes follow design 2.2; every value is invented."
     },
     {
       "path": "synthetic/session-approvals.jsonl",

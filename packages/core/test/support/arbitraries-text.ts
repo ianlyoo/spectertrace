@@ -351,9 +351,74 @@ const arbSchema: fc.Arbitrary<JsonValue> = fc.oneof(
   { weight: 1, arbitrary: arbJson },
 );
 
-const arbAcpUpdate: fc.Arbitrary<JsonObject> = fc
+// An update of any type, with random extra fields. Mostly types the adapter does not map.
+const arbGenericUpdate: fc.Arbitrary<JsonObject> = fc
   .tuple(fc.oneof({ weight: 8, arbitrary: fc.constantFrom(...UPDATE_TYPES) }, { weight: 1, arbitrary: arbJson }), arbJsonObject)
   .map(([sessionUpdate, rest]) => ({ ...rest, sessionUpdate }));
+
+const arbTextContent: fc.Arbitrary<JsonValue> = fc.oneof(
+  { weight: 5, arbitrary: fc.record({ type: pick('text'), text: plausibleString }, { requiredKeys: [] }) },
+  { weight: 1, arbitrary: arbJson },
+);
+const arbExecutionMeta = fc.record({ kiro: fc.record({ executionId: plausibleString, turnId: plausibleString, replayId: plausibleString }, { requiredKeys: [] }) }, { requiredKeys: [] });
+const arbToolStatus = fc.oneof({ weight: 5, arbitrary: pick('in_progress', 'completed', 'failed', 'pending') }, { weight: 1, arbitrary: plausibleString });
+const arbRawInput = field(arbJsonObject);
+
+const arbChunkUpdate: fc.Arbitrary<JsonObject> = fc.record(
+  { sessionUpdate: pick('agent_message_chunk', 'agent_thought_chunk'), content: arbTextContent, _meta: arbExecutionMeta },
+  { requiredKeys: ['sessionUpdate'] },
+);
+const arbToolCallUpdate: fc.Arbitrary<JsonObject> = fc.record(
+  { sessionUpdate: pick('tool_call'), toolCallId: callIds, title: plausibleString, kind: plausibleString, status: arbToolStatus, rawInput: arbRawInput },
+  { requiredKeys: ['sessionUpdate'] },
+);
+const arbToolProgressUpdate: fc.Arbitrary<JsonObject> = fc.record(
+  { sessionUpdate: pick('tool_call_update'), toolCallId: callIds, status: arbToolStatus, title: plausibleString, rawInput: arbRawInput, rawOutput: arbJsonObject, content: arbJson },
+  { requiredKeys: ['sessionUpdate'] },
+);
+
+// The block under `_meta.kiro` of a session_info_update: the fields of a session file record, plus a kind.
+const INFO_KINDS_GEN = ['pending_interaction', 'interaction_resolved', 'hook_update', 'turn_start', 'turn_end', 'turn_completion', 'session_usage', 'context_usage', 'focus_update', 'steering_inclusion', 'something_new'];
+const infoField = (name: string): fc.Arbitrary<JsonValue> => FIELD_GENERATORS[name] as fc.Arbitrary<JsonValue>;
+const arbInfoKiro: fc.Arbitrary<JsonObject> = fc.record(
+  {
+    kind: fc.oneof({ weight: 12, arbitrary: pick(...INFO_KINDS_GEN) }, { weight: 1, arbitrary: arbJson }),
+    toolCallId: infoField('toolCallId'),
+    interactionType: infoField('interactionType'),
+    question: infoField('question'),
+    options: infoField('options'),
+    consentRound: infoField('consentRound'),
+    modelToolUseId: infoField('modelToolUseId'),
+    outcome: infoField('outcome'),
+    selectedOption: infoField('selectedOption'),
+    executionId: infoField('executionId'),
+    turnId: infoField('turnId'),
+    stopReason: infoField('stopReason'),
+    timestamp: arbTimestamp,
+    hook: fc.oneof({ weight: 5, arbitrary: fc.record({ hookId: plausibleString, name: plausibleString, status: plausibleString, actionType: plausibleString, operationId: plausibleString }, { requiredKeys: [] }) }, { weight: 1, arbitrary: arbJson }),
+    elapsedTime: infoField('elapsedTime'),
+    _meta: metaLike,
+  },
+  { requiredKeys: [] },
+);
+const arbInfoUpdate: fc.Arbitrary<JsonObject> = fc.oneof(
+  { weight: 9, arbitrary: arbInfoKiro.map((kiro): JsonObject => ({ sessionUpdate: 'session_info_update', _meta: { kiro } })) },
+  { weight: 1, arbitrary: arbJson.map((meta): JsonObject => ({ sessionUpdate: 'session_info_update', _meta: meta })) },
+);
+
+const arbAcpUpdate: fc.Arbitrary<JsonObject> = fc.oneof(
+  { weight: 3, arbitrary: arbChunkUpdate },
+  { weight: 2, arbitrary: arbToolCallUpdate },
+  { weight: 3, arbitrary: arbToolProgressUpdate },
+  { weight: 7, arbitrary: arbInfoUpdate },
+  { weight: 2, arbitrary: arbGenericUpdate },
+);
+
+// The payload of a session record that has an ACP counterpart inside session_info_update: a permission request or
+// outcome, or a turn boundary. The ACP form of a payload is its fields with `type` replaced by `kind`.
+export const arbApprovalPayload: fc.Arbitrary<JsonObject> = fc
+  .constantFrom('pending_interaction', 'pending_interaction', 'interaction_resolved', 'interaction_resolved', 'turn_start', 'turn_end')
+  .chain((type) => payloadFor(type));
 
 const dataOf = (fields: fc.Arbitrary<JsonObject>): fc.Arbitrary<JsonValue> =>
   fc.oneof({ weight: 9, arbitrary: fields }, { weight: 1, arbitrary: arbJson });

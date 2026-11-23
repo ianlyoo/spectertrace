@@ -56,17 +56,18 @@ describe('mapAcpLines: the finished run fixture', () => {
     });
   });
 
-  it('[2.7] sessionUpdate records are kept as unrecognized Events until they are mapped, with their raw record', () => {
-    expect(r.events.slice(1, 6).map((e) => (e.kind === 'unrecognized' ? e.data.recordType : e.kind))).toEqual([
+  it('[3.4, 3.5] the updates are mapped, and the ones the adapter does not map are kept as unrecognized with their raw record', () => {
+    expect(r.events.slice(1, 6).map((e) => (e.kind === 'unrecognized' ? e.data.recordType : e.kind === 'message' ? `${e.data.channel}:${e.data.text}` : e.kind))).toEqual([
       'available_commands_update',
-      'session_info_update',
-      'agent_thought_chunk',
-      'agent_message_chunk',
-      'agent_message_chunk',
+      'session_info_update/focus_update',
+      'reasoning:Greeting the user.',
+      'say:Hello',
+      'say: there.',
     ]);
     const lines = fixtureText('acp-run-finished.jsonl').split('\n');
     expect((r.events[1] as Event).raw).toEqual(JSON.parse(lines[1] as string));
   });
+
 });
 
 describe('mapAcpLines: the run error fixture (assumed shape)', () => {
@@ -377,7 +378,8 @@ describe('arbAcpText coverage', () => {
     const events = results.flatMap((r) => r.events);
     const has = (pred: (e: Event) => boolean): boolean => events.some(pred);
     for (const b of ['run_start', 'run_end', 'run_error']) expect(has((e) => e.kind === 'turn_boundary' && e.data.boundary === b), b).toBe(true);
-    expect(has((e) => e.kind === 'unrecognized' && e.data.recordType === 'agent_message_chunk')).toBe(true);
+    expect(has((e) => e.kind === 'message' && e.data.partial && e.data.channel === 'say')).toBe(true);
+    expect(has((e) => e.kind === 'message' && e.data.partial && e.data.channel === 'reasoning')).toBe(true);
     expect(has((e) => e.kind === 'unrecognized' && ['constructor', '__proto__'].includes(e.data.recordType))).toBe(true);
     for (const status of ['finished', 'error', 'incomplete']) expect(results.some((r) => r.runStatus === status), status).toBe(true);
     expect(results.some((r) => r.unsupportedSchema !== null)).toBe(true);
