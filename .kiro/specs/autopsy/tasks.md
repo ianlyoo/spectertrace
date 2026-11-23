@@ -22,15 +22,15 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Scaffold the `apps/autopsy` workspace (START NOW)
-  - [ ] 1.1 Create the workspace files
+- [x] 1. Scaffold the `apps/autopsy` workspace (START NOW)
+  - [x] 1.1 Create the workspace files
     - Check the root `package.json` `workspaces` list includes `apps/*` after `packages/*`, and add it if not.
     - Create `apps/autopsy/package.json` (name `@spectertrace/autopsy`, `"type": "module"`, `dependencies` exactly `@spectertrace/core` and `preact`, scripts `build` = `tsc --noEmit && vite build`, `test` = `vitest run`, `check:dist`, `e2e:smoke` = `npm run build && playwright test`).
     - Create `vite.config.ts` (`base: './'`, esbuild `jsx: 'automatic'` with `jsxImportSource: 'preact'`, target `es2022`, no sourcemap), `vitest.config.ts` (jsdom, setup file, `include` only `test/**/*.test.{ts,tsx}`), `tsconfig.json` (strict, `lib` ES2022 and DOM, `types: []`), `tsconfig.test.json` (Node types), `index.html` with the Content-Security-Policy meta tag from the design, `.gitignore` (`dist/`, `test-results/`, `playwright-report/`), `src/main.tsx` and a minimal `src/app/App.tsx` that renders an empty main region.
     - Install exact-pinned versions of `preact`, and dev dependencies `vite`, `typescript`, `vitest`, `jsdom`, `fast-check`, `@testing-library/preact`, `@testing-library/user-event`, `@playwright/test`. Record the chosen versions in the task notes. Do not run `npx playwright install`.
     - _Requirements: 12.1, 12.2, 12.3, 12.7, 12.8, 2.4_
     - _Design: Package layout, Vite build and GitHub Pages_
-  - [ ] 1.2 Write scaffold tests
+  - [x] 1.2 Write scaffold tests
     - `[12.2]` config test reads `vite.config.ts` and requires `base: './'`; `[12.3]` `package.json` has `test`, `build` and `e2e:smoke`; `[12.8]` `dependencies` equal `@spectertrace/core` and `preact`, and `@playwright/test` is only in `devDependencies`; `[13.13]` the `test` script and Vitest `include` do not match `e2e/`; render test: `<App/>` mounts under jsdom. Gate: root `npm test` and `npm run build` pass.
     - _Requirements: 12.2, 12.3, 12.8, 13.1, 13.13_
 
