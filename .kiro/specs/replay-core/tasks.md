@@ -17,6 +17,8 @@ Numbers like 4.8 are requirement criteria in `requirements.md`. Sections like "d
 
 ## Order at a glance
 
+Tasks 29a to 29c were added after the first approval (the Autopsy spec needs `lineAt`, `detectFormat` and `DeciderBasis` from core). They use letters so that no existing task number changes.
+
 | Part | Tasks | Result |
 |---|---|---|
 | A. Setup | 1, 2 | core workspace, scan covers `/Volumes/<name>/` and JSON-escaped Windows paths |
@@ -26,7 +28,7 @@ Numbers like 4.8 are requirement criteria in `requirements.md`. Sections like "d
 | E. Permissions | 16 to 22 | rule identity, glob engine, YAML parser, evaluator on a synthetic profile, tool table, conformance harness |
 | F. Divergence | 23 | `diverge` |
 | G. Sanitizer | 24 to 28 | `sanitize` and the maintainer CLI |
-| H. Close-out | 29, 30, 31 | end-to-end, public entry, traceability |
+| H. Close-out | 29, 29a to 29c, 30, 31 | end-to-end, public entry, traceability |
 | I. Blocked | 32 to 40 🔒 | P1 to P8 and the final switch-over |
 
 Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess` with `conformance-pending` for `fs_read` and `fs_write`. That is intended (design 7.4 step 5, 8.3). Their logic is fully tested earlier on a synthetic profile that is labelled as not Kiro's.
@@ -43,7 +45,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 10.2, 10.3, 10.4, 9.11 (regressions folder), 9.12_
   - Tests: public entry imports; a trivial fast-check property runs with the configured seed; purity guard passes on `src/` and fails on a temporary string fixture that contains `Date.now` (tested on a string, not on a file in `src/`); boundary test passes. Gate: root `npm test`, `npm run build` and the scan are green.
 
-- [ ] 2. Make the scan catch `/Volumes/<name>/` paths and JSON-escaped Windows home paths
+- [x] 2. Make the scan catch `/Volumes/<name>/` paths and JSON-escaped Windows home paths
   - In `scripts/scan.mjs` add rule `mounted-volume-path` (absolute path under `/Volumes/<name>/`) and widen `home-path-windows` to accept one or two backslashes per separator. Keep the placeholder exemption for names that start with `<`, `$`, `{` or `*`. Keep output as file, line and rule name only.
   - Add `scripts/scan.test.mjs` using `node:test` (built into Node 24, so the script stays dependency-free). Each test writes a temporary file built from fragments and runs `node scripts/scan.mjs <file>`.
   - Change the root `test` script to `npm run test --workspaces --if-present && node --test scripts/*.test.mjs`. Check that the glob works in the npm shell.
@@ -54,54 +56,54 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part B. Log contract
 
-- [ ] 3. Contract types and strict timestamps
+- [x] 3. Contract types and strict timestamps
   - Add `contract/json.ts` (`JsonValue`, `JsonObject`), `source.ts` (`SourcePointer`), `time.ts` (`Time`, `parseIsoTimestamp`) and `event.ts` (`Event` and its kind-specific data types, design 4.1). Export the types from `index.ts`.
   - `parseIsoTimestamp` accepts only `YYYY-MM-DDTHH:MM:SS[.fraction]Z`, checks ranges with `Date.UTC`, and never uses `Date.parse`. Anything else is `{ known: false }`.
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.10_
   - Tests: unit tests for valid timestamps, leap day, month 13, hour 24, missing `Z`, offsets, fractions of 1 to 9 digits, empty string. `[1.5]` property: for any string, `parseIsoTimestamp` does not throw and returns `known: false` unless the string matches the strict shape. Property: for generated valid timestamps, `epochMs` equals an independent computation from the generated parts. Type tests (`expectTypeOf`) for the actor and kind sets.
 
-- [ ] 4. Log contract validator
+- [x] 4. Log contract validator
   - Add `contract/validate.ts` with `validateEvents(events: readonly unknown[]): Violation[]` as in design 4.4: shape, enum sets, `order` unique and increasing, source positions, finite times, link targets of the right kind, JSON purity, depth cap 64 with an iterative walk. Export `validateEvents` and `Violation`.
   - _Requirements: 1.2, 1.3, 1.4, 1.7, 1.9, 1.10, 9.4_
   - Tests: one unit test per violation code with the order and field name checked. `[1.9]` property: `validateEvents` never throws for any input from `fc.anything()` (including arrays of arbitrary values) and always returns an array. A cyclic object and a 10000-level nested object return violations and do not hang. `unknown` actor accepted for `unrecognized` events only (1.2).
 
-- [ ] 5. Test support: freezing, JSON arbitraries, event builders and event arbitraries
+- [x] 5. Test support: freezing, JSON arbitraries, event builders and event arbitraries
   - Add `test/support/deepFreeze.ts`, `builders.ts` (event builders that assign `order` and `source` and link permission pairs), `arbitraries.ts` (`arbJson`, `arbJsonObject` with keys such as `__proto__` and `constructor`, `arbEvent`, `arbEventLog`, `arbAction` including `NaN`, `Infinity`, negative, huge and non-existent orders). Private to tests.
   - _Requirements: 1.4, 1.7, 1.10, 9.2, 9.3 (generators for later tasks)_
   - Tests: `[1.4, 1.7]` property: every `arbEventLog` passes `validateEvents`. `[1.10]` property: `JSON.parse(JSON.stringify(e))` deep-equals `e` for every generated event (P-11 at the type level). `deepFreeze` makes mutation throw in strict mode. Builders produce one event of every kind.
 
 ## Part C. Adapters
 
-- [ ] 6. Shared line reader
+- [x] 6. Shared line reader
   - Add `adapters/lines.ts`: BOM removal, `\n` and `\r\n` handling, physical line numbering (blank lines count), classification into blank, too long (over 4 MiB), invalid JSON, truncated final line, not an object, too deep (iterative check), diagnostic (bracketed log level, ACP option), or a parsed object. Result types `Rejected`, `Warning`, `recordsRead`. Export the result types only.
   - _Requirements: 2.8, 2.9, 2.11, 3.9, 3.12, 3.14_
   - Tests: unit tests for each class, final line with and without newline, CRLF, BOM, whitespace-only line, a line of 100000 `[`, lone surrogates, NUL. `[2.8, 3.9]` property P-4 (reader level): for any text, every physical line is classified exactly once, so `parsed + rejected === recordsRead`, and positions are strictly increasing. `[2.9, 3.12]` property: no input makes the reader throw.
 
-- [ ] 7. Session JSONL: front end and record mapping (no linking yet)
+- [x] 7. Session JSONL: front end and record mapping (no linking yet)
   - Add `adapters/normalize.ts` and `map.ts` (`NormalizedRecord`, the mapping table keyed by record type) and `adapters/session-jsonl.ts` with an internal `mapSessionLines`. Map `user`, `assistant` (channel from `operationType`), `tool_call`, `tool_result`, `usage_summary`, `turn_start`, `turn_end`, `session_start`, `session_metadata`. Map `pending_interaction` and `interaction_resolved` to unlinked request and outcome events. Everything else (`session_event`, `sub_agent_*`, `agent_note`, unknown) becomes `unrecognized` with the raw record kept. Strict `payload.type` envelope check. Source pointers use the caller's label and the 1-based line number.
   - Create `fixtures/manifest.json` (each file: kind `synthetic` or `sanitized`, one-line description) and `fixtures/synthetic/session-basic.jsonl`, written by hand with invented values and the field names catalogued in design 2.1.
   - _Requirements: 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.7, 2.10, 2.12_
   - Tests: golden mapping test per record type. `[2.7]` an unknown type keeps its raw record and pointer. `[2.10]` pointers are 1-based lines with the given label. `[1.5]` a record without a timestamp has `time.known = false`. P-3 for the session adapter: for any generated text (`arbSessionText`, with corrupted, truncated and blank lines), no throw and `validateEvents` is empty. P-4: events plus rejected equals `recordsRead`, with disjoint positions. P-11: round trip of every event. A manifest test checks every fixture file is listed.
 
-- [ ] 8. Session JSONL: linking, decider and `parseSessionJsonl`
+- [x] 8. Session JSONL: linking, decider and `parseSessionJsonl`
   - Add `adapters/link.ts` (pure post-pass, design 5.5): request to tool call by `toolCallId`, then by `modelToolUseId`, in either file order; no link and no warning for user questions, turn approvals and other interactions; outcome to request by `askId`, then `(toolCallId, consentRound)`, then `toolCallId`, one outcome per request; unresolved requests marked; unmatched outcomes warned; decision and option kind from the paired request's options; decider `user` with basis `ide-option-selected` for a selected option or an answered question, otherwise `unknown`.
   - Wire `parseSessionJsonl(text, label)` and export it, with `ParseResult`, `Rejected` and `Warning`. Add `fixtures/synthetic/session-approvals.jsonl` covering: request before its tool call, request after it, a `run_command_`-prefixed id linked by `modelToolUseId`, an unresolved request, an unmatched outcome, a user question, a turn approval, an always-accept option.
   - _Requirements: 1.8, 1.11, 2.3, 2.4, 2.5, 2.6, 2.13, 2.14_
   - Tests: golden link cases from the fixture, including the warnings and their source pointers. P-3 on `arbApprovalSession` (generated pairs in shuffled order): validator empty. Property: linking is independent of whether the request comes before or after the tool call. Property: `link` does not mutate its input (frozen), keeps event count and order, is idempotent (`link(link(x))` equals `link(x)`), and pairs each request with at most one outcome and the reverse. `[1.11]` property: decider is never `user` or `policy` unless the basis code is set.
 
-- [ ] 9. ACP stream: run envelope, status and unsupported schema
+- [x] 9. ACP stream: run envelope, status and unsupported schema
   - Add `adapters/acp-stream.ts` front end for `runStarted`, `runFinished`, `runError` and unknown top-level types; the run status (`finished`, `error`, `incomplete`); the unsupported-schema path that rejects the run's updates and names the schema found; diagnostic lines rejected with class `diagnostic`. Stream-index pointers (0-based). `sessionUpdate` records are accepted here but mapped in task 10 (until then they become `unrecognized`).
   - The real shape of `runError` has not been observed. The adapter takes an error message only from documented keys and keeps the whole record in `raw`. The fixture for it is marked as an assumed shape in the manifest. Task 39 revisits it.
   - Add `fixtures/synthetic/acp-run-finished.jsonl`, `acp-run-error.jsonl`, `acp-incomplete.jsonl`, `acp-other-schema.jsonl`, `acp-diagnostics.jsonl`.
   - _Requirements: 3.1, 3.2, 3.3, 3.6, 3.7, 3.8, 3.9, 3.10, 3.12, 3.14_
   - Tests: one golden test per fixture (status, boundary events, rejection list, `unsupportedSchema.found`). `[3.8]` property: truncating a finished stream at any line gives `incomplete` or `finished`, never throws, and keeps all earlier events. P-3 and P-4 for the ACP adapter over `arbAcpText`.
 
-- [ ] 10. ACP stream: `sessionUpdate` mapping
+- [x] 10. ACP stream: `sessionUpdate` mapping
   - Map `agent_message_chunk` and `agent_thought_chunk` to partial `message` events; `tool_call` and in-progress `tool_call_update` to `tool_call` (start or progress; the title becomes the tool name with source `acp-title`; `rawInput` becomes the arguments); `completed` and `failed` updates to `tool_result`; `session_info_update` re-labelled by `_meta.kiro.kind` into the shared mapper (permission request, outcome, hook run, turn start and end, usage kinds); everything else `unrecognized` with `recordType` such as `session_info_update/focus_update`. Add `fixtures/synthetic/acp-tools.jsonl` (chunks, a tool call with partial then full `rawInput`, a failed call) and `acp-approvals.jsonl` (a request, an outcome, a hook run).
   - _Requirements: 1.6, 3.4, 3.5, 3.13, 3.15_
   - Tests: golden mapping per update type. `[3.13]` differential test: one logical approval written in the IDE shape and in the ACP `session_info_update` shape gives equal event data (apart from pointer and origin). `[3.5]` an unknown update type is `unrecognized` with its record. `[3.15]` the title is the tool name and `nameSource` is `acp-title`. P-3, P-4 and P-11 over `arbAcpText` now including all update types.
 
-- [ ] 11. ACP stream: linking, decider and `parseAcpStream`
+- [x] 11. ACP stream: linking, decider and `parseAcpStream`
   - Run the shared `link` pass on ACP events. Set every outcome's decider to `unknown` with basis `acp-no-decider-field`. Export `parseAcpStream(text, label)` with `AcpParseResult`.
   - _Requirements: 1.8, 1.11, 3.1, 3.11_
   - Tests: golden link test on `acp-approvals.jsonl`. `[3.11]` property: for any generated stream, no outcome has decider `policy` or `user`. P-3, P-4 and P-11 re-run over the complete adapter. `[3.1]` run status test for each fixture through the public function.
@@ -124,9 +126,9 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - Tests: `P-1 [4.7, 4.8, 9.2]` for any log and action sequence, two runs give deeply equal states, on deep-frozen inputs. `P-2 [4.9, 9.3]` a sequence of `moveCursor` and `step` actions ends in the same state as one `moveCursor` to its final cursor (selection set outside the sequence). Property: state equality survives `JSON.parse(JSON.stringify(state))`.
 
 - [ ] 15. Chunk merging for display
-  - Add `reducer/chunks.ts` with `coalesceChunks(events): DisplayItem[]` (design 6.4): consecutive partial `message` events with the same channel and turn merge into one item that lists the orders it merged. Other events are single items. Export `coalesceChunks` and `DisplayItem`.
-  - _Requirements: 4.10, 10.1_
-  - Tests: unit tests on `acp-tools.jsonl` (many chunks become few items). `[4.10]` property: the events are unchanged (deep-frozen input), the merged orders partition the partial messages in order, the concatenated text equals the concatenated chunk text, and a non-message event is never merged.
+  - Add `turnId: string | null` to `MessageData` (the contract, the validator, the mapper: the session file's `assistant` record and the ACP chunk both carry one), so that "same turn" in 4.10 is data and not a guess from adjacency. Add `reducer/chunks.ts` with `coalesceChunks(events): DisplayItem[]` (design 6.4): **one item for every Event, in order**. Consecutive partial `message` events with the same channel, origin and turn merge into one `chunks` item that lists the orders it merged and joins their text. A partial message with no neighbour is a `chunks` item of one. Every other Event, including a message that is not partial, is a single-Event `event` item. Export `coalesceChunks` and `DisplayItem`.
+  - _Requirements: 4.10, 4.11, 10.1, 10.7_
+  - Tests: unit tests on `acp-tools.jsonl` (many chunks become few items, and every other Event has its own item). `[4.10, 4.11]` property: the events are unchanged (deep-frozen input); every Event is in exactly one item, in order, so the `eventOrders` of all items concatenated equal the orders of the log; the text of a `chunks` item equals its chunks' texts joined; a chunk with another channel, origin or turn is never merged; a non-message Event and a non-partial message are never merged; no two neighbouring `chunks` items could have been merged (the result is maximal). Contract tests for the new `turnId` (validator, mapper, round trip).
 
 ## Part E. Permissions (everything that does not need the Conformance table)
 
@@ -156,7 +158,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - Tests: a table-driven unit test for every pair of effects (the most restrictive wins). `[5.5]` scope appears in the deciding rule's reference and does not change the effect. `[5.6]` `evaluate` is returned with the fixed reason. `[5.7]` headless `ask` becomes `deny` and the reason names the original. Properties: `P-5 [5.9, 9.6]` permuting rules (also within a scope) gives the same effect, `decidedBy.key` and `alsoMatched` keys. `P-6 [5.7, 5.8, 9.7]` headless never returns `ask`, and equals the interactive result with `ask` mapped to `deny`. `P-7 [5.3, 9.8]` adding an `exclude` glob to a rule never makes it apply to more requests. `P-12 [5.4]` adding a rule never lowers the restrictiveness of the result in the order `allow`, `ask`, `deny` (for results that are not `evaluate` or `cannot-assess`).
 
 - [ ] 21. Tool table and request extraction
-  - Add `permissions/tools.ts` (`ToolRow`, the one table `TOOL_TABLE`, empty until task 38) and `permissions/requests.ts` with `extractRequests(events, table)` (design 7.6): group tool-call events by `toolCallId` (events with no id are their own groups), choose the last event with non-empty arguments, look up `(nameSource, toolName)`, read the path or command argument, and return a request or a `cannot-assess` row. A missing tool name gives `unknown-tool` with the name in the reason. Private to core; used by `diverge`.
+  - Add `permissions/tools.ts` (`ToolRow`, the one table `TOOL_TABLE`, empty until task 38) and `permissions/requests.ts` with `extractRequests(events, table)` (design 7.6): group tool-call events by `toolCallId` (events with no id are their own groups), take the tool name from the first event of the group that has one (an ACP progress record has none) and the arguments from the last event with non-empty arguments, look up `(nameSource, toolName)`, read the path or command argument, and return a request or a `cannot-assess` row. A missing tool name gives `unknown-tool` with the name in the reason. Private to core; used by `diverge`.
   - _Requirements: 5.17, 8.1, 8.5, 8.8_
   - Tests: `[5.17]` an unknown tool name is `cannot-assess` and the reason contains the tool name. `[8.5]` a tool call whose arguments lack the path key. An ACP call whose first record has partial arguments and a later record the full ones uses the later one. `[8.8]` extraction ignores permission outcomes (same rows with outcome events removed). Property: for any generated log, extraction does not throw and yields exactly one row per tool-call group, in order of first appearance. Tests use a synthetic test table, not Kiro's.
 
@@ -206,9 +208,24 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.9, 2.1, 3.1, 4.5, 8.1, 9.12_
   - Tests: the integration test above. Property: for any fixture and any prefix of its lines, the whole chain (adapter, validator, timeline) does not throw. Manifest completeness (every file listed, every listed file exists, kind is `synthetic` or `sanitized`).
 
+- [ ] 29a. `lineAt`: the exact source line for a source pointer
+  - Make the line splitting of `readLines` one function, `splitLines`, in `adapters/lines.ts`, used by `readLines` and by the new `adapters/source.ts`. Add `lineAt(text, pointer)` (design 5.6). Export `lineAt`.
+  - _Requirements: 10.5, 2.10, 3.10_
+  - Tests: unit tests for a leading byte order mark, CRLF, a final line with and without a newline, blank lines (which count), position 0 and 1 for each unit (0 is no line for `line`), out-of-range and non-integer positions, `NaN`, a pointer that is not an object, a missing field. `[10.5]` property against the adapters' own `raw`: for any generated session text and ACP text, for every Event `JSON.parse(lineAt(text, e.source))` equals `e.raw` (negative zero read as 0), and for every rejected record `excerptOf(lineAt(text, r.source))` equals its excerpt. `[10.5]` property: `lineAt` never throws for any text and any value as the pointer (`fc.anything()`), and equals the `readLines` line at every position of any text. The existing line-reader tests still pass unchanged.
+
+- [ ] 29b. `detectFormat`: session JSONL, ACP stream or unknown
+  - Add `detectFormat(text)` to `adapters/source.ts` (design 5.6). Export `detectFormat` and the `Format` type.
+  - _Requirements: 10.6_
+  - Tests: one unit test for each of the fixtures in `fixtures/synthetic/` (every session file gives `session-jsonl`, every ACP file `acp-stream`, including a stream that starts with diagnostic lines and one that is cut after its first line), empty text, whitespace, a text with no JSON object, a record of both shapes, a record of neither, a session record whose payload type is `runStarted`, more than 20 records where the shape changes after the twentieth. `[10.6]` property: for generated records of both formats (session envelopes with an object payload that has a string type; ACP records of the four run and update types), the format is detected, whatever else is on the lines around them (blank lines, bracketed log lines, junk that does not parse) and whatever the line ending and byte order mark are. `[10.6]` property: `detectFormat` never throws for any text and is the same when the text is read twice.
+
+- [ ] 29c. `DeciderBasis` as a union type
+  - Define `DeciderBasis` in `contract/event.ts` as the union of the codes the mappers produce (`ide-option-selected`, `no-selection-recorded`, `acp-no-decider-field`; design 4.1), use it as the type of `deciderBasis`, make the validator accept only those values, and export the type. The code for the headless cancellation is added in task 39 together with the rule that produces it.
+  - _Requirements: 10.8, 1.8, 1.11_
+  - Tests: type tests that `DeciderBasis` is exactly the union and that `PermissionOutcomeData['deciderBasis']` is it; the validator reports each value outside the union (`bad-type` at `data.deciderBasis`); `[1.11]` property: every outcome that any adapter produces from generated text has a basis in the union and the validator accepts it; a compile-only check that the mappers' codes are all in the union.
+
 - [ ] 30. Public entry and package boundary
-  - Make `index.ts` export exactly the surface in design 3.2 plus `coalesceChunks`, and nothing else. Check `dist` for Node-only APIs.
-  - _Requirements: 10.1, 10.2, 10.3, 10.4_
+  - Make `index.ts` export exactly the surface in design 3.2 (including `coalesceChunks`, `DisplayItem`, `lineAt`, `detectFormat`, `Format` and `DeciderBasis`), and nothing else. Check `dist` for Node-only APIs.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
   - Tests: `[10.1]` the set of runtime exports equals the expected list, and a compile-only test file imports every exported type. `[10.2]` no file in `packages/core` imports from `apps/`. `[10.3]` root `npm test` and `npm run build` run the core scripts. `[10.4]` `dist/` contains no `node:` imports, `process.`, `Buffer`, `require(` or `fs` use, and the purity guard is green.
 
 - [ ] 31. Traceability and test hygiene checks

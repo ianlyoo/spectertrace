@@ -1,0 +1,50 @@
+{
+  "note": "Every file under fixtures/ is listed here. Kinds: synthetic (written by hand with invented values) or sanitized (a real session after the sanitizer, reviewed by the maintainer; see fixtures/README.md once it exists).",
+  "files": [
+    {
+      "path": "synthetic/acp-approvals.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream with a shell tool call, a pending_interaction and its interaction_resolved inside session_info_update records, a hook_update, turn_start and turn_end with timestamps, and usage records. The permission metadata is the same block the session file has. Every value is invented."
+    },
+    {
+      "path": "synthetic/acp-diagnostics.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream with bracketed log lines ([INFO], [WARN]) and a blank line mixed in, as kiro-cli prints them to the same output."
+    },
+    {
+      "path": "synthetic/acp-incomplete.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream with no end record whose last line is cut off mid-record, as in a stream that was still being written."
+    },
+    {
+      "path": "synthetic/acp-other-schema.jsonl",
+      "kind": "synthetic",
+      "description": "A run whose runStarted has a payloadSchema other than acp, followed by its updates and runFinished. Used to test that the whole run is refused."
+    },
+    {
+      "path": "synthetic/acp-run-error.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream whose run ends with runError. ASSUMED SHAPE: no real runError has been recorded, so the error key is a guess (design 5.4). Task 39 replaces this with a recorded one."
+    },
+    {
+      "path": "synthetic/acp-run-finished.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream of one finished run: runStarted with payloadSchema acp, a few sessionUpdate records (message and thought chunks, available commands, a focus update), and runFinished. Shapes follow design 2.2; every value is invented."
+    },
+    {
+      "path": "synthetic/acp-tools.jsonl",
+      "kind": "synthetic",
+      "description": "ACP stream with thought and message chunks, a tool call whose arguments arrive in pieces (empty, partial, then full) and completes, a second call that fails, and updates the adapter does not map (available commands, config options, a focus update, a plan). Shapes follow design 2.2; every value is invented."
+    },
+    {
+      "path": "synthetic/session-approvals.jsonl",
+      "kind": "synthetic",
+      "description": "Session JSONL for linking: a request before its tool call (A) and after it (B), a shell approval whose request id has the run_command_ prefix and links through modelToolUseId (C), an unanswered request (D), an outcome with no request (E), a question (F), a turn approval (G), and a tool approval whose tool call is missing (H). Options include always-accept and reject. Every value is invented."
+    },
+    {
+      "path": "synthetic/session-basic.jsonl",
+      "kind": "synthetic",
+      "description": "Session JSONL with one record of every type the adapter maps, a shell approval pair, and two records of types it does not know (session_event, sub_agent_start). Field names follow design 2.1; every value is invented."
+    }
+  ]
+}

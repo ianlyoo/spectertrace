@@ -1,0 +1,7 @@
+{"type":"runStarted","data":{"payloadSchema":"acp","acpProtocolVersion":1,"engine":"v3"}}
+[INFO] [KRS] --> GenerateAssistantResponseCommand start
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Hello"},"_meta":{"kiro":{"executionId":"exec-0001","turnId":"turn-0001","replayId":"replay-0001"}}}}}
+[INFO] [KRS] <-- GenerateAssistantResponseCommand done totalEvents=7
+
+[WARN] retrying after a timeout
+{"type":"runFinished","data":{"sessionId":"sess-0001","status":"success","stopReason":"end_turn","finalText":"Hello there.","finalTextTruncated":false}}

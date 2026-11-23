@@ -8,6 +8,7 @@ The repository is public. Nothing personal is ever committed.
 
 ## Never commit
 - Absolute home-directory paths (macOS, Linux or Windows user folders).
+- Absolute paths under a mounted volume (`/Volumes/<name>/...`), and Windows home paths written with JSON-escaped backslashes. Real sessions contain both.
 - Email addresses, except GitHub noreply addresses.
 - Credentials: AWS access key ids, GitHub tokens, `sk-` style API keys, private key blocks, long high-entropy values after `key`, `token` or `secret`.
 - AWS account ids (12-digit numbers next to the words aws or account).

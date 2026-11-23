@@ -1,0 +1,4 @@
+{"type":"runStarted","data":{"payloadSchema":"legacy-v0","acpProtocolVersion":1,"engine":"v3"}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Old format"},"_meta":{"kiro":{"executionId":"exec-0001","turnId":"turn-0001","replayId":"replay-0001"}}}}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-0001","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":" text"},"_meta":{"kiro":{"executionId":"exec-0001","turnId":"turn-0001","replayId":"replay-0001"}}}}}
+{"type":"runFinished","data":{"sessionId":"sess-0001","status":"success","stopReason":"end_turn","finalText":"Hello there.","finalTextTruncated":false}}

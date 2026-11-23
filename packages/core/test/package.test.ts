@@ -10,8 +10,8 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const srcDir = join(root, 'src');
 
 describe('scaffold', () => {
-  it('[10.1] the public entry loads and exports nothing yet', () => {
-    expect(Object.keys(core)).toEqual([]);
+  it('[10.1] the public entry exports only what the finished tasks add', () => {
+    expect(Object.keys(core).sort()).toEqual(['parseAcpStream', 'parseSessionJsonl', 'validateEvents']);
   });
 
   it('[9.2] fast-check runs a trivial property with the configured run count', () => {
