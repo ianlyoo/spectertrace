@@ -1,0 +1,25 @@
+---
+inclusion: always
+---
+
+# Tech
+
+## Stack
+- TypeScript everywhere, strict mode.
+- Node 24. npm workspaces: `packages/core`, `apps/autopsy`, `apps/wards`.
+- Vite for the two apps (static output, GitHub Pages).
+- Vitest for tests, fast-check for property-based tests.
+- No runtime dependencies in `packages/core` unless a spec justifies one. The root scripts have none.
+
+## Commands (run from the repo root)
+- `npm test`: runs each workspace's `test` script.
+- `npm run build`: runs each workspace's `build` script. Core builds first (`packages/*` is listed before `apps/*`).
+- `npm run scan`: secret and path scan of staged files. `npm run scan -- --all` scans every tracked and untracked, non-ignored file. `npm run scan -- <paths>` scans given paths.
+- `npm run hooks`: sets `core.hooksPath` to `.githooks` so the pre-commit scan runs. Run once per clone.
+
+## Conventions
+- Each workspace defines its own `test` and `build` scripts so the root commands work.
+- ES modules only. Pure functions and plain data in core. No clock, randomness or I/O inside the reducer or evaluator; pass them in.
+- No network access at runtime in the apps: no fetch to remote URLs, no CDN scripts or fonts. Bundle everything.
+- Parse untrusted input (logs, YAML) at the boundary into the log contract types, and reject or flag malformed records instead of guessing.
+- Do not commit. The maintainer reviews diffs and commits.

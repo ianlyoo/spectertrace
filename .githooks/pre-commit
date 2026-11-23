@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks commits that contain personal paths, emails or credentials.
+exec node scripts/scan.mjs
