@@ -74,6 +74,25 @@
         "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
         "timestamp": 1795416160271
       }
+    ],
+    "3.1 Add `test/support/guards.ts` and the jsdom setup": [
+      {
+        "executionId": "07fb27e0-da83-4284-a352-8c1b56857823",
+        "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
+        "timestamp": 1795416266604
+      },
+      {
+        "executionId": "07fb27e0-da83-4284-a352-8c1b56857823",
+        "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
+        "timestamp": 1795416483959
+      }
+    ],
+    "3. Test support: runtime guards (START NOW)": [
+      {
+        "executionId": "07fb27e0-da83-4284-a352-8c1b56857823",
+        "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
+        "timestamp": 1795416484057
+      }
     ]
   }
 }

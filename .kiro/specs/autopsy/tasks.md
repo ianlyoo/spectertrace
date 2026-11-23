@@ -48,8 +48,8 @@ Rules for every task:
     - Tests: `[2.3, 2.6, 6.14, 10.2, 13.4]` each scanner function fails on a defective string and passes on the real `src/`; `[13.14]` a file that defines `function lineAt` is flagged.
     - _Requirements: 2.3, 2.5, 2.6, 6.14, 10.2, 13.4, 13.14_
 
-- [ ] 3. Test support: runtime guards (START NOW)
-  - [ ] 3.1 Add `test/support/guards.ts` and the jsdom setup
+- [x] 3. Test support: runtime guards (START NOW)
+  - [x] 3.1 Add `test/support/guards.ts` and the jsdom setup
     - `installGuards()` replaces `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, `WebSocket`, `EventSource`, `Storage.prototype` methods, `indexedDB`, `caches`, the `document.cookie` accessor and every `console` method with recorders that throw. Add the layout stubs for jsdom (`clientWidth`, `clientHeight` on `HTMLElement.prototype`) and a local `deepFreeze`.
     - _Requirements: 2.2, 2.3, 2.6, 13.4_
     - _Design: No-network and no-storage enforcement, layer 3_
