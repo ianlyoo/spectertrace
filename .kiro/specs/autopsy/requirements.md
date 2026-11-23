@@ -4,7 +4,7 @@
 
 The `autopsy` spec covers the first of the two SpecterTrace apps, in `apps/autopsy`. A developer who has just watched a Kiro agent do something surprising opens the session and finds the moment that mattered. The app loads one session, shows every prompt, tool call, permission request and its answer, and hook run on one horizontal timeline, and shows the source record and the Decider behind each Event.
 
-The app reads logs only through `@spectertrace/core` (the `replay-core` spec). It adds no parsing, reduction or sanitizing logic of its own. At the time of writing, `packages/core/src/index.ts` exports nothing yet, so this spec names the core capabilities that `replay-core` Requirement 10.1 promises: the log contract types and validator, the Session JSONL adapter, the ACP stream adapter, the reducer, the chunk-merging function `coalesceChunks` (which also returns every non-chunk Event as a singleton display item), the line lookup `lineAt`, the Format detector `detectFormat`, the `DeciderBasis` union, and the sanitizer. Autopsy depends on all of these and carries no app-local fallback for any of them. Where a criterion depends on a core behaviour, it cites the `replay-core` criterion.
+The app reads logs only through `@spectertrace/core` (the `replay-core` spec). It adds no parsing, reduction or sanitizing logic of its own. It loads every log through Core's `loadLog`, which detects the Format, chooses the adapter and falls back for unrecognized content, so Autopsy has no format detection, adapter choice or fallback of its own. Samples that both apps use, including the synthetic Incident, come from Core's `bundledSamples` and are never copied into `apps/autopsy`. The other Core capabilities Autopsy uses are the log contract types and validator, the reducer, the chunk-merging function `coalesceChunks` (which also returns every non-chunk Event as a singleton display item), and the sanitizer (in repository checks only). Two capabilities that `replay-core` promises are not exported yet: the line lookup `lineAt` (replay-core task 29a) and the `DeciderBasis` union (replay-core task 29c). Autopsy depends on them and carries no app-local fallback for either. Where a criterion depends on a core behaviour, it cites the `replay-core` criterion.
 
 The layout is a scrubber and a drawer. The app has no rule editor, no results table and no divergence strip. Those belong to `apps/wards`, and the two apps stay different products.
 
@@ -26,7 +26,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 - **Decision trail**: the reducer's list of permission requests and outcomes up to the Cursor, each paired with the tool call it gates and the Decider.
 - **Issues list**: the list of rejected records, `unrecognized` Events, Core warnings and blank-line entries of the Loaded session.
 - **Blank-line entry**: one Issues list entry that stands for a run of one or more consecutive blank lines, with the first line number, the last line number and the number of lines in the run.
-- **Bundled sample**: a session file shipped inside the app build, with a provenance label.
+- **Bundled sample**: a session file shipped inside the app build, with a provenance label. It is either a Core sample (an item of Core's `bundledSamples`, used by both apps) or an Autopsy sample (a file in `apps/autopsy/fixtures/`, used by Autopsy only).
 - **Provenance label**: one of `synthetic` or `sanitized from a real Kiro session`, attached to a Bundled sample.
 - **Narrow layout**: the layout used when the viewport is narrower than the breakpoint set in the design (target: usable at 390 px wide).
 - **Base path**: the sub-path under which the static site is served on GitHub Pages.
@@ -39,15 +39,15 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 #### Acceptance Criteria
 
-1.1 WHEN the user chooses a file with the file picker, THE Loader SHALL read the file as text in the browser and pass the text to a Core adapter.
+1.1 WHEN the user chooses a file with the file picker, THE Loader SHALL read the file as text in the browser and pass the text to Core's `loadLog`.
 
 1.2 WHEN the user drops a file onto the drop target, THE Loader SHALL treat the file as if it had been chosen with the file picker.
 
-1.3 WHEN the user chooses a Bundled sample, THE Loader SHALL read the sample text from the app build and pass it to a Core adapter.
+1.3 WHEN the user chooses a Bundled sample, THE Loader SHALL read the sample text from Core's `bundledSamples` or from the app build and pass it to Core's `loadLog`.
 
 1.4 THE Loader SHALL pass the file name (or the sample name) to the adapter as the file label, so that every Source pointer carries it.
 
-1.5 THE Loader SHALL detect the Format from the file content with Core's `detectFormat`, SHALL select the matching Core adapter, and SHALL show the Format it used.
+1.5 THE Loader SHALL read every log with Core's `loadLog`, which detects the Format from the file content and selects the adapter, SHALL contain no format detection or adapter choice of its own, and SHALL show the Format that `loadLog` reports it used.
 
 1.6 WHEN the user drags a file over the page, THE Autopsy SHALL show a visible drop state, and WHEN the drag leaves the page, THE Autopsy SHALL remove it.
 
@@ -105,13 +105,13 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 3.6 THE Autopsy SHALL contain only Bundled samples that are written by hand or generated (`synthetic`), or that Core's sanitizer has processed and the maintainer has reviewed (`sanitized from a real Kiro session`).
 
-3.7 THE Autopsy SHALL keep each Bundled sample in a `fixtures/` folder in `apps/autopsy`, with its Provenance label recorded in a manifest next to it.
+3.7 THE Autopsy SHALL keep each Autopsy sample in a `fixtures/` folder in `apps/autopsy`, with its Provenance label recorded in a manifest next to it. A sample that both apps use, including the synthetic Incident, SHALL come from Core's `bundledSamples` and SHALL NOT be copied into `apps/autopsy`; its Provenance label is the one Core gives it (`synthetic` or `sanitized`), shown as `synthetic` or `sanitized from a real Kiro session`.
 
-3.8 THE Autopsy repository checks SHALL fail WHEN a Bundled sample has no entry in the manifest, or an entry with a label other than the two allowed values.
+3.8 THE Autopsy repository checks SHALL fail WHEN an Autopsy sample has no entry in the manifest, or an entry with a label other than the two allowed values, WHEN a sample id appears in both the manifest and Core's `bundledSamples`, or WHEN a file in `fixtures/` has the same text as an item of Core's `bundledSamples`.
 
-3.9 THE Autopsy SHALL pass `npm run scan -- --all` with every Bundled sample present.
+3.9 THE Autopsy SHALL pass `npm run scan -- --all` with every Autopsy sample present.
 
-3.10 WHERE a Bundled sample is labelled `sanitized from a real Kiro session`, THE Autopsy repository checks SHALL fail WHEN sanitizing the sample's text with Core returns different text (the sanitizer is idempotent, `replay-core` 7.5).
+3.10 WHERE an Autopsy sample is labelled `sanitized from a real Kiro session`, THE Autopsy repository checks SHALL fail WHEN sanitizing the sample's text with Core returns different text (the sanitizer is idempotent, `replay-core` 7.5).
 
 ### Requirement 4: Timeline
 
@@ -371,7 +371,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 13.13 THE Autopsy SHALL run the Playwright smoke test only through the `e2e:smoke` script (12.3), and `npm test` SHALL NOT run it.
 
-13.14 THE Autopsy test suite SHALL call Core's `lineAt`, `detectFormat` and `coalesceChunks` and SHALL contain no app-local replacement for them.
+13.14 THE Autopsy test suite SHALL call Core's `lineAt`, `loadLog` and `coalesceChunks` and SHALL contain no app-local replacement for them, and no app-local `detectFormat`.
 
 ## Open points
 

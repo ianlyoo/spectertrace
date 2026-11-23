@@ -9,14 +9,15 @@ Each task ends with its tests as sub-tasks. `testing.md` requires property tests
 Markers used in task titles:
 
 - **START NOW**: needs nothing from replay-core except contract types that already exist, or nothing at all.
-- **WAITS ON replay-core**: needs the named exports from `@spectertrace/core`. Do not start it, and do not write local stand-ins for them (13.14), until the exports exist. The exports are the log contract validator, `parseSessionJsonl`, `parseAcpStream`, `createTimeline` and `reduceTimeline`, `coalesceChunks` (with singleton items for non-chunk Events), `lineAt`, `detectFormat`, `DeciderBasis` and `sanitize`.
-- **G3**: the task uses assumed Core type and field names (design: Dependencies on core). The names are confirmed when replay-core finishes its public entry task. Until then the assumed names stay confined to `src/core.ts` and `src/session/build.ts`, and any mismatch is fixed there only.
+- **Core exports on the branch** (checked against `packages/core/src/index.ts`): `loadLog`, `bundledSamples`, `validateEvents`, `createTimeline`, `reduceTimeline`, `coalesceChunks` (with singleton items for non-chunk Events), `sanitize`, and the contract, result and sample types. `parseSessionJsonl`, `parseAcpStream` and `detectFormat` are exported but Autopsy does not call them, because `loadLog` does.
+- **WAITS ON replay-core 29a or 29c**: needs `lineAt` (replay-core task 29a) or the `DeciderBasis` union (replay-core task 29c), which are not exported yet. Do not start the part that needs them, and do not write local stand-ins for them (13.14), until Core exports them.
+- **Shared samples**: samples that both apps use, including the synthetic Incident, come from Core's `bundledSamples` and are never copied into `apps/autopsy`. Autopsy-only samples stay in `apps/autopsy/fixtures/`.
 
 Rules for every task:
 
 1. Finishing a task keeps root `npm test` and `npm run build` green. Autopsy resolves `@spectertrace/core` to `dist`, so run `npm run build -w packages/core` before running autopsy tests alone.
 2. Fixtures and tests use synthetic data only. Tests never read `~/.kiro` or the network. Secret-shaped or path-shaped samples are built at run time from fragments so the scan stays clean.
-3. Only `src/core.ts` imports `@spectertrace/core`. Autopsy has no local `lineAt`, `detectFormat` or `coalesceChunks` (13.14).
+3. Only `src/core.ts` imports `@spectertrace/core`. Autopsy has no local `lineAt`, `detectFormat` or `coalesceChunks`, and no format detection or adapter choice of its own: it reads logs with Core's `loadLog` (13.14).
 4. A failing property gets its shrunk counterexample added as a fixed file in `apps/autopsy/test/regressions/` (13.8).
 5. No commits. The maintainer reviews and commits.
 
@@ -78,7 +79,7 @@ Rules for every task:
     - `[11.2]` no `outline: none` without a replacement and a `:focus-visible` rule exists; `[11.8]` `transition` and `animation` appear only inside the reduced-motion block; `[10.5]` the `.target` rule has 44 px sizes; `[10.8]` the raw view rule wraps; `[11.6]` contrast test computes WCAG ratios from the token pair list (4.5:1 text, 3:1 indicators); shell test: landmarks, one `h1`, skip links, no rule editor, results table or divergence strip (10.2).
     - _Requirements: 10.2, 10.5, 10.8, 11.1, 11.2, 11.6, 11.8_
 
-- [x] 6. Samples and fixtures (START NOW for files; checks that need Core are in task 20)
+- [x] 6. Autopsy-only samples and fixtures (START NOW for files; checks that need Core are in task 20)
   - [x] 6.1 Manifest types and synthetic samples
     - Add `fixtures/manifest.json` with the `SampleEntry` shape from the design (id, name, file, format, provenance, description, `covers` tags). Hand-write synthetic fixtures with invented ids, text and `/workspace/project` paths, using the record shapes catalogued in replay-core design section 2: a session JSONL (user-answered request, unresolved request, a `user_input` interaction, an outcome without request, one rejected record, a run of three blank lines, one single blank line, one `unrecognized` record) and an ACP stream (text chunks, a hook run, a request with Decider `unknown`, diagnostic lines, `runFinished`); short extra entries for `run-incomplete`, `run-error` and `unsupported-schema`; a `long-line` entry. All entries are `synthetic`. Sanitized-from-real samples are added later by the maintainer through the replay-core sanitizer, and the agent never reads real files.
     - _Requirements: 3.1, 3.2, 3.3, 3.6, 3.7_
@@ -88,53 +89,53 @@ Rules for every task:
     - Add `test/repo-checks/manifest.test.ts`: every fixture file other than the manifest has one entry and every entry's file exists (3.7, 3.8); every provenance is one of the two allowed strings (3.8); every sanitized entry has a `sanitize` block; both formats present (3.1); the union of `covers` tags includes the 3.2 list; the checker functions fail on defective temporary directories; `node scripts/scan.mjs fixtures` exits 0 (3.9).
     - _Requirements: 3.1, 3.3, 3.7, 3.8, 3.9, 13.9_
 
-- [ ] 7. Core facade (WAITS ON replay-core public entry; G3)
+- [ ] 7. Core facade (START NOW: every name below is exported on the branch)
   - [ ] 7.1 Add `src/core.ts`
-    - Re-export only what Autopsy uses: `createTimeline`, `reduceTimeline`, `parseSessionJsonl`, `parseAcpStream`, `coalesceChunks`, `validateEvents`, `lineAt`, `detectFormat`, and the types `Event`, `EventKind`, `Actor`, `SourcePointer`, `TimelineState`, `TimelineAction`, `TrailEntry`, `DeciderBasis`, plus result types. **Waits on** all of these being exported from `packages/core/src/index.ts`. **G3**: type and field names are confirmed when replay-core finishes its public entry task; absorb differences here. Build Core first.
+    - Re-export only what Autopsy uses, under the names Core exports: the values `loadLog`, `bundledSamples`, `createTimeline`, `reduceTimeline`, `coalesceChunks`, `validateEvents`; the types `Event`, `EventKind`, `Actor`, `Decider`, `SourcePointer`, `TimelineState`, `TimelineAction`, `TrailEntry`, `DisplayItem`, `LoadedLog`, `LoadFormat`, `Format`, `Rejected`, `Warning`, `RunStatus`, `UnsupportedSchema`, `BundledSample`, `SampleMoment`, and the kind-specific Event and data types that later tasks use. Build Core first (`npm run build -w packages/core`). Do not re-export `lineAt` or `DeciderBasis` until Core exports them (replay-core 29a, 29c); add them in the task that first needs them. Do not re-export `detectFormat`, `parseSessionJsonl` or `parseAcpStream`.
     - _Requirements: 12.4, 13.14_
     - _Design: Dependencies on core_
-    - Tests: compile check; the import-boundary test (2.2) still passes; a test that `core.ts` re-exports nothing else.
+    - Tests: compile check; the import-boundary test (2.2) still passes; a test that `core.ts` re-exports nothing else and every re-exported value exists on the built Core.
 
-- [ ] 8. Derived views over Core output (WAITS ON replay-core: `coalesceChunks`, Event types; G3)
+- [ ] 8. Derived views over Core output (needs 7.1; 8.3 `deciders.ts` WAITS ON replay-core 29c)
   - [ ] 8.1 Display items and slots
-    - Add `src/session/items.ts` (`buildItems` over Core's `coalesceChunks`, partition check, `itemOfEvent`, `firstEventOfItem`) and `src/session/slots.ts` (marker and gap slots, placement rule by source position). **Waits on** `coalesceChunks` returning singleton items and **G3** (display item type and field names).
+    - Add `src/session/items.ts` (`buildItems` over Core's `coalesceChunks` and Core's `DisplayItem`, with `merged` derived from `kind` and the number of `eventOrders`, partition check, `itemOfEvent`, `firstEventOfItem`) and `src/session/slots.ts` (marker and gap slots, placement rule by source position).
     - _Requirements: 4.1, 4.5, 5.6, 6.15_
     - _Design: Timeline layout and rejected-record placement_
   - [ ] 8.2 Issues
-    - Add `src/session/issues.ts`: issue model, blank-line run grouping from rejected records of the blank-line class, sort order, anchors, `nextIssue`/`previousIssue` lookup helpers. **Waits on** the adapter result types and **G3** (blank-line class name, `Rejected` and `Warning` field names).
+    - Add `src/session/issues.ts`: issue model, blank-line run grouping from rejected records of the blank-line class, sort order, anchors, `nextIssue`/`previousIssue` lookup helpers. Blank lines are the `Rejected` records of class `blank`; the other fields are Core's `Rejected` (`source`, `reason`, `class`, `excerpt`) and `Warning` (`source`, `code`, `message`).
     - _Requirements: 5.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.14_
     - _Design: Issues list and "next issue"_
   - [ ] 8.3 Links, descriptions and Decider explanations
-    - Add `src/session/links.ts` (relations by `toolCallId`, `gatesOrder`, `requestOrder`, sorted by order), `src/session/describe.ts` (total `Record<EventKind, …>` tables for kind label, shape and actor letter, `describeItem`, `explainEvent` with a `never` check) and `src/session/deciders.ts` (`Record<DeciderBasis, string>`). **Waits on** `EventKind`, `DeciderBasis`, event data types. **G3** (kind data type names).
+    - Add `src/session/links.ts` (relations by `toolCallId`, `gatesOrder`, `requestOrder`, sorted by order), `src/session/describe.ts` (total `Record<EventKind, …>` tables for kind label, shape and actor letter, `describeItem`, `explainEvent` with a `never` check) and `src/session/deciders.ts` (`Record<DeciderBasis, string>`). `describe.ts` and `links.ts` use `EventKind` and the event data types. **`deciders.ts` waits on** Core exporting `DeciderBasis` (replay-core 29c): do not type the table with `string` or a local union in its place; start `describe.ts` and `links.ts` first and leave `deciders.ts` and its test until 29c.
     - _Requirements: 4.2, 4.3, 6.1, 6.2, 6.5, 6.6, 6.7_
     - _Design: Drawer content_
 
-- [ ] 9. Session building (WAITS ON replay-core adapters and `lineAt`, `detectFormat`; G3)
+- [ ] 9. Session building (needs 7.1 and 8.x; the `lineAt` property waits on replay-core 29a)
   - [ ] 9.1 Add `src/session/build.ts`
-    - `buildSession` runs `detectFormat` (or the chosen adapter), the adapter, `validateEvents`, `coalesceChunks`, `createTimeline` and all indexes inside one `try/catch`. It never throws, returns `LoadFailure` with fixed text and a code (never an exception message), sets `format`, `formatBasis` (`detected`, `chosen`, `fallback`), counts (events, non-blank rejected, unrecognized, warnings, blank lines), `runStatus`, `runError`, `unsupportedSchema`, the `noHookRuns` note, and fails with `items-not-partition` if items do not partition the events. **G3**: `acp.runStatus`, `acp.unsupportedSchema.found` and the run-error field are assumed names, confirmed when replay-core finishes its public entry task.
+    - `buildSession` calls Core's `loadLog(text, label, format)` (`undefined` for Auto, else the chosen format), then `validateEvents`, `coalesceChunks`, `createTimeline` and all indexes inside one `try/catch`. It has no format detection, adapter choice or fallback code. It never throws, returns `LoadFailure` with fixed text and a code (never an exception message), sets `format` and `fellBack` from `loadLog`, `formatBasis` (`chosen` when the user chose a format, `fallback` when `fellBack`, else `detected`), `detected` (the format when Auto and not a fallback, else null), counts (events, non-blank rejected, unrecognized, warnings, blank lines), `runStatus`, `unsupportedSchema`, `runError` (`data.error` of the `turn_boundary` Event with boundary `run_error`), the `noHookRuns` note, and fails with `items-not-partition` if items do not partition the events.
     - _Requirements: 1.4, 1.5, 1.13, 1.14, 8.1, 8.8, 8.9, 8.10, 8.11, 8.13_
     - _Design: Data flow, Data Models_
   - [ ] 9.2 Test support generators
-    - Add to `test/support/`: `arbSessionText`, `arbAcpText` (record templates from replay-core section 2, wrong types, truncation, BOM, CRLF, runs of blank lines of random length including 1, whitespace-only lines, diagnostics, long lines), `arbLabel`, `arbSession` (built through `buildSession`, filtered to ok), `arbHostile`, builders for events by running adapters. Core exports no arbitraries (design D3), so these are Autopsy-local. **Waits on** 9.1.
+    - Add to `test/support/`: `arbSessionText`, `arbAcpText` (record templates from replay-core section 2, wrong types, truncation, BOM, CRLF, runs of blank lines of random length including 1, whitespace-only lines, diagnostics, long lines), `arbLabel`, `arbSession` (built through `buildSession`, filtered to ok), `arbHostile`, builders for events by running `loadLog`. Core exports no arbitraries (design D3), so these are Autopsy-local. **Waits on** 9.1.
     - _Requirements: 13.5, 13.6, 13.8_
   - [ ] 9.3 Tests for building and derived views
-    - P-1 `[6.3, 8.5]` `JSON.parse(lineAt(text, e.source))` deep-equals `e.raw`; rejected lines start with their excerpt.
+    - P-1 `[6.3, 8.5]` **waits on replay-core 29a (`lineAt`)**: `JSON.parse(lineAt(text, e.source))` deep-equals `e.raw`; rejected lines start with their excerpt. Add `lineAt` to `core.ts` in the same change.
     - P-2 `[1.4, 6.4]` label reaches every source pointer and the pointer text names the unit.
     - P-3 `[8.8, 13.6]` for any text `buildSession` does not throw, `validateEvents` is empty, every line is exactly one Event, rejected record or blank-line member.
     - P-4 `[8.1, 8.2, 8.3, 8.4, 8.7]` issues and counts mirror the result, zeros included.
-    - P-5 `[1.5, 1.13, 1.14]` detection, override and fallback wiring against Core.
+    - P-5 `[1.5, 1.13, 1.14]` wiring only: the session equals Core's `loadLog` called with the same text, label and choice, and `formatBasis` follows `format`, `fellBack` and the choice. No detection or adapter test of Autopsy's own.
     - P-9 `[4.1, 4.5, 6.15]` items partition events, merged items carry their count, slots hold one marker per item.
     - P-12 placement half `[5.6]` gap slots lie between the right items.
     - P-17 `[6.7]` link relations are symmetric and sorted.
     - P-19 `[4.9]` unknown time never shows a date.
     - P-20 `[4.2, 4.5, 4.7]` marker description has order, kind, actor, `×n` iff merged, `open` for unresolved.
     - P-23 `[8.14, 13.6]` each run of consecutive blank lines is exactly one entry with first, last and count; a single blank line has count 1.
-    - Unit tests: describe tables are total and non-empty (`[4.3]`); every `DeciderBasis` has a non-empty sentence (`[6.5]`); `[8.11]` a thrown adapter (mock `core.ts`) gives a `LoadFailure`, not a throw.
+    - Unit tests: describe tables are total and non-empty (`[4.3]`); every `DeciderBasis` has a non-empty sentence (`[6.5]`, waits on replay-core 29c); `[8.11]` a thrown `loadLog` (mock `core.ts`) gives a `LoadFailure`, not a throw.
     - _Requirements: 1.4, 1.5, 4.1, 4.2, 4.3, 4.5, 4.9, 6.3, 6.4, 6.5, 6.7, 8.1, 8.8, 8.11, 8.14, 13.6_
 
-- [ ] 10. App state and view model (WAITS ON replay-core reducer; G3)
+- [ ] 10. App state and view model (needs 7.1 and 9.1)
   - [ ] 10.1 Add `src/app/state.ts`
-    - `AppState`, `AppAction`, pure `appReducer`. `navigate` applies Core's `moveCursor` then `select` through `reduceTimeline` and clears `activeIssue`; hover has no action. `activateIssue` navigates to the anchor then sets `activeIssue`. `sessionLoaded` resets cursor, selection and issue; stale tokens return the same state object; `loadFailed`, `oversize` and `cancelOversize` never touch session, timeline or `activeIssue`. **Waits on** `createTimeline`, `reduceTimeline` and their types.
+    - `AppState`, `AppAction`, pure `appReducer`. `navigate` applies Core's `moveCursor` action (`{ type: 'moveCursor', to }`) then `select` action (`{ type: 'select', order }`) through `reduceTimeline` and clears `activeIssue`; hover has no action. `activateIssue` navigates to the anchor then sets `activeIssue`. `sessionLoaded` resets cursor, selection and issue; stale tokens return the same state object; `loadFailed`, `oversize` and `cancelOversize` never touch session, timeline or `activeIssue`. Uses `createTimeline`, `reduceTimeline` and their types, all exported.
     - _Requirements: 1.7, 1.9, 1.10, 1.11, 5.1, 5.10, 5.12, 8.6, 8.11_
     - _Design: State model_
   - [ ] 10.2 Add `src/app/view.ts` and `src/app/announce.ts`
@@ -148,7 +149,7 @@ Rules for every task:
     - Unit tests: `[7.5]` empty trail; `[7.7]` request pending then answered when the cursor reaches the outcome; `[6.13]` empty drawer before the first action.
     - _Requirements: 1.7, 5.10, 5.11, 5.12, 6.13, 7.1, 7.2, 7.5, 7.6, 7.7, 13.5_
 
-- [ ] 11. Navigation functions (WAITS ON replay-core; uses 8.x)
+- [ ] 11. Navigation functions (uses 8.x)
   - [ ] 11.1 Add `src/nav/moves.ts` and `src/nav/jumps.ts`
     - `moveByMarker`, `moveToEdge`, `hitTest`, `nextPermission`, `nextIssue`, each returning an event index, an issue, or null for "no change".
     - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6, 5.7_
@@ -161,15 +162,15 @@ Rules for every task:
     - _Requirements: 5.3, 5.4, 5.5, 5.6, 5.7, 6.13, 8.5, 8.14_
 
 - [ ] 12. Checkpoint - Ensure all tests pass
-  - Ensure all tests pass, ask the user if questions arise. Also confirm with the user whether replay-core's public entry task is finished and whether the G3 names used in `core.ts` and `build.ts` match.
+  - Ensure all tests pass, ask the user if questions arise. Also confirm with the user whether Core now exports `lineAt` and `DeciderBasis` (replay-core 29a, 29c), and which of the waiting parts (P-1, `deciders.ts`, raw record view) can start.
 
-- [ ] 13. Loading (WAITS ON replay-core via 9.1)
+- [ ] 13. Loading (needs 9.1)
   - [ ] 13.1 Add `src/load/loader.ts` and wire state into `App.tsx`
-    - `loader.start(source, { override })` with a monotonic token: size gate, `file.text()` or sample loader, `nextPaint()` yield, `buildSession`, dispatch. `loader.rebuild(choice)` rebuilds from retained text with no file read. Read error and build failure dispatch `loadFailed` with fixed text naming the file. Move focus to the summary heading after success and to the notice after failure. `App.tsx` owns `useReducer(appReducer)`.
+    - `loader.start(source, { override })` with a monotonic token: size gate, `file.text()` or the sample's text (a Core sample's `text`, or an Autopsy sample's lazy loader), `nextPaint()` yield, `buildSession` (which calls `loadLog`), dispatch. The loader has no detection or adapter code. `loader.rebuild(choice)` rebuilds from retained text with no file read. Read error and build failure dispatch `loadFailed` with fixed text naming the file. Move focus to the summary heading after success and to the notice after failure. `App.tsx` owns `useReducer(appReducer)`.
     - _Requirements: 1.1, 1.3, 1.4, 1.9, 1.10, 1.11, 1.12, 1.13, 1.15, 8.11_
     - _Design: Data flow_
   - [ ] 13.2 Load controls and notices
-    - Add `LoadControls` (file picker with label, sample chooser showing `name (provenance)`, Format selector `Auto | Session JSONL | ACP stream`), `DropOverlay` (drag enter/leave with nesting counter, first file loaded, others ignored with notice), `NoticeBar` (errors, ignored files, oversize prompt with sizes, "Load anyway" and "Cancel"), loading state that keeps the previous session visible, "Try as ACP stream" retry offer after fallback. Mount these in the header region of `App.tsx`.
+    - Add `LoadControls` (file picker with label, sample chooser showing `name (provenance)` for Core samples (from `bundledSamples`, labelled `synthetic` or `sanitized from a real Kiro session`) first and then Autopsy samples, Format selector `Auto | Session JSONL | ACP stream`), `DropOverlay` (drag enter/leave with nesting counter, first file loaded, others ignored with notice), `NoticeBar` (errors, ignored files, oversize prompt with sizes, "Load anyway" and "Cancel"), loading state that keeps the previous session visible, "Try as ACP stream" retry offer after fallback. Mount these in the header region of `App.tsx`.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 1.9, 1.10, 1.11, 1.13, 1.14, 1.15, 3.3, 9.3, 9.4, 11.3, 11.4_
   - [ ] 13.3 Tests for loading
     - Named tests: `[1.8]` three files dropped loads the first and says two were ignored; `[1.9]` rejecting `file.text()` names the file and keeps the previous session; `[1.10]` lowered limit shows sizes, Cancel keeps the previous session; `[1.15]` Load anyway loads; `[1.11]` deferred promise shows the loading state with the previous session visible; `[1.6]` drag state on and off with nested events; `[1.14]` unknown content falls back to Session JSONL and offers the retry; `[1.13]` selector rebuilds the open file; `[8.11]` thrown adapter shows an error naming the file and keeps the previous session.
@@ -177,7 +178,7 @@ Rules for every task:
     - P-22 `[9.4, 11.4]` file picker, sample chooser and Format selector are present and enabled in every state (none, loading, loaded, empty, all rejected, error, oversize).
     - _Requirements: 1.2, 1.6, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 8.11, 9.4, 11.4, 13.2, 13.3_
 
-- [ ] 14. Timeline (WAITS ON replay-core via 9.1)
+- [ ] 14. Timeline (needs 9.1)
   - [ ] 14.1 Timeline components
     - Add `VirtualList` (one component for the horizontal timeline and the two vertical lists, `visibleRange` windowing, `mustInclude` for the cursor slot), `Marker` (memoized; order, `×n`, kind glyph and label, actor letter, cursor and selected states, unresolved `open`, unrecognized dashed treatment, permission diamond), gap ticks, `Timeline` (`role="listbox"`, horizontal, `aria-activedescendant`, `aria-label` from `describeItem`, `data-event-order`), `JumpToolbar` (buttons with visible keys, `aria-keyshortcuts`, `aria-disabled` with reason).
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.7, 5.8, 11.3, 11.7_
@@ -189,7 +190,7 @@ Rules for every task:
     - Component and interaction tests: `[4.4]` cursor and selected both marked and distinguishable on one marker; `[4.6, 4.7]` unrecognized and unresolved treatments; `[4.8]` the cursor marker stays mounted and revealed; `[5.1]` click and Enter/Space; `[5.2]` drag across markers shows each event in the drawer; `[5.3, 5.4]` arrows, Home, End; `[5.5, 5.7]` jump keys and disabled message; `[5.8]` shortcut ignored while a select has focus; `[5.9]` announcement text; `[5.12]` hover with no capture changes nothing; `[4.10]` mounted marker and row nodes with 5,000 events and 1,200 trail entries stay within `ceil(viewport / pitch) + 2 * overscan + 1`.
     - _Requirements: 4.4, 4.6, 4.7, 4.8, 4.10, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 5.12, 13.11_
 
-- [ ] 15. Drawer (WAITS ON replay-core via 9.1)
+- [ ] 15. Drawer (needs 9.1; the raw record view WAITS ON replay-core 29a and the Decider explanation on 29c)
   - [ ] 15.1 Drawer components and wiring
     - Add `Drawer`, `EventView`, `RawRecordView` (`<pre>` with exact `lineAt` text), `LinkedEvents` (buttons that dispatch `navigate`, then focus the drawer heading), `MergedStepper` (Previous/Next through members, merged text built by Autopsy from `data.text`), `IssueView`, empty state with how-to text. Show kind, actor, time, order, tool name and its source (`acp-title`), arguments, source pointer with unit name, request and outcome details, the Decider block with basis code and explanation, "No answer was recorded", "gates no tool call" without warning style, Core warning for an empty outcome link, unrecognized with raw only. Every value is a Preact text child. Wire into `App.tsx`.
     - _Requirements: 4.5, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 6.14, 6.15, 8.5_
@@ -200,7 +201,7 @@ Rules for every task:
     - P-18 `[6.14]` hostile strings in any text field create no element and appear as text nodes.
     - _Requirements: 6.1 to 6.15, 13.2, 13.7_
 
-- [ ] 16. Decision trail and issues list (WAITS ON replay-core via 9.1)
+- [ ] 16. Decision trail and issues list (needs 9.1; raw text for issues waits on replay-core 29a)
   - [ ] 16.1 Components and wiring
     - Add `DecisionTrail` (rows straight from `timeline.trail`, answer as words, gated tool name, decider as text, counts line, empty state, roving focus, activation navigates to the request's Event) and `IssuesList` (`VirtualList`, rows with type, pointer, reason, class; blank-line rows "Lines 5 to 9 (5 blank lines)" or "Line 5 (1 blank line)"; activation shows raw text, an unrecognized entry also moves the cursor; keyboard operable beyond 200 entries). Wire both into the side panels.
     - _Requirements: 7.1 to 7.7, 8.1 to 8.7, 8.12, 8.14_
@@ -208,9 +209,9 @@ Rules for every task:
     - Trail before and after an outcome `[7.2, 7.7]`; entry activation `[7.4]`; `[7.5]` empty state; `[8.5]` raw text for rejected and blank-line entries; `[8.6]` unrecognized entry moves the cursor; `[8.12]` 500 entries windowed and keyboard traversable; `[8.14]` three blank lines and a single blank line each one entry; whitespace-only file lists its entries `[9.2]`; next issue from the toolbar shows the right view `[5.6]`.
     - _Requirements: 5.6, 7.2, 7.4, 7.5, 7.7, 8.5, 8.6, 8.12, 8.14, 9.2_
 
-- [ ] 17. Summary, empty states and error boundary (WAITS ON replay-core via 9.1)
+- [ ] 17. Summary, empty states and error boundary (needs 9.1)
   - [ ] 17.1 Components and wiring
-    - Add `SessionSummary` (file label, Format and basis, `ProvenanceBadge` for samples only, five counts including `0`, run status and recorded error, unsupported schema text, no-hook-runs note), `EmptyStates` (zero Events with counts and issues in place of the timeline, empty file, whitespace-only file, all rejected with the format tried and retry), and an error boundary around `Main` that keeps the header and load controls. Header shows provenance, Format and counts at both widths.
+    - Add `SessionSummary` (file label, Format and basis, `ProvenanceBadge` for samples only (Core and Autopsy samples alike), five counts including `0`, run status and recorded error, unsupported schema text, no-hook-runs note), `EmptyStates` (zero Events with counts and issues in place of the timeline, empty file, whitespace-only file, all rejected with the format tried and retry), and an error boundary around `Main` that keeps the header and load controls. Header shows provenance, Format and counts at both widths.
     - _Requirements: 3.4, 3.5, 8.1, 8.7, 8.9, 8.10, 8.13, 9.1, 9.2, 9.3, 9.4, 10.7_
   - [ ] 17.2 Tests
     - P-21 `[3.3, 3.4, 3.5]` chooser row and header show exactly one allowed label for samples and none for picked or dropped files; `[8.7]` counts shown as `0`; `[8.9]` run status and error; `[8.10]` unsupported schema text; `[8.13]` hook note; `[9.1]` zero Events; `[9.2]` empty file and whitespace-only file; `[9.3]` all rejected with retry; error boundary shows load controls.
@@ -229,10 +230,10 @@ Rules for every task:
     - Add the `check:dist` script and `test/repo-checks/dist.test.ts` (skips with a clear message when `dist/` is missing): no absolute `http(s)://` URL other than a short commented allow list for Preact namespace strings, no `src=` or `href=` value starting with `/`, no `node:` specifier or `require(`, a Content-Security-Policy meta tag present, no CDN reference. Record the built Preact size from the bundle.
     - _Requirements: 2.2, 2.4, 12.2, 12.6_
 
-- [ ] 20. Core-dependent manifest checks (WAITS ON replay-core: validator, adapters, `sanitize`; G3)
+- [ ] 20. Core-dependent manifest checks (needs 7.1; uses Core's `loadLog`, `validateEvents`, `sanitize` and `bundledSamples`, all exported)
   - [ ] 20.1 Extend the manifest check
-    - For every entry: loads through Core with no throw, `validateEvents` is empty, and every declared `covers` tag is true of the computed result (13.10); the union of computed facts covers the 3.2 list; for entries labelled `sanitized from a real Kiro session`, Core's `sanitize(text).text` equals `text` (3.10). Test the checkers against defective temporary entries so they are known to fail. **G3**: the facts read from results (unresolved request, rejected class, run status) use the assumed field names.
-    - _Requirements: 3.2, 3.8, 3.10, 13.9, 13.10_
+    - For every Autopsy sample (manifest entry) and every Core sample (`bundledSamples`): loads through Core's `loadLog` with no throw, `validateEvents` is empty (13.10). For every manifest entry, every declared `covers` tag is true of the computed `LoadedLog` (facts such as unresolved request, rejected class `blank`, run status are read from Core's result); the union of computed facts across Core and Autopsy samples covers the 3.2 list; for entries labelled `sanitized from a real Kiro session`, Core's `sanitize(text).text` equals `text` (3.10). Shared-sample check (3.7, 3.8): no manifest id equals a `bundledSamples` id, and no file in `fixtures/` has text equal to a Core sample's text, so the Incident and other shared samples cannot be copied into the app. Test the checkers against defective temporary entries (including a copied Core sample) so they are known to fail. Tests may import `@spectertrace/core` directly (design: import boundary).
+    - _Requirements: 3.2, 3.7, 3.8, 3.10, 13.9, 13.10_
 
 - [ ] 21. Playwright smoke test (WAITS ON a working app)
   - [ ] 21.1 Add `playwright.config.ts`, `e2e/serve.mjs` and `e2e/smoke.spec.ts`
@@ -252,12 +253,12 @@ Rules for every task:
     - _Requirements: 1.10, 4.10_
 
 - [ ] 23. Final checkpoint - Ensure all tests pass
-  - Run root `npm test`, root `npm run build`, `npm run check:dist -w apps/autopsy` and `npm run scan -- --all`; all must pass before the spec is done. Ensure all tests pass, ask the user if questions arise. Confirm that G3 names are final, the checklist is done, and nothing is committed.
+  - Run root `npm test`, root `npm run build`, `npm run check:dist -w apps/autopsy` and `npm run scan -- --all`; all must pass before the spec is done. Ensure all tests pass, ask the user if questions arise. Confirm that `lineAt` and `DeciderBasis` come from Core with no local stand-in, that no Core sample is copied into `apps/autopsy`, the checklist is done, and nothing is committed.
 
 ## Notes
 
-- Tasks 1 to 6 can start now. Tasks 7 to 11 and 13 to 17, 20 wait on replay-core exports. Task 12 and 23 are checkpoints.
-- G3 tasks (7, 8, 9, 20) use assumed names from the design. The names are confirmed when replay-core finishes its public entry task, and fixes stay in `src/core.ts` and `src/session/build.ts` where possible.
+- Tasks 1 to 6 are done. Tasks 7 to 11, 13 to 17 and 20 can start in order of the dependency graph, because the Core exports they use are on the branch. Only the parts that need `lineAt` (replay-core 29a) or `DeciderBasis` (replay-core 29c) wait: P-1 in 9.3, the raw record view in 15.1 and 16.1, and `deciders.ts` in 8.3. Task 12 and 23 are checkpoints.
+- The earlier G3 item (assumed Core names) is closed: the design and these tasks use the names Core exports.
 - Property tests P-1 to P-23 are mapped to tasks 4, 9, 10, 11, 13, 14, 15 and 17. They are not optional because `testing.md` requires them for core invariants, such as deterministic replay (P-14).
 - Core exports no arbitraries, so Autopsy writes its own generators (design D3).
 - Unit, component and property tests validate behaviour. The Playwright smoke test covers layout in Chromium only.

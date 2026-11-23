@@ -1,10 +1,10 @@
 # Design: autopsy
 
-Requirement numbers (for example 5.4) refer to `requirements.md`. Section references such as "replay-core 5.5" refer to `.kiro/specs/replay-core/design.md`. Autopsy is designed against the public entry of `@spectertrace/core`, including four exports that Core will add for it: `lineAt`, `detectFormat`, singleton display items from `coalesceChunks`, and the `DeciderBasis` union. Autopsy has no app-local replacement for any of them (13.14). One item stays open, **⚠ core gap G3** (exact exported type and field names). It is confined to two files and described in "Dependencies on core".
+Requirement numbers (for example 5.4) refer to `requirements.md`. Section references such as "replay-core 5.5" refer to `.kiro/specs/replay-core/design.md`. Autopsy is designed against the public entry of `@spectertrace/core` as merged (`packages/core/src/index.ts`). It loads every log with Core's `loadLog` and takes the samples that both apps use from Core's `bundledSamples`, so it has no format detection, adapter choice, fallback or copy of a shared sample. Two promised exports are not on the branch yet: `lineAt` (replay-core task 29a) and the `DeciderBasis` union (replay-core task 29c). The tasks that need them wait, and Autopsy has no app-local replacement for either (13.14). See "Dependencies on core".
 
 ## Overview
 
-Autopsy is a static, single-page Preact app in `apps/autopsy`. It loads one Kiro session (a file picked, a file dropped, or a bundled sample), hands the text to a Core adapter, and shows the result as a horizontal timeline, an event drawer, a decision trail and an issues list. It has no rule editor, no results table and no divergence strip (10.2).
+Autopsy is a static, single-page Preact app in `apps/autopsy`. It loads one Kiro session (a file picked, a file dropped, or a bundled sample), hands the text to Core's `loadLog`, and shows the result as a horizontal timeline, an event drawer, a decision trail and an issues list. It has no rule editor, no results table and no divergence strip (10.2).
 
 Autopsy contains no parsing, reduction or sanitizing logic of its own. It has three kinds of code:
 
@@ -63,15 +63,15 @@ apps/autopsy/
     load/
       loader.ts           controller: sources -> gate -> read -> yield -> build -> dispatch
       gate.ts             size gate (pure)
-      samples.ts          manifest typing and lazy sample text loaders (import.meta.glob ?raw)
+      samples.ts          Autopsy-only samples: manifest typing and lazy text loaders (import.meta.glob ?raw); the sample list merges them with Core's bundledSamples
     session/
-      build.ts            buildSession(text, label, format, sample): BuildResult (pure, never throws)
+      build.ts            buildSession(text, label, choice, sample): BuildResult (pure, never throws); calls Core's loadLog
       items.ts            display items (from Core's coalesceChunks) and the event-to-item map
       slots.ts            timeline slots (markers and issue gaps)
       issues.ts           Issue list (incl. blank-line entries), ordering, next/previous issue
       links.ts            link indexes and relation lists for the drawer
       describe.ts         marker and event descriptions, kind and actor label tables
-      deciders.ts         explanation table typed Record<DeciderBasis, string>
+      deciders.ts         explanation table typed Record<DeciderBasis, string> (waits on Core's DeciderBasis)
       time.ts             time text
     nav/
       moves.ts            arrow, home, end, pointer hit test (pure)
@@ -95,7 +95,7 @@ apps/autopsy/
     perf/                 synthetic file generator for the measurement plan; output is untracked
 ```
 
-- `src/core.ts` is the single place where Autopsy meets Core's API. Runtime shape assumptions (G3: names of exported types and result fields, see "Dependencies on core") live in `core.ts` and in `session/build.ts`, which reads Core results through it. When Core's final names differ from what this design uses, the change stays in these two files. A check enforces that no other file imports Core (12.4, section on the import boundary), and a second check fails if `src/` defines its own `lineAt`, `detectFormat` or `coalesceChunks` (13.14).
+- `src/core.ts` is the single place where Autopsy meets Core's API. It re-exports only the names that `src/` uses, with the names that Core exports (see "Dependencies on core"). A check enforces that no other file in `src/` imports Core (12.4, section on the import boundary), and a second check fails if `src/` defines its own `lineAt`, `detectFormat` or `coalesceChunks` (13.14).
 - `tsconfig` sets `types: []` so Node globals do not compile in `src/`. Tests use a second config with Node types for reading fixtures (same pattern as core). `e2e/` has its own `tsconfig.json` with Node types.
 - Only `preact` and `@spectertrace/core` are runtime dependencies (12.8). `@playwright/test` (the only browser-test dependency), `@testing-library/preact`, `@testing-library/user-event`, `jsdom`, `vitest`, `fast-check`, `vite` and `typescript` are dev dependencies.
 
@@ -152,8 +152,7 @@ flowchart LR
   P -- load anyway --> R
   G -- ok --> R[read text]
   R --> Y[yield to paint loading state]
-  Y --> D[detectFormat]
-  D --> S[buildSession text label format]
+  Y --> S[buildSession text label choice]
   S -- failure --> F[loadFailed: keep previous session]
   S -- ok --> M[sessionLoaded: appReducer]
   M --> V[selectView]
@@ -164,10 +163,10 @@ Steps, in code order:
 
 1. `loader.start(source)` takes `{ kind: 'file', file } | { kind: 'sample', id }`. It stamps a monotonic `token` and dispatches `loadStarted` (1.11). A later token supersedes an earlier one: results with a stale token are dropped by the reducer.
 2. **Size gate** (1.10, `gate.ts`): `checkSize(bytes, limit, override)` returns `ok` or `oversize`. Bundled samples are never gated. For `oversize` the loader dispatches `oversize` with `{ label, bytes, limit, source }`. The notice shows both numbers, "Load anyway" and "Cancel". The previous session is untouched. "Load anyway" restarts the pipeline with `override = true` (1.15).
-3. **Read.** Files: `await file.text()` (UTF-8 decode in the browser). Samples: `await sampleLoaders[id]()` (a dynamic `import()` of a `?raw` module from the build, section on samples). A read error dispatches `loadFailed` with `{ label, stage: 'read' }` (1.9).
+3. **Read.** Files: `await file.text()` (UTF-8 decode in the browser). Samples: a Core sample's `text` is already in memory; an Autopsy sample is `await option.loadText()` (a dynamic `import()` of a `?raw` module from the build, section on samples). A read error dispatches `loadFailed` with `{ label, stage: 'read' }` (1.9).
 4. **Yield.** `await nextPaint()` (one `requestAnimationFrame` then one `setTimeout(0)`) so the loading state is on screen before the synchronous parse blocks the main thread.
-5. **Detect.** Core's `detectFormat(text)` unless the user chose a format (below).
-6. **Build.** `buildSession(text, label, format, basis, sample)` runs the adapter, the validator, `coalesceChunks`, `createTimeline` and all derived indexes inside one `try/catch`. It returns `{ ok: true, session, timeline }` or `{ ok: false, failure }`. It never throws. If the display items from `coalesceChunks` do not partition the events in order, the build fails with code `items-not-partition` (Autopsy does not repair Core output).
+5. **Load.** `buildSession` calls Core's `loadLog(text, label, format)` with the user's choice (`undefined` for Auto). Core detects the Format, chooses the adapter and falls back to Session JSONL for unrecognized content. Autopsy has no step of its own for any of these.
+6. **Build.** `buildSession(text, label, choice, sample)` runs `loadLog`, the validator, `coalesceChunks`, `createTimeline` and all derived indexes inside one `try/catch`. It returns `{ ok: true, session, timeline }` or `{ ok: false, failure }`. It never throws. If the display items from `coalesceChunks` do not partition the events in order, the build fails with code `items-not-partition` (Autopsy does not repair Core output).
 7. **Dispatch.** `sessionLoaded` replaces `state.session` and `state.timeline` together, clears selection and the active issue, and sets the cursor to the first event (1.7). The drawer then shows its empty state until the first navigation action (6.13). `loadFailed` leaves them as they were and adds a notice (8.11).
 8. After a successful load the app moves focus to the session summary heading and announces the counts (11.5). After a failure it focuses the notice (`role="alert"`).
 
@@ -175,10 +174,10 @@ Steps, in code order:
 
 **Format selection (1.5, 1.13, 1.14, 9.3).**
 
-- Detection is Core's `detectFormat(text)`. Autopsy treats its result as a Format or "no match" and holds no detection rules (13.14). The exact return shape is confirmed with G3 and handled in `core.ts`.
-- "No match" falls back to `session-jsonl` with `formatBasis: 'fallback'` (1.14). The summary says "Format: Session JSONL (assumed, content not recognized)" and the empty or all-rejected state offers "Try as ACP stream".
-- The Format selector has three values: `Auto` (shows the detected format in its label), `Session JSONL`, `ACP stream`. Choosing a value rebuilds the open session from the retained text (`rebuild` action in the loader, no file read). It uses the same steps 5 to 7. A failed rebuild keeps the previous session. A new load resets the selector to `Auto`.
-- `formatBasis` is `detected`, `chosen` or `fallback`, shown beside the format name so the user can see why that adapter was used.
+- Detection, adapter choice and the fallback are Core's `loadLog` (replay-core 10.11). Autopsy reads `format` and `fellBack` from its result and holds no detection rules (13.14).
+- When `loadLog` reports `fellBack`, the session has `formatBasis: 'fallback'` (1.14). The summary says "Format: Session JSONL (assumed, content not recognized)" and the empty or all-rejected state offers "Try as ACP stream".
+- The Format selector has three values: `Auto` (shows the format that `loadLog` used when the session was loaded with Auto and was not a fallback), `Session JSONL`, `ACP stream`. Choosing `Auto` passes no format to `loadLog`; choosing one of the others passes it as `format`. Choosing a value rebuilds the open session from the retained text (`rebuild` action in the loader, no file read). It uses the same steps 5 to 7. A failed rebuild keeps the previous session. A new load resets the selector to `Auto`.
+- `formatBasis` is `chosen` when the user chose a Format, otherwise `fallback` when `loadLog` reports `fellBack`, otherwise `detected`. It is shown beside the format name so the user can see why that adapter was used.
 
 ### State model
 
@@ -210,7 +209,7 @@ type AppAction =
 
 `appReducer` is pure. Rules:
 
-- `navigate` is the single place where the cursor and the selection are coupled. It applies Core's `moveCursor` to `eventIndex` and then Core's `select` to that event's order, both through `reduceTimeline`, and clears `activeIssue`. An out-of-range index is clamped by Core. Hover has no action at all (5.12). Cursor and selected remain two fields of Core's `TimelineState`, as the reducer defines them (replay-core 4.4). To split them later (for example "arrows move the cursor only"), change `navigate` to take a `select: boolean` flag; no component, view or test outside `navigate` and its property would change.
+- `navigate` is the single place where the cursor and the selection are coupled. It applies Core's `moveCursor` action (`{ type: 'moveCursor', to: eventIndex }`) and then Core's `select` action (`{ type: 'select', order }` with that event's order), both through `reduceTimeline`, and clears `activeIssue`. An out-of-range index is clamped by Core. Hover has no action at all (5.12). Cursor and selected remain two fields of Core's `TimelineState`, as the reducer defines them (replay-core 4.4). To split them later (for example "arrows move the cursor only"), change `navigate` to take a `select: boolean` flag; no component, view or test outside `navigate` and its property would change.
 - `activateIssue` for an `unrecognized` issue runs `navigate` to its event (8.6, 6.12). For a `rejected`, `blank-lines` or `warning` issue it runs `navigate` to the issue's anchor event (section on placement) and then sets `activeIssue` (8.5). The anchor event is selected as well, so the "selected is the event at the cursor" rule holds after every jump (13.5); the drawer shows the issue view while `activeIssue` is set. Any later `navigate` clears it.
 - `sessionLoaded` with a stale token returns the same state object.
 - `loadFailed` and `oversize` never touch `session`, `timeline` or `activeIssue` (property 7).
@@ -220,7 +219,7 @@ type AppAction =
 
 ### Raw-text lookup by source pointer (6.3, 8.5)
 
-`SessionModel.text` holds the file text. Every raw view calls Core's `lineAt(text, pointer)` with the Source pointer (an Event's, a rejected record's, a warning's, or one built from the file label, the unit and a line number for a Blank-line entry's range). Autopsy has no line splitter and no index of its own (13.14). Core's `lineAt` follows the replay-core line rules (BOM, CRLF, physical numbering, 1-based `line`, 0-based `stream-index`). Its signature is taken as `lineAt(text, pointer): string | null`; the final form is confirmed with G3 and absorbed by `core.ts`.
+`SessionModel.text` holds the file text. Every raw view calls Core's `lineAt(text, pointer)` with the Source pointer (an Event's, a rejected record's, a warning's, or one built from the file label, the unit and a line number for a Blank-line entry's range). Autopsy has no line splitter and no index of its own (13.14). Core's `lineAt` follows the replay-core line rules (BOM, CRLF, physical numbering, 1-based `line`, 0-based `stream-index`). `lineAt` is not exported from Core yet (replay-core task 29a, design 5.6). Its signature is taken from that design as `lineAt(text, pointer): string | null`. Tasks that call it wait until Core exports it, and `core.ts` re-exports it then.
 
 The raw view shows the exact returned string. It does not reformat, truncate or redact (6.3). A rejected line over 4 MiB is shown in full; the measurement plan includes one such file to check the cost. For a Blank-line entry the view shows each line of the range in order, one `lineAt` call per line.
 
@@ -228,7 +227,7 @@ Property 1 checks the wiring against the adapters: for every event, `JSON.parse(
 
 ### Timeline layout and rejected-record placement
 
-**Items.** `items.ts` calls Core's `coalesceChunks(events)`, which returns one display item for every Event: merged runs of partial `message` Events and singletons for everything else (replay-core 4.10, as extended). Autopsy builds `DisplayItem[]` from the items' `eventOrders` (sorted, contiguous), takes `kind` from the first event, and checks that the items partition the events in order. It does not add or repair items; a violation fails the build (`items-not-partition`). Maps `itemOfEvent: number[]` and `firstEventOfItem: number[]` are built once. The item type's exported name and field names are part of G3.
+**Items.** `items.ts` calls Core's `coalesceChunks(events)`, which returns one display item for every Event: merged runs of partial `message` Events and singletons for everything else (replay-core 4.10, as extended). Autopsy keeps Core's `DisplayItem` as it is (`kind: 'chunks' | 'event'`, `eventOrders`, `text`, `channel`), derives `merged` as `kind === 'chunks'` with more than one order, takes the Event kind from the first Event of the item, and checks that the items partition the events in order (an Event's `order` equals its index). It does not add or repair items; a violation fails the build (`items-not-partition`). Maps `itemOfEvent: number[]` and `firstEventOfItem: number[]` are built once.
 
 **Slots.** `slots.ts` merges items and issue gaps into one ordered list:
 
@@ -352,7 +351,7 @@ interface Issue {
 }
 ```
 
-- **Blank-line runs (8.14).** Core reports a blank line as a rejected record of class `blank-line` (its exact class name is part of G3). `issues.ts` takes those records, sorts them by position, and starts a new run whenever a position is not exactly the previous position plus one. Each run becomes one `blank-lines` issue with its first line, last line and line count; a single blank line is a run with `lineCount` 1. Lines are never dropped and never in two runs (property 23). Blank lines do not count as rejected records in the header counts (below), and do not appear as separate `rejected` issues.
+- **Blank-line runs (8.14).** Core reports a blank line as a rejected record of class `blank` (reason `blank-line`). `issues.ts` takes those records, sorts them by position, and starts a new run whenever a position is not exactly the previous position plus one. Each run becomes one `blank-lines` issue with its first line, last line and line count; a single blank line is a run with `lineCount` 1. Lines are never dropped and never in two runs (property 23). Blank lines do not count as rejected records in the header counts (below), and do not appear as separate `rejected` issues.
 - **Order.** Sort by `(position, tier, type rank, original index)`, where the type rank is `rejected` and `blank-lines` 0, `unrecognized` 1, `warning` 2. A warning on an event's line has the same position as that event.
 - **Anchor.** `unrecognized`: its own event. `warning`: the event at its pointer if there is one, else the nearest preceding event. `rejected` and `blank-lines` (by first line): the nearest preceding event, or the first event if none, or `null` if there are no events.
 - **Effective position of the cursor.** If `activeIssue` is set, the position and order of that issue. Otherwise the cursor event's own position, with tier 0 and rank before every issue on the same line. An unrecognized event's own issue therefore counts as "at" the cursor when the cursor is on it, and is not found again by "next issue".
@@ -362,7 +361,9 @@ interface Issue {
 
 ### Provenance labels and the sample manifest (Requirement 3)
 
-`fixtures/manifest.json` is an array of entries:
+There are two sources of Bundled samples. **Core samples** are the items of Core's `bundledSamples` (replay-core 10.12): samples that both apps use, among them the synthetic Incident (a trusted headless run that appends `/.kiro/` to `.gitignore`). Autopsy reads them from Core and never copies their text, file or id into `apps/autopsy`. **Autopsy samples** are the files in `apps/autopsy/fixtures/`, used by Autopsy only. The chooser lists the Core samples first, then the Autopsy samples.
+
+`fixtures/manifest.json` describes the Autopsy samples only. It is an array of entries:
 
 ```ts
 type Provenance = 'synthetic' | 'sanitized from a real Kiro session';
@@ -380,15 +381,17 @@ type CoverTag = 'user-answered-request' | 'unresolved-request' | 'decider-unknow
   | 'blank-line-run' | 'single-blank-line';
 ```
 
-- **First release ships synthetic samples only.** They are written by hand in `apps/autopsy/fixtures/` (structure.md: fixtures live in the owning workspace), reproduce the record shapes catalogued in replay-core section 2, and use invented ids, text and `/workspace/project` paths. At least: one session JSONL (user-answered request, unresolved request, a `user_input` interaction, an outcome without request, one rejected record, one run of three blank lines and one single blank line, one `unrecognized` record, no hook records) and one ACP stream (text chunks, a hook run, a request with `decider: unknown`, diagnostic lines, a `runFinished`). Short extra samples cover `run-incomplete`, `run-error` and `unsupported-schema` as separate small entries. The requirement 3.2 list is covered by the union.
+- **Core samples.** A Core sample has `id`, `title`, `label` (`synthetic` or `sanitized`), `format`, `fileLabel`, `text`, `kiroVersion`, `description`, `workspaceRoot` and `moment`. Autopsy loads its `text` with `loadLog(text, fileLabel)` like any other text. The chooser shows `title` and the label as one of the two allowed strings (`synthetic`, or `sanitized` written as `sanitized from a real Kiro session`). Autopsy uses `id`, `title`, `label`, `format`, `fileLabel`, `text` and `description`. It does not use `moment` or `workspaceRoot` in this spec, because they serve the permission-checking app. The repo check requires every sample id (Core's and the manifest's) to be unique.
+- **Autopsy samples: the first release ships synthetic samples only.** They are written by hand in `apps/autopsy/fixtures/` (structure.md: fixtures live in the owning workspace), reproduce the record shapes catalogued in replay-core section 2, and use invented ids, text and `/workspace/project` paths. At least: one session JSONL (user-answered request, unresolved request, a `user_input` interaction, an outcome without request, one rejected record, one run of three blank lines and one single blank line, one `unrecognized` record, no hook records) and one ACP stream (text chunks, a hook run, a request with `decider: unknown`, diagnostic lines, a `runFinished`). Short extra samples cover `run-incomplete`, `run-error` and `unsupported-schema` as separate small entries. The requirement 3.2 list is covered by the union.
 - **Sanitized-from-real samples come later.** Per replay-core 11.3 the maintainer runs the sanitizer tool on a real file outside the repo, reviews and trims it, and adds it with a `sanitize` block. Autopsy's design adds nothing the agent does from real files, and the agent never reads them (data-safety.md).
-- **Loading.** `samples.ts` uses `import.meta.glob('../../fixtures/*.jsonl', { query: '?raw', import: 'default' })`. Each sample becomes a lazy chunk in the build, loaded with `import()` from the app's own assets under `base: './'`. No `fetch` is involved, so the no-network guard (section on enforcement) can stay absolute.
-- **Display.** The sample chooser lists `name (provenance)` for each entry (3.3). While a sample is open, the summary shows a `ProvenanceBadge` with the exact label text, in the header, so it is visible at both widths (3.4, 10.7). A user's file shows no badge (3.5).
+- **Loading.** For an Autopsy sample, `samples.ts` uses `import.meta.glob('../../fixtures/*.jsonl', { query: '?raw', import: 'default' })`. Each sample becomes a lazy chunk in the build, loaded with `import()` from the app's own assets under `base: './'`. No `fetch` is involved, so the no-network guard (section on enforcement) can stay absolute.
+- **Display.** The sample chooser lists `name (provenance)` for each entry (3.3), for Core samples and Autopsy samples alike. While a sample is open, the summary shows a `ProvenanceBadge` with the exact label text, in the header, so it is visible at both widths (3.4, 10.7). A user's file shows no badge (3.5).
 - **Repo checks** (`test/repo-checks/manifest.test.ts`, using Node `fs` in tests only):
   - every file in `fixtures/` other than `manifest.json` has exactly one entry, and every entry's file exists (3.7, 3.8);
+  - no manifest id equals the id of an item of Core's `bundledSamples`, and no file in `fixtures/` has the same text as a Core sample, so a shared sample cannot be copied into the app (3.7, 3.8; needs Core, task 20);
   - every `provenance` is one of the two allowed strings (3.8);
   - every sanitized entry has a `sanitize` block, and `sanitize(text).text === text` using Core's sanitizer (3.10);
-  - every entry loads through Core with no throw, `validateEvents` is empty, and the declared `covers` tags are all true of the computed result (13.10);
+  - every Autopsy sample and every Core sample loads through Core's `loadLog` with no throw, `validateEvents` is empty, and the declared `covers` tags are all true of the computed result (13.10);
   - the union of tags covers the 3.2 list and both formats are present (3.1, 3.2);
   - the checker functions are tested against defective temporary directories so that they are known to fail (3.8, 3.10);
   - `node scripts/scan.mjs fixtures` exits 0 (3.9); `npm run scan -- --all` also runs in the Stop hook.
@@ -517,22 +520,35 @@ The "about 4 KB gzipped" figure is Preact's published claim and the build task r
 
 ## Dependencies on core
 
-Autopsy is designed against the public entry in replay-core 3.2, plus four exports that Core will add for Autopsy and that this design uses directly, with no app-local fallback (13.14):
+Autopsy is designed against the public entry of `@spectertrace/core` as merged (`packages/core/src/index.ts`). The names below are the real exports; none is assumed.
+
+**Used now:**
 
 | Export | Used for |
 |---|---|
-| `lineAt(text, pointer)` | Raw record view, issue view, blank-line ranges (6.3, 8.5) |
-| `detectFormat(text)` | Format detection (1.5) |
-| `coalesceChunks(events)` returning one display item per Event, with singleton items for non-chunk Events | Timeline markers (4.1) |
-| `DeciderBasis` union | Exhaustive explanation table (6.5) |
+| `loadLog(text, label, format?)` returning `LoadedLog` (`events`, `format`, `fellBack`, `rejected`, `warnings`, `recordsRead`, `runStatus`, `unsupportedSchema`) | Format detection, adapter choice and fallback in one call (1.5, 1.13, 1.14). `format` is `LoadFormat` (`session-jsonl` or `acp-stream`); `runStatus` and `unsupportedSchema` are `null` for a session file |
+| `bundledSamples`, `BundledSample`, `SampleMoment` | Samples that both apps use, including the Incident (3.7) |
+| `coalesceChunks(events)` returning `DisplayItem[]` (`kind: 'chunks' \| 'event'`, `eventOrders`, `text`, `channel`), one item per Event | Timeline markers (4.1) |
+| `createTimeline`, `reduceTimeline`, `TimelineState`, `TimelineAction` (`moveCursor` with `to`, `step` with `by`, `select` with `order`), `TrailEntry` | Cursor, selection and decision trail (5, 7) |
+| `validateEvents` | The partition and contract checks in `buildSession` (8.8) |
+| `Event`, `EventKind`, `Actor`, `Decider`, `SourcePointer`, the kind-specific event and data types, `Rejected`, `Warning`, `RunStatus`, `UnsupportedSchema`, `Format`, `LoadFormat` | Types |
 
-**Used as promised:** `Event`, `EventKind`, `Actor`, `Time`, `SourcePointer` and the kind-specific data types; `validateEvents`; `parseSessionJsonl`, `parseAcpStream`; `ParseResult`, `AcpParseResult`, `Rejected`, `Warning`; `createTimeline`, `reduceTimeline`, `TimelineState`, `TimelineAction`, `TrailEntry`; `sanitize` (only in repo checks).
+`detectFormat`, `parseSessionJsonl` and `parseAcpStream` are exported but Autopsy does not call them: `loadLog` does. `sanitize` is used only in repository checks, which may import Core directly (the import boundary allows Core in tests).
 
-**Open item G3: exported type and field names.** replay-core 5.1 and 5.4 name `events`, `rejected`, `warnings`, `recordsRead`, `unsupportedSchema: { found }` and a run status (`finished`, `error`, `incomplete`) in prose, but the exported names of `Warning`, `AcpParseResult`, `Rejected`, the display item type, the kind data types (`ToolCallData`, `ToolResultData`, `PermissionRequestData`, `PermissionOutcomeData`, `HookRunData`, `TurnBoundaryData`), the class name for blank lines, and the exact signatures of `lineAt` and `detectFormat` are confirmed when replay-core finishes its public entry task. Until then this design uses these assumed names: `warnings[i].source`, `warnings[i].message`, `rejected[i].{source, reason, class, excerpt}` with class `blank-line` for blank lines, `acp.runStatus`, `acp.unsupportedSchema.found`, and the run error read from the `run_error` turn boundary event's `data.error`. All of it is confined to `src/core.ts` and `src/session/build.ts`. A mismatch fails the type check in those two files only.
+**Field names in use:** `rejected[i]` is `{ source, reason, class, excerpt }` with `class` one of `blank`, `malformed`, `diagnostic`, `unsupported`; a blank line has class `blank` and reason `blank-line`. `warnings[i]` is `{ source, code, message }`. `runStatus` is `finished`, `error` or `incomplete`. `unsupportedSchema` is `{ found, source }` or `null`. The recorded run error is `data.error` of the `turn_boundary` Event whose `data.boundary` is `run_error`. A permission outcome has `decider` (`user`, `policy` or `unknown`), `deciderBasis`, `requestOrder` and `gatesOrder`.
+
+**Not exported yet (the tasks that need them wait):**
+
+| Export | Core task | Used for |
+|---|---|---|
+| `lineAt(text, pointer)` | replay-core 29a | Raw record view, issue view, blank-line ranges (6.3, 8.5), property 1 |
+| `DeciderBasis` union (today `deciderBasis` is typed `string`) | replay-core 29c | Exhaustive explanation table (6.5) |
+
+Autopsy writes no local stand-in for either (13.14). When Core exports them, `core.ts` re-exports them and any difference from the signatures above is fixed in `core.ts` and the file that uses them.
 
 **Decision D3 (final): Autopsy-local generators.** Core's arbitraries and builders are private to core (replay-core 3.2 and 11.1), and a test-support subpath would break the single-entry rule in structure.md. Autopsy writes its own generators of record text from the documented shapes (replay-core section 2) and builds Events by running the adapters. Requirement 13.8's "where Core provides them" therefore applies to nothing today.
 
-Assumptions about promised behaviour that the tests check (and that a change in Core would break): events from adapters have `order` equal to their index; `createTimeline` accepts any adapter output and throws only on invalid events; `moveCursor` clamps and ignores `NaN`; a permission outcome with `decider: 'unknown'` is the ACP default; `raw` is the unchanged parsed source line.
+Assumptions about promised behaviour that the tests check (and that a change in Core would break): events from adapters have `order` equal to their index; `createTimeline` accepts any adapter output and throws only on invalid events; the `moveCursor` action clamps and ignores `NaN`; a permission outcome with `decider: 'unknown'` is the ACP default; `raw` is the unchanged parsed source line.
 
 ## Components and Interfaces
 
@@ -540,22 +556,25 @@ All interfaces are in TypeScript. Only the shapes that tests and other modules r
 
 ```ts
 // src/core.ts: the only importer of '@spectertrace/core'
-export { createTimeline, reduceTimeline, parseSessionJsonl, parseAcpStream, coalesceChunks, validateEvents, lineAt, detectFormat } from '@spectertrace/core';
-export type { Event, EventKind, Actor, SourcePointer, TimelineState, TimelineAction, TrailEntry, DeciderBasis /* … G3 names */ } from '@spectertrace/core';
+export { loadLog, bundledSamples, createTimeline, reduceTimeline, coalesceChunks, validateEvents } from '@spectertrace/core';
+export type { Event, EventKind, Actor, Decider, SourcePointer, TimelineState, TimelineAction, TrailEntry, DisplayItem,
+  LoadedLog, LoadFormat, Format, Rejected, Warning, RunStatus, UnsupportedSchema, BundledSample, SampleMoment } from '@spectertrace/core';
+// plus the kind-specific Event and data types that the drawer uses (ToolCallEvent, PermissionOutcomeData, and so on)
+// added when Core exports them: lineAt (replay-core 29a) and the DeciderBasis type (replay-core 29c)
 ```
 
 ```ts
 // load/
-type Format = 'session-jsonl' | 'acp-stream';
+type Format = LoadFormat;                         // Core's 'session-jsonl' | 'acp-stream'
 type FormatBasis = 'detected' | 'chosen' | 'fallback';
 type Source = { kind: 'file'; file: File } | { kind: 'sample'; id: string };
 function checkSize(bytes: number, limit: number, override: boolean): { ok: true } | { ok: false; bytes: number; limit: number };
 interface Loader { start(source: Source, opts?: { override?: boolean }): void; rebuild(choice: 'auto' | Format): void; }
 
 // session/
-function buildSession(input: { text: string; label: string; choice: 'auto' | Format; sample: SampleEntry | null }):
+function buildSession(input: { text: string; label: string; choice: 'auto' | Format; sample: SampleOption | null }):   // calls Core's loadLog
   { ok: true; session: SessionModel; timeline: TimelineState } | { ok: false; failure: LoadFailure };
-function buildItems(events: readonly Event[]): DisplayItem[];                       // from Core's coalesceChunks; verified partition
+function buildItems(events: readonly Event[]): readonly DisplayItem[];              // Core's DisplayItem; from Core's coalesceChunks; verified partition
 function buildSlots(items: readonly DisplayItem[], events: readonly Event[], gaps: readonly Issue[]): Slot[];
 function buildIssues(model: { events; rejected; warnings; items }): Issue[];       // sorted; blank-line runs grouped
 function buildLinks(events: readonly Event[]): LinkIndex;                          // relationsOf(order): Relation[]
@@ -571,7 +590,7 @@ function scrollToReveal(offset: number, viewport: number, pitch: number, index: 
 function shouldHandle(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; defaultPrevented: boolean; target: { tagName?: string; isContentEditable?: boolean } | null }): boolean;
 ```
 
-`nextPermission`, `moveByMarker` and `moveToEdge` return an event index. The component dispatches `{ type: 'navigate', eventIndex }`, and `appReducer` applies Core's `moveCursor` and `select` (state model section). Autopsy defines no cursor logic outside these functions, `navigate` and the reducer.
+`nextPermission`, `moveByMarker` and `moveToEdge` return an event index. The component dispatches `{ type: 'navigate', eventIndex }`, and `appReducer` applies Core's `moveCursor` and `select` actions (state model section). Autopsy defines no cursor logic outside these functions, `navigate` and the reducer.
 
 ## Data Models
 
@@ -579,10 +598,10 @@ function shouldHandle(e: { key: string; ctrlKey: boolean; metaKey: boolean; altK
 interface SessionModel {
   label: string;                       // file name or sample name (1.4)
   origin: 'file' | 'sample';
-  sample: SampleEntry | null;          // provenance only when origin is 'sample' (3.5)
-  format: Format;
-  formatBasis: FormatBasis;
-  detected: Format | null;
+  sample: SampleOption | null;         // provenance only when origin is 'sample' (3.5)
+  format: Format;                      // LoadedLog.format
+  formatBasis: FormatBasis;            // 'chosen' | 'fallback' (LoadedLog.fellBack) | 'detected'
+  detected: Format | null;             // the format when choice is auto and loadLog did not fall back, else null
   text: string;                        // in memory only (2.3, 6.3)
   events: readonly Event[];
   rejected: readonly RejectedView[];   // rejected records that are not blank lines: { source, reason, class, excerpt, position }
@@ -591,7 +610,7 @@ interface SessionModel {
   runStatus: 'finished' | 'error' | 'incomplete' | null;   // ACP only (8.9)
   runError: string | null;
   unsupportedSchema: { found: string } | null;             // (8.10)
-  items: readonly DisplayItem[];       // partition of events in order
+  items: readonly DisplayItem[];       // Core's items; a partition of events in order
   itemOfEvent: readonly number[];
   slots: readonly Slot[];
   issues: readonly Issue[];
@@ -600,7 +619,8 @@ interface SessionModel {
   notes: { noHookRuns: boolean };      // session JSONL with no hook_run events (8.13)
 }
 
-interface DisplayItem { eventIndexes: readonly number[]; kind: EventKind; merged: boolean }
+// One chooser entry: a Core sample (from bundledSamples) or an Autopsy sample (a manifest entry).
+interface SampleOption { id: string; name: string; origin: 'core' | 'fixture'; provenance: Provenance; format: Format; fileLabel: string; description: string; loadText(): Promise<string> }
 
 type LoadFailure =
   | { stage: 'read'; label: string }                  // 1.9
@@ -664,7 +684,7 @@ Properties run with fast-check at 100 runs minimum, with generators in `test/sup
 
 ### Property 5: Format detection and override
 
-*For any* text with choice `auto`, the built session's format equals Core's `detectFormat(text)` when that is a Format, with basis `detected`; when `detectFormat` finds no match, `buildSession` uses `session-jsonl` with basis `fallback`. *For any* text and any chosen format, the built session's format equals the choice, its basis is `chosen`, and its events equal a direct call of that adapter. Autopsy holds no detection rules; the test checks the wiring, over generated session-JSONL, ACP stream (with diagnostic lines first) and unrecognizable texts.
+*For any* text, the built session's `format`, `events`, `rejected`, `warnings`, `runStatus` and `unsupportedSchema` equal those of Core's `loadLog(text, label, format)` called with the same choice (`undefined` for `auto`). With choice `auto` the basis is `fallback` when `loadLog` reports `fellBack` and `detected` otherwise; with a chosen format the basis is `chosen`. Autopsy holds no detection rules; the test checks the wiring only, over generated session-JSONL, ACP stream (with diagnostic lines first) and unrecognizable texts.
 
 **Validates: Requirements 1.5, 1.13, 1.14**
 
@@ -784,7 +804,7 @@ Properties run with fast-check at 100 runs minimum, with generators in `test/sup
 | File over the size limit | Inline notice with sizes, "Load anyway" and "Cancel"; previous session unchanged | 1.10, 1.15 |
 | More than one file dropped | First file loads; notice says how many were ignored | 1.8 |
 | Not recognized as either format | Read as session JSONL, rejected records shown, "Try as ACP stream" offered | 1.14, 9.3 |
-| Adapter, validator, `coalesceChunks` or `createTimeline` throws | `buildSession` returns a failure; notice names the file with a fixed message and the violation code if any; previous session kept; page stays rendered | 8.11 |
+| `loadLog`, validator, `coalesceChunks` or `createTimeline` throws | `buildSession` returns a failure; notice names the file with a fixed message and the violation code if any; previous session kept; page stays rendered | 8.11 |
 | Component render error | An error boundary around `Main` shows "Autopsy could not show this session" with the load controls and keeps the header. It logs nothing. | 8.11, 9.4 |
 | Empty file (zero bytes or whitespace only) | Empty-session state: "This file contains no records."; a whitespace-only file also lists its Blank-line entries | 9.2 |
 | All non-empty lines rejected | "No line could be read", the format tried, rejected list and retry with the other format | 9.3 |
@@ -826,7 +846,7 @@ Vitest runs everything (jsdom environment for component tests, node-only repo ch
 | 13.7 | Property 16 |
 | 13.8 | Autopsy-local generators and `test/regressions/` |
 | 13.12, 13.13 | `e2e/smoke.spec.ts` through `npm run e2e:smoke` only; repo check that `npm test` and Vitest's `include` exclude it (section "Browser smoke test") |
-| 13.14 | Repo check that `src/` defines no `lineAt`, `detectFormat` or `coalesceChunks`, and tests that call Core's versions through `buildSession` (P1, P5, P9) |
+| 13.14 | Repo check that `src/` defines no `lineAt`, `detectFormat` or `coalesceChunks`, and tests that call Core's `lineAt`, `loadLog` and `coalesceChunks` through `buildSession` (P1, P5, P9) |
 | 13.9 | Fixture policy and scan |
 | 13.10 | Manifest check loads every sample through Core and validates |
 | 13.11 | Keyboard tests (user-event: Tab order, arrows, Home/End, Enter, jump keys, shortcut ignored in a select, trail and issue list keys, drawer link focus); a test that `src/` contains no `matchMedia`, `innerWidth` or `useMediaQuery`, and that the rendered control set is identical across two renders (the CSS decides width) |
@@ -870,7 +890,8 @@ All decisions are resolved. Each entry gives the decision and where it shows up 
 - **D1. The drawer follows the cursor. Resolved.** Click, drag, arrows, Home, End, Enter, Space, jumps, trail and issue activation, drawer links and the merged stepper move the cursor and select the event under it. Hover does nothing (5.12). Cursor and selected remain two fields of the reducer state, coupled only in `navigate`, so a later split changes one function (state model, keyboard model, properties 10, 11, 12, 14).
 - **D2. One Playwright smoke test. Resolved.** Dev dependency only, run through `npm run e2e:smoke`, never through `npm test`. It loads a synthetic sample at 1280x800 and 390x844 from the built site served under a sub-path, checks for horizontal scroll, saves git-ignored screenshots and steps the cursor with the keyboard (section "Browser smoke test"). The manual checklist keeps only what it does not cover.
 - **D3. Autopsy-local generators. Resolved, final.** Core exports none and no test-support subpath is added (section "Dependencies on core").
-- **D4. Core exports. Resolved.** Autopsy uses Core's `lineAt`, `detectFormat`, singleton display items from `coalesceChunks` and the `DeciderBasis` union, with no local fallback (13.14). **G3 stays open**: the exported type and field names are confirmed when replay-core finishes its public entry task, and any difference is absorbed in `src/core.ts` and `src/session/build.ts`.
+- **D4. Core exports. Resolved.** Autopsy loads logs with Core's `loadLog` and uses Core's `bundledSamples`, `coalesceChunks` (singleton items), `lineAt` and the `DeciderBasis` union, with no local fallback and no detection or adapter-choice code (13.14). The merged public entry confirms every name except `lineAt` and `DeciderBasis`, which are not exported yet (replay-core tasks 29a and 29c); the tasks that need them wait. The earlier open item G3 is closed.
+- **D8. Shared samples come from Core. Resolved.** The Incident and any other sample that both apps use is read from Core's `bundledSamples` and is never copied into `apps/autopsy` (3.7, 3.8). Autopsy-only samples stay in `fixtures/`.
 - **D5. Blank lines. Resolved.** Every blank line is listed. A run of consecutive blank lines forms one Issues entry with its first line, last line and count (8.14). The header counts blank lines separately from rejected records (issues model, property 4 and 23).
 - **D6. Trail activation target. Resolved as designed.** An entry activates its request's event, so an entry whose outcome lies later shows as pending afterwards. The outcome is one link away in the drawer.
 - **D7. Sample provenance and 1.12. Resolved as designed.** A sample and a file with equal text and label differ in the provenance badge by design (3.4, 3.5). Property 6 compares everything else.
