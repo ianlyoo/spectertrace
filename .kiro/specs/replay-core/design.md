@@ -99,6 +99,12 @@ export type { ParseResult, AcpParseResult, Rejected, Warning } from './adapters/
 
 export { createTimeline, reduceTimeline } from './reducer/timeline.js';
 export type { TimelineState, TimelineAction, TrailEntry } from './reducer/timeline.js';
+export { coalesceChunks } from './reducer/chunks.js';                       // 4.10, 4.11, 10.1
+export type { DisplayItem } from './reducer/chunks.js';                    // 10.7
+
+export { lineAt, detectFormat } from './adapters/source.js';               // 10.5, 10.6 (section 5.6)
+export type { Format } from './adapters/source.js';
+// DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
 
 export { parsePermissions, evaluate } from './permissions/index.js';
 export type { Rule, RuleSet, Request, Mode, Effect, Verdict /* ... */ } from './permissions/index.js';
@@ -110,7 +116,7 @@ export { diverge } from './diverge/diverge.js';
 export type { DivergenceResult, DivergenceRow } from './diverge/diverge.js';
 ```
 
-Nothing else is exported. `ConformanceProfile`, the Tool table, the glob matcher and the arbitraries are private and are imported by tests through relative paths. If Δ7 is approved, `coalesceChunks` is added to this list.
+Nothing else is exported. `ConformanceProfile`, the Tool table, the glob matcher and the arbitraries are private and are imported by tests through relative paths. `coalesceChunks` (Δ7), `lineAt`, `detectFormat`, `DisplayItem` and `DeciderBasis` are in the list because both apps need them: the Autopsy spec found that each app would otherwise copy them (requirements 4.10, 4.11, 10.5 to 10.8).
 
 ## 4. Log contract (Requirement 1)
 
@@ -141,7 +147,7 @@ interface EventBase {
 
 type Event =
   | (EventBase & { kind: 'prompt';  data: { text: string } })
-  | (EventBase & { kind: 'message'; data: { text: string; channel: 'say' | 'reasoning'; partial: boolean } })
+  | (EventBase & { kind: 'message'; data: { text: string; channel: 'say' | 'reasoning'; partial: boolean; turnId: string | null } })
   | (EventBase & { kind: 'tool_call'; data: ToolCallData })
   | (EventBase & { kind: 'tool_result'; data: ToolResultData })
   | (EventBase & { kind: 'permission_request'; data: PermissionRequestData })
@@ -195,13 +201,21 @@ interface PermissionRequestData {                          // 2.3, 2.5
   } | null;
 }
 
+// Why an outcome's decider has its value (1.11, 3.11, 10.8). One code per rule of 5.5 step 6; a code is added only
+// together with the rule that produces it.
+type DeciderBasis =
+  | 'ide-option-selected'     // session file: an option was selected or a question answered (2.14)
+  | 'no-selection-recorded'   // session file: the record shows no selection, so nobody is named
+  | 'acp-no-decider-field';   // ACP stream: no field shows who answered (3.11)
+// Pending the Conformance table (P6): a code for the headless cancellation that the 2026-11-23 recording showed.
+
 interface PermissionOutcomeData {                          // 1.8, 2.4
   decision: 'accept' | 'reject' | 'answered' | 'unknown';
   selectedOption: string | null;
   optionKind: string | null;                               // taken from the paired request's options
   appliesTo: string | null;                                // consentOutcome.scope: 'invocation', 'session', ...
   decider: 'user' | 'policy' | 'unknown';                  // Δ1
-  deciderBasis: string;                                    // short code saying why, e.g. 'ide-option-selected'
+  deciderBasis: DeciderBasis;                              // short code saying why (10.8)
   requestOrder: number | null;
   gatesOrder: number | null;
   // The keys the record gives for finding its request, as recorded. Linking pairs on them (5.5). They are in the
@@ -378,6 +392,14 @@ A pure post-pass `link(events)` that returns new Events (inputs are not mutated)
    - ACP: `unknown` (above).
 7. The pair `requestOrder` ↔ `resolved` is set in both directions so the reducer does not search.
 
+### 5.6 Source helpers for the apps (10.5, 10.6)
+
+Both apps need to show the exact source line behind an Event and to pick an adapter for a loaded file. Each would otherwise write its own line splitting and its own sniffing, and the two could disagree with the adapters. They live in `adapters/source.ts` and use the shared line reader.
+
+**`lineAt(text, pointer): string | null`.** The line splitting of `readLines` is one function, `splitLines(text)`, that both use, so they cannot drift apart (a leading byte order mark removed; lines end at `\n`; one `\r` before it removed; no empty segment after a final newline). `lineAt` takes the 1-based line for the unit `line` and the 0-based index for `stream-index`, and returns the full line, not the 200-character excerpt. It returns `null` for a position that is not a safe integer in range and for a pointer that is not an object of the right shape (a `label` string, a `unit` of `line` or `stream-index`, a numeric `position`). The caller passes the text that the pointer's label names; the label is not checked, because the text is all that `lineAt` sees. The result is the line the adapters read: `JSON.parse(lineAt(text, event.source))` equals `event.raw`, apart from negative zero, which the reader reads as 0 (5.1).
+
+**`detectFormat(text): 'session-jsonl' | 'acp-stream' | 'unknown'`.** It splits at most the first 200 physical lines, skips blank lines, bracketed log lines (the ACP diagnostics) and lines that are not JSON objects, and looks at the first 20 objects. A **session-shaped** record has an own `payload` that is an object with an own string `type`. An **ACP-shaped** record has an own string `type` of `runStarted`, `runFinished`, `runError` or `sessionUpdate` and no own `payload`. Only session-shaped records give `session-jsonl`, only ACP-shaped records give `acp-stream`, and none or both give `unknown`. Content decides, never a file name. A stream cut after its first line is still recognised; an empty text, or a text with no usable record, is `unknown`.
+
 ## 6. Reducer (Requirement 4)
 
 ### 6.1 State and actions
@@ -424,9 +446,24 @@ This yields "exactly the permission requests and outcomes at or before the curso
 
 No clock, randomness, or I/O. Output depends only on `(events, actions)`. Inputs are never mutated: the reducer builds new objects, and the property tests run with deep-frozen inputs (section 11.2).
 
-### 6.4 Chunk merging (Δ7)
+### 6.4 Chunk merging (Δ7, 4.10, 4.11)
 
-Sample B is 83% text chunks. If approved, `coalesceChunks(events): DisplayItem[]` (in `reducer/chunks.ts`, exported) merges consecutive `message` Events with equal `channel`, `partial: true`, and equal `turnId` (where known) into one `DisplayItem { eventOrders: number[]; text: string; ... }`. It is a pure derived view and does not change `events`, so source pointers and the one-record-one-outcome invariant are untouched. Autopsy uses it for the scrubber; Wards does not.
+Sample B is 83% text chunks. `coalesceChunks(events): DisplayItem[]` (in `reducer/chunks.ts`, exported) returns **one item for every Event, in order**, so an app never has to fill the gaps itself:
+
+```ts
+interface DisplayItem {
+  kind: 'chunks' | 'event';       // 'chunks': a run of partial messages (one or more); 'event': any other Event
+  eventOrders: readonly number[]; // the orders of the Events shown, ascending. Exactly one for kind 'event'
+  text: string | null;            // 'chunks': the chunk texts joined in order; 'event': null
+  channel: 'say' | 'reasoning' | null;   // 'chunks' only
+}
+```
+
+A run is consecutive `message` Events (adjacent in the log) with `partial: true`, the same `channel`, the same `origin` and the same `turnId`. Two chunks with a different `turnId` are never merged, and a `null` turn id equals only another `null`. A partial message with no neighbour is a `chunks` item with one order, so a chunk is always shown by its text and never as a bare Event. A message that is not partial, and every Event of another kind, is an `event` item. The items partition the Events: each Event is in exactly one item, and `eventOrders` of all items, concatenated, equal the orders of the log.
+
+`MessageData` has a `turnId` for this (a contract change made in task 15): the session file's `assistant` records and the ACP chunks both carry one. Without it, 4.10's "same turn" could only be guessed from adjacency.
+
+The function is a pure derived view and does not change `events`, so source pointers and the one-record-one-outcome invariant are untouched. Autopsy uses it for the scrubber; Wards does not.
 
 ## 7. Permission rules (Requirement 5; Requirement 6 deferred)
 

@@ -19,6 +19,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 - **Request**: one recorded permission request: a capability plus a path or a command, with the Event it came from.
 - **Verdict**: the evaluator's result for one Request and one Rule set. It is an Effect, or `cannot-assess`, plus the deciding Rule and a reason.
 - **Mode**: `interactive` or `headless`.
+- **Display item**: one entry of the list that the chunk-merging function returns. It shows one Event, or a run of merged text chunks.
 - **Decider**: who answered a permission request: `user`, `policy` or `unknown`. `unknown` means the source record does not show it.
 - **Tool table**: the one table that maps a Kiro tool name to a permission capability and to the argument that holds the path or the command (Requirement 5.17).
 - **Conformance table**: the recorded results of running rules in real Kiro. It will be added to the design and is the reference for evaluator behaviour.
@@ -148,6 +149,8 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 4.9 WHEN a sequence of cursor-move actions ends at position P, THE Core SHALL return the same state as a single cursor-move to P, except for selection set between the moves.
 
 4.10 THE Core SHALL provide a pure function that merges consecutive partial `message` Events of the same channel and turn into display items that list the orders of the Events they merge, WITHOUT changing, removing or reordering the Events.
+
+4.11 THE chunk-merging function SHALL return display items that together show every Event exactly once and in order: one merged item for each run of partial `message` Events, and one single-Event item for every other Event, so that an app never has to add the Events that were not merged.
 
 ### Requirement 5: Permission rule evaluator (launch scope)
 
@@ -287,13 +290,21 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 #### Acceptance Criteria
 
-10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, and SHALL export nothing else.
+10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, together with the functions and types named in 10.5 to 10.8, and SHALL export nothing else.
 
 10.2 THE Core SHALL import nothing from `apps/autopsy` or `apps/wards`.
 
 10.3 THE Core SHALL define `test` and `build` scripts so that `npm test` and `npm run build` from the repository root run them.
 
 10.4 THE Core SHALL run in a browser without Node-only APIs, so that both apps can bundle it for a static site with no network access at runtime.
+
+10.5 THE Core SHALL export a function `lineAt(text, pointer)` that returns the full text of the source line that a source pointer names, using the line-splitting rules of the shared line reader (a leading byte order mark removed, lines ending at `\n`, one `\r` before the `\n` removed, the empty segment after a final newline not a line, numbering from 1 for the unit `line` and from 0 for `stream-index`), and that returns `null` WHEN the pointer names no line or is not a well-formed pointer. THE function SHALL NOT throw for any input.
+
+10.6 THE Core SHALL export a function `detectFormat(text)` that returns `session-jsonl`, `acp-stream` or `unknown` from the content of the text alone, never from a file name: it SHALL examine at most the first 20 records that parse as JSON objects (ignoring blank, diagnostic and unparseable lines), SHALL return `session-jsonl` WHEN at least one has a `payload` object with a string `type` and none looks like an ACP record, `acp-stream` WHEN at least one has a string `type` of `runStarted`, `runFinished`, `runError` or `sessionUpdate` and none looks like a session record, and `unknown` otherwise. THE function SHALL NOT throw for any input.
+
+10.7 THE Core SHALL export the `DisplayItem` type that the chunk-merging function returns.
+
+10.8 THE Core SHALL export the `DeciderBasis` type, the union of the codes that say why an outcome's decider has its value, and the log contract SHALL use it as the type of `deciderBasis`.
 
 ### Requirement 11: Scan coverage for paths seen in real sessions
 
