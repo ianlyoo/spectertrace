@@ -173,15 +173,18 @@ describe('explicit tags and the other documents', () => {
 });
 
 describe('the profile field and the replay of the rows', () => {
-  it('[5.15] RECORDED_PROFILE fills the layout with rows that exist and the version that they have, and nothing else yet', () => {
+  it('[5.15] RECORDED_PROFILE fills the layout and the rejections with rows that exist and the version that they have', () => {
     expect(citationProblems(RECORDED_PROFILE, table)).toEqual([]);
     expect(RECORDED_PROFILE.layout).not.toBe('PENDING');
+    expect(RECORDED_PROFILE.invalidRules).not.toBe('PENDING');
     expect(DEFAULT_PROFILE.layout).toBe('PENDING');
   });
 
-  it('[5.15] with the layout and the rejections filled, the file rows that show only the layout replay as matches', () => {
+  it('[5.15] with the layout and the rejections filled, every row about a refused file replays as a match', () => {
     const profile = { ...DEFAULT_PROFILE, layout: filled(null), invalidRules: filled(null) };
-    for (const id of ['CT-FILE-007', 'CT-FILE-008', 'CT-FILE-013']) expect(replayRow(profile, file(id)).status, id).toBe('match');
+    const refused = table.rows.filter((r): r is EffectRow => r.area === 'FILE' && (r as EffectRow).observed.effect === 'file-refused');
+    expect(refused.map((r) => r.id)).toEqual(['CT-FILE-001', 'CT-FILE-003', 'CT-FILE-005', 'CT-FILE-007', 'CT-FILE-008', 'CT-FILE-009', 'CT-FILE-013']);
+    for (const r of refused) expect(replayRow(profile, r).status, r.id).toBe('match');
   });
 
   it('[5.15] a FILE row is pending while the layout or the rejections are PENDING', () => {

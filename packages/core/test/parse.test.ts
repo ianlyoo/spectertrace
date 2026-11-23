@@ -65,8 +65,8 @@ describe('the mixed fixture: every item, with its line and reason', () => {
   it('[5.14] the two valid rules, with their fields and lines', () => {
     expect(rules).toEqual([
       { scope: 'user', capability: 'fs_write', match: ['docs/**'], exclude: ['docs/keep/**'], effect: 'allow', position: { line: 7 } },
-      { scope: 'user', capability: 'fs_write', match: [], exclude: [], effect: 'ask', position: { line: 21 } },
-      { scope: 'user', capability: 'fs_read', match: null, exclude: [], effect: 'deny', position: { line: 39 } },
+      { scope: 'user', capability: 'fs_write', match: [], exclude: [], effect: 'ask', position: { line: 18 } },
+      { scope: 'user', capability: 'fs_read', match: null, exclude: [], effect: 'deny', position: { line: 28 } },
     ]);
   });
 
@@ -85,21 +85,17 @@ describe('the mixed fixture: every item, with its line and reason', () => {
     expect(unmodelled[4]?.reason).toMatch(/meta-capability/);
   });
 
-  it('[5.13] invalid rules, each at the line of its first problem, in file order', () => {
-    expect(invalid.map((i) => i.line)).toEqual([17, 19, 25, 28, 29, 34, 36, 38]);
+  it('[5.13] invalid rules, each at the line of its first problem, in file order: only the defects that Kiro does not refuse the file for, or that no recording covers', () => {
+    expect(invalid.map((i) => i.line)).toEqual([16, 22, 25, 27]);
     const reasons = invalid.map((i) => i.reason);
-    expect(reasons[0]).toMatch(/match is a single string.*PR-21/);
-    expect(reasons[1]).toMatch(/unknown capability "fs_destroy"/);
-    expect(reasons[2]).toMatch(/match item 1 is not a valid pattern: a \[ has no closing \]/);
-    expect(reasons[3]).toMatch(/effect must be allow, ask, deny or evaluate \(found "block"/);
-    expect(reasons[4]).toBe('missing capability');
-    expect(reasons[5]).toMatch(/unknown key "note" in a rule/);
-    expect(reasons[6]).toMatch(/match item 1 is not text \(quote it\)/);
-    expect(reasons[7]).toMatch(/a rule must be a mapping/);
+    expect(reasons[0]).toMatch(/unknown capability "fs_destroy".*Kiro does not refuse the file for it and the rule has no effect \(CT-FILE-004\)/);
+    expect(reasons[1]).toMatch(/match item 1 is not a valid pattern: a \[ has no closing \]/);
+    expect(reasons[2]).toMatch(/match item 1 is not text \(quote it\)/);
+    expect(reasons[3]).toMatch(/a rule must be a mapping/);
   });
 
-  it('[5.19] accounting: 13 rule items = 3 rules + 2 unmodelled capabilities + 8 invalid, and 3 other top-level keys', () => {
-    expect(rules.length + invalid.length + unmodelled.filter((u) => u.kind === 'capability' || u.kind === 'meta-capability').length).toBe(13);
+  it('[5.19] accounting: 9 rule items = 3 rules + 2 unmodelled capabilities + 4 invalid, and 3 other top-level keys', () => {
+    expect(rules.length + invalid.length + unmodelled.filter((u) => u.kind === 'capability' || u.kind === 'meta-capability').length).toBe(9);
     expect(unmodelled.filter((u) => u.kind === 'policies' || u.kind === 'workspace-trusted' || u.kind === 'unknown-key')).toHaveLength(3);
   });
 });
@@ -206,9 +202,18 @@ describe('rule fields', () => {
   };
   const reason = (text: string): string => {
     const r = withRule(text);
+    expect(r.errors, text).toEqual([]);
     expect(r.ruleSet.rules, text).toEqual([]);
     expect(r.ruleSet.invalid, text).toHaveLength(1);
     return r.ruleSet.invalid[0]?.reason ?? '';
+  };
+  // A rule that makes Kiro refuse the whole file: the errors that say so, and no rules at all (the other rule of the text is lost too).
+  const refusal = (text: string): string[] => {
+    const r = parse(`rules:\n  - capability: fs_read\n    effect: deny\n${text.split('\n').map((l, i) => (i === 0 ? `  - ${l}` : `    ${l}`)).join('\n')}\n`);
+    expect(r.ruleSet, text).toEqual(noRules);
+    expect(r.errors.length, text).toBeGreaterThan(0);
+    for (const e of r.errors) expect(e.kiroRefuses, text).toBe(true);
+    return r.errors.map((e) => e.message);
   };
 
   it('[5.14] match absent is null, and exclude absent is an empty list', () => {
@@ -227,14 +232,20 @@ describe('rule fields', () => {
 
   it('[5.14] each of the four effects, and no other word, is an effect', () => {
     for (const effect of ['allow', 'ask', 'deny', 'evaluate']) expect(only(`capability: fs_write\neffect: ${effect}`).effect).toBe(effect);
-    for (const bad of ['Allow', 'ALLOW', 'block', 'yes', 'no', '5', 'true', '""', '[allow]']) {
-      expect(reason(`capability: fs_write\neffect: ${bad}`), bad).toMatch(/effect must be allow, ask, deny or evaluate/);
+    // Another text is an effect that Kiro refuses the file for (CT-FILE-003): the whole file is refused.
+    for (const bad of ['Allow', 'ALLOW', 'block', 'yes', 'no', '""']) {
+      expect(refusal(`capability: fs_write\neffect: ${bad}`), bad).toEqual([expect.stringMatching(/effect must be allow, ask, deny or evaluate.*Kiro refuses a file with another effect.*CT-FILE-003/)]);
+    }
+    // Something that is not text is not recorded: an invalid rule, and the rest of the file is read.
+    for (const bad of ['5', 'true', '[allow]']) {
+      expect(reason(`capability: fs_write\neffect: ${bad}`), bad).toMatch(/effect must be allow, ask, deny or evaluate \(found/);
+      expect(reason(`capability: fs_write\neffect: ${bad}`), bad).not.toMatch(/Kiro refuses/);
     }
   });
 
-  it('[5.13] a missing effect or capability, or an empty or non-text capability, is invalid', () => {
+  it('[5.13] a missing capability is refused by Kiro (CT-FILE-005); a missing effect, or an empty or non-text capability, is invalid', () => {
     expect(reason('capability: fs_write')).toBe('missing effect');
-    expect(reason('effect: ask')).toBe('missing capability');
+    expect(refusal('effect: ask')).toEqual([expect.stringMatching(/^missing capability.*CT-FILE-005/)]);
     expect(reason('capability: ""\neffect: ask')).toMatch(/non-empty name/);
     expect(reason('capability: 5\neffect: ask')).toMatch(/non-empty name/);
     expect(reason('capability: [fs_write]\neffect: ask')).toMatch(/non-empty name/);
@@ -268,7 +279,7 @@ describe('rule fields', () => {
 
   it('[5.13] match: a missing value, a single string, a number, a mapping, an empty list, an item that is not text, an empty or malformed pattern', () => {
     expect(reason('capability: fs_write\nmatch:\neffect: ask')).toMatch(/match has no value/);
-    expect(reason('capability: fs_write\nmatch: README.md\neffect: ask')).toMatch(/single string.*PR-21/);
+    expect(refusal('capability: fs_write\nmatch: README.md\neffect: ask')).toEqual([expect.stringMatching(/match is a single string.*Kiro refuses a file with one.*CT-FILE-001/)]);
     expect(reason('capability: fs_write\nmatch: 5\neffect: ask')).toMatch(/match must be a list of patterns/);
     expect(reason('capability: fs_write\nmatch: {a: 1}\neffect: ask')).toMatch(/match must be a list of patterns/);
     expect(reason('capability: fs_write\nmatch: [a, 5]\neffect: ask')).toMatch(/match item 2 is not text/);
@@ -288,16 +299,42 @@ describe('rule fields', () => {
   });
 
   it('[5.13] several problems in one rule are given together, and the line is that of the first', () => {
-    const r = withRule('capability: fs_destroy\nmatch: x\neffect: block');
+    const r = withRule('capability: fs_destroy\nmatch: ["[x"]\nexclude: 5\neffect: 7');
     const only = r.ruleSet.invalid[0];
+    expect(r.ruleSet.invalid).toHaveLength(1);
     expect(only?.reason).toMatch(/unknown capability "fs_destroy"/);
     expect(only?.reason).toMatch(/effect must be allow, ask, deny or evaluate/);
-    expect(only?.reason).toMatch(/match is a single string/);
+    expect(only?.reason).toMatch(/match item 1 is not a valid pattern/);
+    expect(only?.reason).toMatch(/exclude must be a list of patterns/);
     expect(only?.line).toBe(2);
   });
 
-  it('[5.13] an unknown key in a rule, and a key that is not text, make it invalid', () => {
-    expect(reason('capability: fs_write\neffect: ask\nnote: x')).toMatch(/unknown key "note"/);
+  it('[5.13] every defect that Kiro refuses the file for is an error of its own, at its line, with no rules at all', () => {
+    const r = parse(fixture('permissions-refused.yaml'));
+    expect(r.ruleSet).toEqual(noRules);
+    expect(r.errors.map((e) => [e.line, e.kiroRefuses])).toEqual([[4, true], [7, true], [8, true], [13, true]]);
+    expect(r.errors.map((e) => e.message.match(/CT-FILE-\d+/)?.[0])).toEqual(['CT-FILE-001', 'CT-FILE-003', 'CT-FILE-005', 'CT-FILE-009']);
+  });
+
+  it('[5.13] one rule with several refused defects gives one error for each, in the order of the lines', () => {
+    const r = parse('rules:\n  - capability: fs_write\n    effect: nope\n    match: x\n    note: y\n');
+    expect(r.errors.map((e) => [e.line, e.message.match(/CT-FILE-\d+/)?.[0]])).toEqual([[3, 'CT-FILE-003'], [4, 'CT-FILE-001'], [5, 'CT-FILE-009']]);
+  });
+
+  it('[5.13] a defect that Kiro refuses the file for beats the other defects and the unmodelled content: only the refusals are reported', () => {
+    const r = parse('policies: [a]\nrules:\n  - capability: fs_destroy\n    effect: deny\n  - capability: shell\n    effect: allow\n  - capability: fs_write\n    effect: nope\n');
+    expect(r.ruleSet).toEqual(noRules);
+    expect(r.errors.map((e) => e.line)).toEqual([8]);
+  });
+
+  it('[5.13] a rule is refused through an alias too, once for each place that it is written', () => {
+    const r = parse('rules:\n  - &r {capability: fs_write, effect: nope}\n  - *r\n');
+    expect(r.ruleSet).toEqual(noRules);
+    expect(r.errors.map((e) => e.line)).toEqual([2, 2]);
+  });
+
+  it('[5.13] an unknown key in a rule makes Kiro refuse the file, and a key that is not text makes the rule invalid', () => {
+    expect(refusal('capability: fs_write\neffect: ask\nnote: x')).toEqual([expect.stringMatching(/unknown key "note".*CT-FILE-009/)]);
     expect(reason('capability: fs_write\neffect: ask\n? [a]\n: b')).toMatch(/key of a rule must be plain text/);
   });
 
@@ -428,14 +465,11 @@ const arbItem: fc.Arbitrary<Item> = fc.oneof(
     weight: 4,
     arbitrary: fc.constantFrom<unknown>(
       { capability: 'fs_destroy', effect: 'deny' },
-      { capability: 'fs_write', effect: 'block' },
       { capability: 'fs_write' },
-      { effect: 'ask' },
-      { capability: 'fs_write', match: 'README.md', effect: 'ask' },
       { capability: 'fs_write', match: ['[bad'], effect: 'ask' },
       { capability: 'fs_write', match: [''], effect: 'ask' },
       { capability: 'fs_write', match: [5], effect: 'ask' },
-      { capability: 'fs_write', effect: 'ask', note: 'x' },
+      { capability: 'fs_write', effect: 5 },
       'just text',
       5,
       [1, 2],
@@ -503,6 +537,28 @@ describe('parser properties', () => {
           expect(rule.position.line).toBeGreaterThanOrEqual(2);
           expect(rule.position.line).toBeLessThanOrEqual(lineCount);
         }
+        return true;
+      }),
+    );
+  });
+
+  it('P-13e [5.13] a defect that Kiro refuses the file for gives errors that say so and no rules, wherever it is in the list, and every error is at the line of an item', () => {
+    const refusing: unknown[] = [{ capability: 'fs_write', effect: 'block' }, { effect: 'ask' }, { capability: 'fs_write', match: 'README.md', effect: 'ask' }, { capability: 'fs_write', effect: 'ask', note: 'x' }];
+    fc.assert(
+      fc.property(fc.array(arbItem, { maxLength: 8 }), fc.constantFrom(...refusing), fc.nat({ max: 8 }), (items, bad, at) => {
+        const all: unknown[] = items.map((i) => i.obj);
+        const position = Math.min(at, all.length);
+        all.splice(position, 0, bad);
+        const lines = ['rules:', ...all.map((o) => `  - ${JSON.stringify(o)}`)];
+        const r = parse(lines.join('\n') + '\n');
+        expect(r.ruleSet).toEqual(noRules);
+        expect(r.errors.length).toBeGreaterThanOrEqual(1);
+        for (const e of r.errors) {
+          expect(e.kiroRefuses).toBe(true);
+          expect(e.line).toBeGreaterThanOrEqual(2);
+          expect(e.line).toBeLessThanOrEqual(all.length + 1);
+        }
+        expect(r.errors.some((e) => e.line === position + 2)).toBe(true);
         return true;
       }),
     );

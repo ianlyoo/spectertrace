@@ -246,7 +246,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.14_
   - Tests: one parser test per row, named with the row id; the replay harness covers the FILE rows; `[5.14]` the never-throws property still passes; an alias bomb is refused quickly.
 
-- [ ] 33. P8: rejected rules and rule files
+- [x] 33. P8: rejected rules and rule files
   - **Unblocked by:** CT-FILE-001, 003, 005, 007, 008, 009, 013 (the file is refused and every call is denied), 004 and 006 (an unknown capability and an unclosed class do not refuse it).
   - A defect that Kiro refuses the file for (a scalar `match`, an unknown effect, a missing capability, an unknown key in a rule) is now an error of the whole file, with `kiroRefuses`, and gives no rules, as a syntax error does. An unknown capability and an unparseable pattern stay invalid rules: not evaluated, the verdicts say an invalid rule is present. Defects that no row covers stay invalid rules too. `profile.invalidRules` is filled. Requirement 5.13 is amended first (the text of the task is the change).
   - **Stays open:** the defects that were not probed (a missing effect, a pattern that is not text, `exclude` or `rules` that are not lists, duplicate keys).

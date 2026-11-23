@@ -90,6 +90,8 @@ const firstLine = (message: string): string => (message.split('\n')[0] ?? messag
 interface Problem {
   readonly line: number;
   readonly text: string;
+  // A recording shows that Kiro refuses the whole file for this defect (CT-FILE).
+  readonly refuses?: boolean;
 }
 
 // The patterns of a `match` or `exclude` list, with a problem for each item that is not usable.
@@ -106,8 +108,11 @@ function readPatterns(field: 'match' | 'exclude', value: unknown, ctx: Ctx, prob
       line,
       text:
         typeof node.value === 'string'
-          ? `${field} is a single string; write a list (no recording shows Kiro accepting a single string, probe PR-21)`
+          ? field === 'match'
+            ? `match is a single string; write a list. Kiro refuses a file with one and denies every tool call (CT-FILE-001)`
+            : `exclude is a single string; write a list (what Kiro does with one is not recorded)`
           : `${field} must be a list of patterns`,
+      ...(field === 'match' && typeof node.value === 'string' ? { refuses: true } : {}),
     });
     return null;
   }
@@ -138,6 +143,7 @@ function readPatterns(field: 'match' | 'exclude', value: unknown, ctx: Ctx, prob
 
 type RuleResult =
   | { readonly kind: 'rule'; readonly rule: Rule }
+  | { readonly kind: 'refused'; readonly problems: readonly Problem[] }
   | { readonly kind: 'invalid'; readonly invalid: InvalidRule }
   | { readonly kind: 'unmodelled'; readonly item: UnmodelledItem };
 
@@ -158,7 +164,7 @@ function readRule(entry: unknown, scope: string, ctx: Ctx): RuleResult {
     if (!isScalar(key) || typeof key.value !== 'string') {
       problems.push({ line: lineOf(key, counter), text: 'a key of a rule must be plain text' });
     } else if (!RULE_KEYS.has(key.value)) {
-      problems.push({ line: lineOf(key, counter), text: `unknown key "${key.value}" in a rule (probe PR-29)` });
+      problems.push({ line: lineOf(key, counter), text: `unknown key "${key.value}" in a rule. Kiro refuses a file with one and denies every tool call (CT-FILE-009)`, refuses: true });
     } else {
       fields.set(key.value, pair.value);
     }
@@ -167,7 +173,7 @@ function readRule(entry: unknown, scope: string, ctx: Ctx): RuleResult {
   // The capability decides whether the rest is read at all: the patterns of other capabilities have another syntax.
   const capabilityNode = ctx.deref(fields.get('capability'));
   if (!fields.has('capability')) {
-    problems.push({ line: start, text: 'missing capability' });
+    problems.push({ line: start, text: 'missing capability. Kiro refuses a file with a rule that has none and denies every tool call (CT-FILE-005)', refuses: true });
   } else if (!isScalar(capabilityNode) || typeof capabilityNode.value !== 'string' || capabilityNode.value === '') {
     problems.push({ line: lineOf(capabilityNode, counter), text: 'capability must be a non-empty name' });
   } else {
@@ -180,7 +186,7 @@ function readRule(entry: unknown, scope: string, ctx: Ctx): RuleResult {
       return { kind: 'unmodelled', item: { kind: 'capability', line, key: name, reason: `the capability "${name}" is not modelled by Core yet, so this rule is not evaluated` } };
     }
     if (!MODELLED.has(name)) {
-      problems.push({ line, text: `unknown capability "${name}" (documented: ${[...DOCUMENTED].join(', ')}, and ${[...META].join(', ')}; probe PR-24)` });
+      problems.push({ line, text: `unknown capability "${name}" (documented: ${[...DOCUMENTED].join(', ')}, and ${[...META].join(', ')}). Kiro does not refuse the file for it and the rule has no effect (CT-FILE-004)` });
     }
   }
 
@@ -192,12 +198,19 @@ function readRule(entry: unknown, scope: string, ctx: Ctx): RuleResult {
     effect = effectNode.value as Effect;
   } else {
     const found = isScalar(effectNode) ? JSON.stringify(effectNode.value) : 'a non-text value';
-    problems.push({ line: lineOf(effectNode, counter), text: `effect must be allow, ask, deny or evaluate (found ${found}; probe PR-23)` });
+    const text = isScalar(effectNode) && typeof effectNode.value === 'string';
+    problems.push({
+      line: lineOf(effectNode, counter),
+      text: `effect must be allow, ask, deny or evaluate (found ${found})${text ? '. Kiro refuses a file with another effect and denies every tool call (CT-FILE-003)' : ''}`,
+      ...(text ? { refuses: true } : {}),
+    });
   }
 
   const match = fields.has('match') ? readPatterns('match', fields.get('match'), ctx, problems) : null;
   const exclude = fields.has('exclude') ? readPatterns('exclude', fields.get('exclude'), ctx, problems) : [];
 
+  const refusing = problems.filter((p) => p.refuses === true);
+  if (refusing.length > 0) return { kind: 'refused', problems: refusing };
   if (problems.length > 0 || effect === null || exclude === null || (fields.has('match') && match === null)) {
     return invalid(problems.length > 0 ? problems : [{ line: start, text: 'the rule could not be read' }]);
   }
@@ -255,6 +268,7 @@ function parseText(text: string, scope: string): PermissionsParse {
   const rules: Rule[] = [];
   const invalid: InvalidRule[] = [];
   const unmodelled: UnmodelledItem[] = [];
+  const refused: ParseError[] = [];
   for (const pair of root.items) {
     const line = lineOf(pair.key, counter);
     const name = isScalar(pair.key) && typeof pair.key.value === 'string' ? pair.key.value : null;
@@ -264,7 +278,8 @@ function parseText(text: string, scope: string): PermissionsParse {
       if (!isSeq(list)) return fail(lineOf(list, counter), '"rules" must be a list of rules');
       for (const item of list.items) {
         const result = readRule(item, scope, ctx);
-        if (result.kind === 'rule') rules.push(result.rule);
+        if (result.kind === 'refused') for (const p of result.problems) refused.push({ line: p.line, message: p.text, kiroRefuses: true });
+        else if (result.kind === 'rule') rules.push(result.rule);
         else if (result.kind === 'invalid') invalid.push(result.invalid);
         else unmodelled.push(result.item);
       }
@@ -277,6 +292,8 @@ function parseText(text: string, scope: string): PermissionsParse {
       unmodelled.push({ kind: 'unknown-key', line, key: shown, reason: shown === null ? 'this key is not plain text, so Core does not evaluate it' : `Core does not know the top-level key "${shown}", so it is not evaluated (probe PR-30)` });
     }
   }
+  // A rule that Kiro refuses the file for: the file gives no rules, and every such defect is an error.
+  if (refused.length > 0) return { ruleSet: EMPTY, errors: refused.sort(byLine) };
   return { ruleSet: { rules, invalid: invalid.sort(byLine), unmodelled: unmodelled.sort(byLine) }, errors: [] };
 }
 
