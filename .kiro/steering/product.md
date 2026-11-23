@@ -14,11 +14,11 @@ One lean skeleton, `packages/core`, and two distinct apps built on it.
 - A log contract: one normalized event model.
 - Adapters that turn Kiro logs into that model. First the session JSONL under `~/.kiro/sessions/.../messages.jsonl` (records: user, assistant, tool_call, tool_result, pending_interaction, interaction_resolved, usage_summary). Then the Agent Client Protocol stream printed by `kiro-cli chat --no-interactive --output-format stream-json`.
 - A deterministic reducer from events to timeline state.
-- A permission rule evaluator that follows Kiro's documented `permissions.yaml` semantics: each rule has capability, match, exclude and effect. Precedence is deny > ask > allow > evaluate, and the most restrictive effect wins. In headless mode every `ask` becomes a deny.
+- A permission rule evaluator that follows Kiro's documented `permissions.yaml` semantics: each rule has capability, match, exclude and effect. Precedence is deny > ask > allow > evaluate, and the most restrictive effect wins. In headless mode every `ask` is raised and then cancelled because nobody can answer it, so the call does not run: the evaluator reports it as `unanswered`, which is neither a rule's `deny` nor a person's rejection.
 
 **`apps/autopsy`** loads one Kiro session and lets the user scrub to the moment that mattered. Tool calls, approvals and hook firings share one timeline. Each event shows its source record and who decided. Layout: a single-session scrubber with an event drawer.
 
-**`apps/wards`** takes a pasted `permissions.yaml` and two candidate rules, runs both against the same recorded requests (interactive or headless), and shows per request whether each rule would `allow`, `ask` or `deny`, and where the run first diverges. Layout: rule editor, results table, divergence strip. There is no scrubber.
+**`apps/wards`** takes a pasted `permissions.yaml` and two candidate rules, runs both against the same recorded requests (interactive or headless), and shows per request whether each rule would `allow`, `ask` or `deny` (in headless mode, `unanswered` where an `ask` cannot be answered), and where the run first diverges. Layout: rule editor, results table, divergence strip. There is no scrubber.
 
 ## Constraints
 

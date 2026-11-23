@@ -1,0 +1,3 @@
+rules:
+  - capability: fs_write
+    effect: ask

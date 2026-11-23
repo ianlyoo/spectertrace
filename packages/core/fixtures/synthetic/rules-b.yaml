@@ -1,0 +1,7 @@
+rules:
+  - capability: fs_write
+    match: ["**"]
+    effect: allow
+  - capability: fs_write
+    match: [".gitignore"]
+    effect: ask

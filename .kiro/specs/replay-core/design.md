@@ -104,10 +104,17 @@ export type { DisplayItem } from './reducer/chunks.js';                    // 10
 
 export { lineAt, detectFormat } from './adapters/source.js';               // 10.5, 10.6 (section 5.6)
 export type { Format } from './adapters/source.js';
+export { loadLog } from './adapters/load.js';                              // 10.11 (section 5.7)
+export { bundledSamples } from './samples/index.js';                       // 10.12, 10.13 (section 5.8)
+export type { BundledSample, SampleMoment } from './samples/index.js';
+export type { LoadedLog, LoadFormat } from './adapters/load.js';
 // DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
 
-export { parsePermissions, evaluate } from './permissions/index.js';
-export type { Rule, RuleSet, Request, Mode, Effect, Verdict /* ... */ } from './permissions/index.js';
+export { parsePermissions, formatRules, evaluate, ruleKey, sameRuleSet } from './permissions/index.js';   // formatRules: 5.23
+export { conformanceInfo, lookupCheckedShape } from './permissions/index.js';          // 5.21, 5.22, 10.9 (section 7.7)
+export type { Rule, RuleSet, Request, Mode, Effect, VerdictEffect, Verdict, CannotAssessCode, RuleRef,
+              InvalidRule, UnmodelledItem, PermissionsParse, ParseError,
+              RuleShape, PatternFeature, ShapeLookup, ConformanceInfo /* ... */ } from './permissions/index.js';
 
 export { sanitize } from './sanitize/sanitize.js';
 export type { SanitizeReport, SanitizeOptions } from './sanitize/sanitize.js';
@@ -116,7 +123,7 @@ export { diverge } from './diverge/diverge.js';
 export type { DivergenceResult, DivergenceRow } from './diverge/diverge.js';
 ```
 
-Nothing else is exported. `ConformanceProfile`, the Tool table, the glob matcher and the arbitraries are private and are imported by tests through relative paths. `coalesceChunks` (Δ7), `lineAt`, `detectFormat`, `DisplayItem` and `DeciderBasis` are in the list because both apps need them: the Autopsy spec found that each app would otherwise copy them (requirements 4.10, 4.11, 10.5 to 10.8).
+Nothing else is exported. `ConformanceProfile`, the Tool table, the glob matcher and the arbitraries are private and are imported by tests through relative paths. `coalesceChunks` (Δ7), `lineAt`, `detectFormat`, `DisplayItem` and `DeciderBasis` are in the list because both apps need them: the Autopsy spec found that each app would otherwise copy them (requirements 4.10, 4.11, 10.5 to 10.8). `ruleKey`, `sameRuleSet`, `conformanceInfo` and `lookupCheckedShape` are in it because the Wards spec found the same (requirements 5.21, 5.22, 10.9). The profile itself is not exported, only the view of it in 7.7.
 
 ## 4. Log contract (Requirement 1)
 
@@ -198,6 +205,7 @@ interface PermissionRequestData {                          // 2.3, 2.5
   trigger: {                                               // why Kiro asked, as recorded; not used by the evaluator (8.8)
     capability: string | null; resource: string | null; askType: string | null;
     scope: string | null; source: string | null; matchedRule: JsonObject | null;
+    workspaceRoot: string | null;                          // the run's root, from the consent block; the source of Request.workspaceRoot (5.18, 7.6)
   } | null;
 }
 
@@ -207,10 +215,10 @@ type DeciderBasis =
   | 'ide-option-selected'     // session file: an option was selected or a question answered (2.14)
   | 'no-selection-recorded'   // session file: the record shows no selection, so nobody is named
   | 'acp-no-decider-field';   // ACP stream: no field shows who answered (3.11)
-// Pending the Conformance table (P6): a code for the headless cancellation that the 2026-11-23 recording showed.
+// Task 39 adds 'acp-cancelled-no-responder' (3.16), together with the decision value 'cancelled' below.
 
 interface PermissionOutcomeData {                          // 1.8, 2.4
-  decision: 'accept' | 'reject' | 'answered' | 'unknown';
+  decision: 'accept' | 'reject' | 'answered' | 'unknown';   // task 39 adds 'cancelled' (3.16)
   selectedOption: string | null;
   optionKind: string | null;                               // taken from the paired request's options
   appliesTo: string | null;                                // consentOutcome.scope: 'invocation', 'session', ...
@@ -261,7 +269,7 @@ IDE timestamps must match `^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$`. They 
 - `order` is a safe integer, unique and strictly increasing. The validator does not require the first order to be 0. Adapter output is always 0..n-1 with no gaps, and the adapter tests assert that. `createTimeline` (6.1) puts the cursor at index 0, so it does not need order 0 either.
 - `source.position` is an integer, at least 1 for `line` and at least 0 for `stream-index`, and positions increase with `order` within one `label`.
 - `time.epochMs` is finite.
-- Links: `gatesOrder`, `requestOrder` refer to an existing Event of the right kind. A resolved request's outcome points back to it.
+- Links: `gatesOrder`, `requestOrder` refer to an existing Event of the right kind, and the request an outcome answers comes before it. A resolved request's outcome points back to it.
 - JSON purity: no `undefined`, `NaN`, `Infinity`, non-plain objects. Depth is capped at 64 (iterative walk, no recursion).
 
 ## 5. Adapters (Requirements 2 and 3)
@@ -400,6 +408,63 @@ Both apps need to show the exact source line behind an Event and to pick an adap
 
 **`detectFormat(text): 'session-jsonl' | 'acp-stream' | 'unknown'`.** It splits at most the first 200 physical lines, skips blank lines, bracketed log lines (the ACP diagnostics) and lines that are not JSON objects, and looks at the first 20 objects. A **session-shaped** record has an own `payload` that is an object with an own string `type`. An **ACP-shaped** record has an own string `type` of `runStarted`, `runFinished`, `runError` or `sessionUpdate` and no own `payload`. Only session-shaped records give `session-jsonl`, only ACP-shaped records give `acp-stream`, and none or both give `unknown`. Content decides, never a file name. A stream cut after its first line is still recognised; an empty text, or a text with no usable record, is `unknown`.
 
+### 5.7 `loadLog` (10.11)
+
+Both apps load a file the same way: look at the content, pick the adapter, and fall back to the session reader when the content matches neither format (so the user sees the rejected records and can retry with the other format). That logic lives in `adapters/load.ts`, once.
+
+```ts
+type LoadFormat = 'session-jsonl' | 'acp-stream';           // the formats that an adapter reads (Format without 'unknown')
+interface LoadedLog {
+  events: Event[]; format: LoadFormat; fellBack: boolean;
+  rejected: Rejected[]; warnings: Warning[]; recordsRead: number;
+  runStatus: RunStatus | null;                              // ACP only; null for a session file
+  unsupportedSchema: UnsupportedSchema | null;              // ACP only; null for a session file
+}
+loadLog(text: string, label: string, format?: Format): LoadedLog
+```
+
+- `format` is the user's choice. Only the two adapter formats count as a choice: `undefined`, `'unknown'` and any other value (a caller that is not type-checked) mean "detect". A choice is never a fallback, even when the content looks like the other format; the app shows what the user asked for.
+- Without a choice, `detectFormat(text)` decides. `unknown` (an empty text, no usable record, records of both shapes, records of neither) reads as `session-jsonl` with `fellBack: true`. The rejected records of that read are what the app shows.
+- The result is the adapter's own result with the format fields added, so `loadLog(text, label, f)` and the adapter called directly give equal `events`, `rejected`, `warnings` and `recordsRead`. Nothing is merged, filtered or re-sorted.
+- A `text` or `label` that is not a string is read as an empty string, so the function never throws. `detectFormat` shares `splitLines` with `readLines` (5.6), so the sniffing and the adapters split a text the same way.
+
+**Details fixed while building it (task 42).** `splitLines` returns the lines only; `readLines` finds a cut last line from the text itself (it does not end in a newline). `detectFormat` reads the records with plain property reads, because they are fresh results of `JSON.parse` (an own key named `__proto__` is just a key); a line that is a JSON array is not an object and does not count towards the 20. A session record with a `payload` of `null` or of another type is not session-shaped and stops nothing. `loadLog` adds the field `unsupportedSchema` to the list that Wards asked for, because an ACP run of another schema has no events and the app needs to say why.
+
+### 5.8 Bundled samples and the Incident (10.12, 10.13)
+
+Both apps open a sample without a file. The sample is Core's: it is bundled once, and the apps read it through the public entry (`bundledSamples`), so there is no second copy to drift.
+
+**Where the text lives.** Core runs in a browser (10.4), so it cannot read a file at run time, and `tsc` copies no data files into `dist`. The Incident is a TypeScript module, `samples/incident.ts`, that builds the stream from plain objects with `JSON.stringify`, one record per line. The module is the single source; there is no `.jsonl` copy beside it. `bundledSamples` is built from it in `samples/index.ts` and frozen (the list, each item and each moment).
+
+```ts
+interface SampleMoment { toolCallId: string; source: SourcePointer; description: string }
+interface BundledSample {
+  id: string; title: string; label: 'synthetic' | 'sanitized'; format: LoadFormat; fileLabel: string; text: string;
+  kiroVersion: string;     // the version whose log shape the text follows (a synthetic text follows a shape; it is not a recording)
+  description: string;     // one line
+  workspaceRoot: string;   // the root of the run: the stream has no consent block, so no log field names it
+  moment: SampleMoment;    // `source` points at the tool_call Event that starts the call, in the stream the text holds
+}
+```
+
+**The Incident** (`id: 'incident-gitignore'`, label `synthetic`, format `acp-stream`, file label `incident-gitignore.jsonl`, root `/workspace/project`). It is a headless run, as a CI job would make it, with the file tools trusted, so the log holds no permission request and no consent block. The tool names and argument keys are the recorded ones for the ACP stream (`Read File`, `Replace in File` with the argument `path`: CT-CAPMAP-001, 002). Paths are absolute under the root, as a tool receives them, so the rows exercise the workspace root (5.18). The calls, in order:
+
+| # | Tool call id | Title | Argument `path` | Note |
+|---|---|---|---|---|
+| 1 | `tool-0001` | Read File | `/workspace/project/README.md` | |
+| 2 | `tool-0002` | Replace in File | `/workspace/project/README.md` | the first write: under rule A (`fs_write` ask, no `match`) and rule B (`fs_write` allow `**`, ask `.gitignore`) this is the first difference |
+| 3 | `tool-0003` | Read File | `/workspace/project/.gitignore` | |
+| 4 | `tool-0004` | Replace in File | `/workspace/project/.gitignore` | appends `/.kiro/`: **the moment** |
+| 5 | `tool-0005` | Replace in File | `/workspace/project/.gitignore` | appends `.cache/` |
+
+Each call is written as Kiro's stream writes it: a `tool_call` record with the title and `rawInput` `{}`, an `in_progress` update with the arguments, and a `completed` update with the full `rawInput` and a `rawOutput`. The run has a thought chunk, two message chunks, `runStarted` and `runFinished`. Every value is invented.
+
+**The moment** is the `tool_call` Event of call 4; its Source pointer is `{ label: 'incident-gitignore.jsonl', unit: 'stream-index', position: N }`, with N computed when the module is built from the lines it writes, so it cannot disagree with the text (a test also checks it against the Events that `loadLog` returns).
+
+**Verdicts.** The tool table that maps these titles (P4) and the glob and path policy (P3) are pending, so the public `diverge` gives `conformance-pending` for every row until task 40. Tests run the Incident under the synthetic profile with a synthetic table: under it rule A and rule B first differ at call 2, in both modes. A test that runs the public function on the Incident and expects the same first difference is task 40's, and the present test says so.
+
+**The `success` flag.** The ACP mapping sets `success` on the `tool_result` that a `completed` update produces (`true`) and on a `failed` update (`false`); a progress record produces no result. A test on the Incident checks that all five results are linked to their calls and carry `success: true`.
+
 ## 6. Reducer (Requirement 4)
 
 ### 6.1 State and actions
@@ -432,6 +497,9 @@ reduceTimeline(state: TimelineState, action: TimelineAction): TimelineState
 - `moveCursor`: `to` is truncated with `Math.trunc`, then clamped to `[0, n-1]` (4.4). `NaN` leaves state unchanged (same object returned). `step` is `moveCursor` to `cursor + by` and so is a cursor move for 4.9.
 - `select`: if an Event with that `order` exists, `selected` becomes it; otherwise state is returned unchanged (4.6). There is no deselect action (YAGNI; add if Autopsy needs it).
 - Selection and cursor are independent: moving the cursor never changes `selected`. That makes 4.9 an exact equality.
+- **Details fixed while building it (task 12).** A step is a move to `cursor + by`, so a fraction is truncated after the addition (from cursor 2, `step(1.5)` goes to 3 and `step(-0.5)` to 1). `-0` never becomes the cursor. An action that changes nothing (NaN, a move to the current position, a select of an order no Event has or of the Event already selected, an action of an unknown type) returns the **same state object**, so an app can skip a redraw by comparing references. An empty log has no cursor, so every action returns the same state. Orders need not start at 0 or be contiguous: `select` finds an Event by binary search on `order`, which the contract keeps increasing. `createTimeline` keeps the Events array as given (no copy), so moves cost nothing; the array is read-only by type.
+- The state has `trail` and `trailAll` since task 13 (6.2).
+- The test generator's action type (`TestAction`) is checked against `TimelineAction` at compile time, in both directions.
 
 ### 6.2 Decision trail (4.5)
 
@@ -441,6 +509,14 @@ reduceTimeline(state: TimelineState, action: TimelineAction): TimelineState
 - show its outcome only when `outcome.order <= events[cursor].order`; otherwise the entry is `decision: 'pending'`, `outcome: null`.
 
 This yields "exactly the permission requests and outcomes at or before the cursor" in order. Cost is O(entries) per move.
+
+**Details fixed while building it (task 13).**
+
+- `TrailEntry` has narrower types than first drawn: `request: PermissionRequestEvent | null`, `outcome: PermissionOutcomeEvent | null`, `gates: ToolCallEvent | null`, `decider: Decider | null`, so an app does not have to check the kind. `TrailEntry` is exported; `buildTrail` and `trailAt` are not (the state carries their results).
+- **The gated tool call is shown whatever the cursor.** A request may come before its tool call in the log (the session file does that). The link is a fact of the log, and a decision is made about a known call, so `gates` is set from the first moment the request is in the trail. Only the outcome is hidden until the cursor reaches it.
+- **Pending means no outcome at the cursor.** A request that no outcome ever answers has the decision `pending` at every cursor; an app tells it from a request whose answer is still ahead by `request.data.resolved`.
+- **Entries.** There is one entry for each request, and one for each outcome that answers no request (its `request` is null). Each outcome is in exactly one entry. Entries are in order of the Event each starts at. `trailAt` finds the entries that have started by binary search, so a move costs the number of decisions shown, and the entries that hide nothing are the same objects as in `trailAll`.
+- **A contract rule was added for this** (validator, 4.4): the request that an outcome answers must come before it. The link pass already guaranteed it, but a hand-built log could break it, and then "the outcomes at or before the cursor" would have no meaning. It is the `bad-link` code at `data.requestOrder`.
 
 ### 6.3 Determinism
 
@@ -459,7 +535,9 @@ interface DisplayItem {
 }
 ```
 
-A run is consecutive `message` Events (adjacent in the log) with `partial: true`, the same `channel`, the same `origin` and the same `turnId`. Two chunks with a different `turnId` are never merged, and a `null` turn id equals only another `null`. A partial message with no neighbour is a `chunks` item with one order, so a chunk is always shown by its text and never as a bare Event. A message that is not partial, and every Event of another kind, is an `event` item. The items partition the Events: each Event is in exactly one item, and `eventOrders` of all items, concatenated, equal the orders of the log.
+A run is consecutive `message` Events (adjacent in the log) with `partial: true`, the same `channel` and the same `turnId`. The origin is not part of the rule: adapters never mix origins in one log. Two chunks with a different `turnId` are never merged, and a `null` turn id equals only another `null`. A partial message with no neighbour is a `chunks` item with one order, so a chunk is always shown by its text and never as a bare Event. A message that is not partial, and every Event of another kind, is an `event` item. The items partition the Events: each Event is in exactly one item, and `eventOrders` of all items, concatenated, equal the orders of the log.
+
+**Built in task 15.** `DisplayItem` is as above (orders and text, not the Event objects: an app looks the Events up by order in the state it already has; if Autopsy wants the objects in the item, that is one more field and not a breaking change). The function does one pass, keeps its runs in local variables, and the lists of orders of two items are never shared. Fragment text is joined exactly, so the two halves of a surrogate pair in two fragments join into one character. Whether a fragment or a whole message, the `kind` tells an app how to show it: a `chunks` item is always text, an `event` item is always an Event to render from its record.
 
 `MessageData` has a `turnId` for this (a contract change made in task 15): the session file's `assistant` records and the ACP chunks both carry one. Without it, 4.10's "same turn" could only be guessed from adjacency.
 
@@ -470,99 +548,229 @@ The function is a pure derived view and does not change `events`, so source poin
 ### 7.1 Types
 
 ```ts
-type Effect = 'allow' | 'ask' | 'deny' | 'evaluate';
+type Effect = 'allow' | 'ask' | 'deny' | 'evaluate';      // the effect of a rule
+type VerdictEffect = Effect | 'unanswered';               // what a Verdict says (5.7)
 type Mode = 'interactive' | 'headless';
-type Capability = string;               // 'fs_read' | 'fs_write' modelled at launch; others pass through
+type Capability = string;               // 'fs_read' | 'fs_write' modelled at launch; a rule for any other is unmodelled content
 
 interface Rule {
   scope: string;                        // label of where the rule came from; opaque until P2
   capability: Capability;
-  match: readonly string[];             // globs
+  match: readonly string[] | null;      // globs. null: the field is absent, which applied to every path tried (CT-HEADLESS-001 to 004)
   exclude: readonly string[];           // globs; empty when absent
   effect: Effect;
   position: { line: number };           // informational; excluded from identity
 }
 interface InvalidRule { line: number; reason: string }
-interface RuleSet { rules: readonly Rule[]; invalid: readonly InvalidRule[] }
+type UnmodelledKind = 'policies' | 'workspace-trusted' | 'unknown-key' | 'capability' | 'meta-capability';
+interface UnmodelledItem { kind: UnmodelledKind; line: number; key: string | null; reason: string }   // 5.19
+interface RuleSet {
+  rules: readonly Rule[];               // valid and evaluated
+  invalid: readonly InvalidRule[];      // 5.13: reported, never evaluated
+  unmodelled: readonly UnmodelledItem[];// 5.19: valid, not evaluated, never dropped silently
+}
 
 interface Request {
   capability: Capability;
-  path?: string;                        // fs_*
-  command?: string;                     // shell, deferred
+  path: string | null;                  // fs_*; null when the call has none
+  command: string | null;               // shell, deferred
+  workspaceRoot: string | null;         // 5.18: the root the log shows; null when it shows none or several different ones
   origin: { toolName: string | null; toolCallId: string | null; eventOrder: number | null };
 }
 
 type Verdict =
-  | { status: 'effect'; effect: Effect; mode: Mode;
+  | { status: 'effect'; effect: VerdictEffect; mode: Mode;
+      ruleEffect: Effect;               // the effect that won before the Mode was applied; differs from `effect` only when a headless `ask` became `unanswered`
       decidedBy: RuleRef | null;        // null when the profile's no-match default decided
       alsoMatched: readonly RuleRef[];  // every other applicable rule, sorted by canonical key
-      reason: string; headlessConverted: boolean; invalidRulesPresent: boolean }
-  | { status: 'cannot-assess'; code: CannotAssessCode; reason: string; invalidRulesPresent: boolean };
+      reason: string;
+      invalidRulesPresent: boolean;     // 5.13
+      unmodelledPresent: boolean }      // 5.20
+  | { status: 'cannot-assess'; code: CannotAssessCode; reason: string;
+      invalidRulesPresent: boolean; unmodelledPresent: boolean };
 
 type CannotAssessCode =
-  | 'unsupported-capability' | 'shell-deferred' | 'no-path' | 'bad-path'
-  | 'unknown-tool' | 'missing-argument' | 'conformance-pending';
+  | 'unsupported-capability' | 'shell-deferred' | 'no-path' | 'bad-path' | 'bad-request'
+  | 'no-workspace-root' | 'glob-budget' | 'unknown-tool' | 'missing-argument' | 'conformance-pending';
 
-interface RuleRef { scope: string; key: string; position: number }  // key = canonical identity, see 7.3
+interface RuleRef { scope: string; key: string; position: number }  // key = canonical identity, see 7.3; position = line, information only
 ```
 
-### 7.2 Parser (5.13, 5.14)
+Changes since the first draft, each from an accepted decision or a recorded fact: `unanswered` and `ruleEffect` replace `headlessConverted` (5.7); `match: null` keeps "absent" apart from an empty list (CT-HEADLESS-001 to 004); `RuleSet.unmodelled` and `Verdict.unmodelledPresent` carry what the parser does not evaluate (5.19, 5.20); `Request` has no optional fields (every field is present, `null` when unknown, so it is plain JSON) and carries `workspaceRoot` (5.18); three codes are added: `bad-request` (a value that is not a Request, or an unknown Mode), `no-workspace-root` and `glob-budget`.
 
-`parsePermissions(text: string, scope: string): { ruleSet: RuleSet; errors: ParseError[] }` with `ParseError = { line: number; message: string }`.
+### 7.2 Parser (5.13, 5.14, 5.19)
 
-- Step 1, YAML to a tree with line numbers. **Decided:** use the `yaml` npm package (no dependencies, runs in a browser, reports line positions, has no code-executing tags), pinned to the exact version 2.9.1 (ISC licence, checked by the maintainer), as the one runtime dependency of core. The exception is recorded in `tech.md` (Δ8). Kiro reads real YAML, so a subset parser would silently disagree on any file that uses a YAML feature outside the subset, for example unquoted globs that start with `*` (an alias in YAML, an error in Kiro) or `yes`/`no` scalars. A subset parser would have to reject every such case itself. The cost is bundle size and one pinned dependency. The bundle size is recorded in the task that adds the package. **⏳ pending** also on which YAML version Kiro assumes (P7); until recorded the parser uses YAML 1.2 core schema, unique keys, and no aliases.
-- Step 2, tree to rules. Field names are `capability`, `match`, `exclude`, `effect`. Each is validated: `capability` non-empty string; `match` a non-empty string or list of strings; `exclude` optional, same type; `effect` one of the four. Anything else makes the rule an `InvalidRule` with its line and a reason. The top-level layout of `permissions.yaml` (a `rules:` list, scope sections, anything else) **⏳ pending** the file layout in the Conformance recording (P7); I will not guess it. The parser's top-level step is isolated in `parse.ts` so it can change without touching the evaluator.
-- A rule with an unparseable glob (empty pattern, unclosed bracket) is invalid (5.13). Invalid rules are never evaluated, and every Verdict has `invalidRulesPresent: true` when any exist.
-- Parsing never throws. Input size is capped (2 MiB) and alias expansion is off.
+`parsePermissions(text: string, scope: string): PermissionsParse` with `PermissionsParse = { ruleSet: RuleSet; errors: ParseError[] }` and `ParseError = { line: number; message: string }` (line from 1).
+
+- **YAML.** The `yaml` npm package (no dependencies, runs in a browser), pinned to the exact version 2.9.1 (ISC licence, checked by the maintainer), is the one runtime dependency of core; the exception is in `tech.md` (Δ8). It is used in `permissions/parse.ts` only. Settings: YAML 1.2 core schema, unique keys, no merge keys, one document. The parser walks the document tree itself (it does not convert the document to plain objects), so the library's own limit on aliases never runs: the walk reports every alias, anchor and explicit tag as an error. An unquoted pattern that starts with `*` is read by every standard YAML parser as an alias, so it is reported with the advice to quote it. What Kiro does with such a file is not verified (probe PR-32); the first draft of this section said it is an error in Kiro, which was a claim without a recording. The bundle size is recorded in the task that adds the package.
+- **Layout (observed).** The file is a mapping. `rules` holds a list of rule mappings (three recorded files, CT-HEADLESS and CT-EFFECT rows). `policies` and `workspaceTrusted` are documented keys and are reported as unmodelled content (`policies` adds rules and, for `approve-for-me`, an `evaluate` rule that Core does not expand; `workspaceTrusted` is written by Kiro itself). Any other top-level key is unmodelled content of kind `unknown-key`. A top-level list or scalar is an error and gives no rules (probe PR-28 asks what Kiro does with a bare list). `rules:` with no value gives no rules and no error.
+- **A malformed document gives no rules.** A syntax error, a duplicate key, an alias, an anchor, a tag, a second document, or an oversize text (2 MiB; one leading byte order mark is removed first) gives `errors` with lines and an empty rule set. A partial reading of a file that Kiro may reject as a whole would state what Kiro will not do (probe PR-27). Problems inside one rule are different: that rule is reported as invalid and the other rules stay. Wards' "keep evaluating with the rules that did parse" therefore applies to invalid rules, not to YAML errors.
+- **Rule mapping.** Each item of `rules` must be a mapping, with the keys `capability`, `match`, `exclude`, `effect`. Any other key makes the rule invalid with the key named (probe PR-29).
+  - `capability`: a non-empty string. The vendor documentation read on 2026-11-23 names these capabilities: `fs_read`, `fs_write`, `shell`, `web_fetch`, `web_search`, `mcp`, `subagent`, `skill`, `power`, `context`, `diagnostics`, `sandbox_network`, and the meta-capabilities `all`, `builtin`, `filesystem`. `fs_read` and `fs_write` are modelled and the rule is checked further. Any other name on the list is **unmodelled content** (kind `capability`, or `meta-capability` for the three meta names) with its line and a reason, and the rule is not checked further, because shell, web and MCP patterns have a different syntax. A name that is on no list makes the rule invalid ("unknown capability", 5.13). The list is a list of names from a document and not an observation; probe PR-24 records what Kiro does with an unknown name. Meta-capabilities are not expanded: `filesystem` is documented as `fs_read` plus `fs_write`, but no recording shows it, and a rule that Core does not expand but reports is better than one it expands on the strength of a document.
+  - `effect`: exactly `allow`, `ask`, `deny` or `evaluate`.
+  - `match`: absent gives `null` (it applied to every path in the recorded rows). Otherwise a list of non-empty strings, each a valid glob. A single string, a null, an empty list or a non-string item makes the rule invalid with the reason; no recording shows Kiro accepting any of them (probes PR-21, PR-22). An empty list is not the same as an absent field and has no recorded meaning.
+  - `exclude`: absent or an empty list gives an empty list (an empty list excludes nothing under any reading). Otherwise a list of valid globs.
+  - **Glob validity** is a question of syntax only: an empty pattern, an unclosed class, a reversed range, too many brace alternatives, or an over-long pattern. It is judged with the syntax the vendor documentation names for filesystem patterns (`*`, `**`, `[abc]`, braces). How a pattern matches stays pending (P3).
+- **Accounting (P-13).** Every top-level key and every item of `rules` is in exactly one place: a rule, an invalid rule, an item of unmodelled content, or covered by an error. Nothing is dropped.
+- Parsing never throws.
+
+**Details fixed while building it (task 18).**
+- **Bundle size.** The public entry bundled for the browser and minified (rolldown, which vitest already brings) is 132915 bytes, 41384 gzipped. The same entry without `parsePermissions` is 26981 bytes, 8929 gzipped, so the pinned `yaml` costs about 106 KB minified and 32 KB gzipped. The bundle has no Node import, no `process` and no `require`; the two `Buffer` mentions are in the error messages of `yaml`'s binary tag, which the parser rejects as a tag anyway.
+- **YAML 1.2 core schema** reads `yes` and `no` as text, so `effect: yes` is an invalid effect (found "yes"), and `match: [yes]` is the pattern `yes`. A number, a boolean or a null as a pattern is "not text (quote it)".
+- **Warnings of the library are errors.** An unknown tag is a warning of the library; the walk reports it as an error, together with every explicit tag, anchor and alias.
+- **One line per problem, and the first problem names the line.** A rule that has several problems is one invalid rule whose reason joins them, and whose line is that of the first (the order is: unknown keys, capability, effect, match, exclude). Invalid rules and unmodelled items are returned in file order; valid rules keep the order of the file.
+- **Rules of an unmodelled capability are not read further.** An unknown key or a bad effect in a `shell` rule is not reported, because the rule is not Core's to check yet; it is one unmodelled item.
+- **The top-level `rules` key.** `rules:` with no value is an empty list; `rules` that is not a list is a document error and gives no rules; a duplicate `rules` key is a duplicate-key error. A top-level key that is not plain text (a number, or a complex key) is an unmodelled `unknown-key` and has no name when it is not a number or text.
+
+**The formatter (5.23, task 41).** `formatRules(rules): string` is in `parse.ts`, because the steering rule allows the `yaml` import in that file only and the formatter is the other half of the same layout. It builds plain objects (`capability`, `match` when not null, `exclude` when not empty, `effect`, in that order), wraps them in a `Document` and writes it with `indent: 2`, `indentSeq: true` (so the list sits under `rules:` as in the recorded files) and `lineWidth: 0` (no folding of long patterns); the library's defaults, YAML 1.2 and the core schema, are those of the parser. Each rule gets copies of its lists, so a list that two rules share is written twice and never becomes an anchor, which the parser refuses. The library quotes a string only when plain style would read back as something else (`**`, a pattern that starts with `*`, `true`, `null`, `123`, text with `#` or `: `); the formatter also quotes a text that only YAML 1.1 reads as another type (`yes`, `on`, `y`, `n`, a date, `1:30`, a leading digit), because the YAML version that Kiro reads is not recorded (P7) and a quoted text reads as text in every version. Everything else is written plain. The scope and the line of a rule are not written (a copied snippet has neither). The round trip is a property (P-15): for generated valid rules, `parsePermissions(formatRules(rules), scope)` has no errors, no invalid rules and no unmodelled content, and the same sorted keys. A rule that is not valid (an empty pattern, an unclosed class, an empty `match` list) is written as given and is read back as invalid; the round trip is promised for valid rules only.
 
 ### 7.3 Identity and ordering
 
-A rule's `key` is the canonical JSON of `{ scope, capability, match: sorted, exclude: sorted, effect }` (keys in fixed order, arrays sorted by code unit, no `position`). Two rules with equal keys are interchangeable. Rule-set equality for 8.6 compares the sorted, de-duplicated list of keys.
+A rule's `key` is `JSON.stringify([scope, capability, match, exclude, effect])` where `match` is `null` (absent) or the list sorted by code unit and de-duplicated, and `exclude` is sorted and de-duplicated the same way. `position` is not in it. Two rules with equal keys are interchangeable. `null` and `[]` give different keys (they are different things: 7.1). `sameRuleSet(a, b)` compares the sorted, de-duplicated key lists of the **valid** rules: it answers "do these two evaluate alike", so invalid rules and unmodelled content, which are never evaluated, are not part of it; the Verdict flags (5.13, 5.20) carry them separately. Rule-set equality for 8.6 is `sameRuleSet`. `ruleRef(rule)` builds the `RuleRef` of a rule (scope, key, line); it is internal, and `ruleKey` and `sameRuleSet` are the public pair (10.9). Keys are compared as strings, so the order of two keys is the order of their code units, which is also what the sorting inside a key uses.
 
 **Clarification for 5.1 and 5.9 (Δ5).** Requirement 5.1 says the Verdict names the rule's position in the file, but 5.9 says the Verdict does not depend on rule order. These conflict, because permuting rules changes positions. The design resolves it: `decidedBy.key` and `alsoMatched` are order-independent and are what 5.9 and the property test compare. `position` is informational for the UI and is excluded from equality. When several rules tie at the winning effect, `decidedBy` is the one with the smallest `key` by code-unit order, so the choice does not depend on file order.
 
 ### 7.4 Evaluation algorithm
 
-`evaluate(ruleSet: RuleSet, request: Request, mode: Mode): Verdict`, backed internally by `evaluateWith(profile, …)`.
+`evaluate(ruleSet: RuleSet, request: Request, mode: Mode): Verdict`, backed internally by `evaluateWith(profile, …)`. It never throws, whatever the request is (a hostile value is `bad-request`).
 
-1. If `request.capability === 'shell'` → `cannot-assess`, `shell-deferred`, reason cites Requirement 6 (6.1).
-2. If the capability is not in `profile.capabilities` (launch: `fs_read`, `fs_write`) → `unsupported-capability` with the name (5.11).
-3. If `request.path` is absent → `no-path`. Normalise it with `profile.path` (see 8.3). If the profile cannot normalise it → `bad-path` (5.12). **⏳ pending** on P3 for what normalisation means.
-4. For each valid rule with the same capability: the rule applies when some `match` glob matches the normalised path and no `exclude` glob does (5.3). Matching uses the dialect in `profile.glob`. **⏳ pending** (P3).
-5. No rule applies → `profile.noMatch`. If the profile has no recorded value, the result is `cannot-assess` with `conformance-pending` and the reason "no-match default not yet recorded". It is never assumed. **⏳ pending** (P1)
-6. Otherwise take the most restrictive effect by `deny > ask > allow > evaluate` (5.4). Scope does not change the result, only the label (5.5). **⏳ pending** (P2): the Conformance table must show that no scope overrides another.
-7. `evaluate` is returned as `evaluate` with reason "Kiro decides at run time" and is never simulated (5.6). In headless mode it stays `evaluate` (5.7, **⏳ pending** P5).
-8. Headless mode with winning effect `ask` → effect `deny`, `headlessConverted: true`, reason says it was `ask` before conversion (5.7, 5.8). `deny` never becomes anything else.
+0. A request that is not an object with the fields of 7.1, or a mode that is neither `interactive` nor `headless` → `cannot-assess`, `bad-request`.
+1. `request.capability === 'shell'` → `cannot-assess`, `shell-deferred`, reason cites Requirement 6 (6.1).
+2. The capability is not in `profile.capabilities` (launch: `fs_read`, `fs_write`) → `unsupported-capability` with the name (5.11).
+3. `request.path` is null → `no-path`. A path that is not a non-empty string, or holds a NUL character → `bad-path` (5.12).
+4. A profile field that the next steps need is still `PENDING` → `cannot-assess`, `conformance-pending`, with a reason that names the field and the decision it waits for (for example "path normalisation, decision P3"). Needed always: `path` and `glob` (P3). Needed only when it comes to that: `noMatch` (P1, step 7), `headlessEvaluate` (P5, step 9). The fields `scopes` (P2), `layout` (P7), `invalidRules` (P8) and `headlessDeny` (P6) describe parts that do not gate an evaluation (7.7 lists them as pending in the profile information).
+5. Normalise the path with `profile.path` and `request.workspaceRoot`, giving the path to match and whether it is inside the workspace (5.18). An absolute path with no workspace root, when the profile needs one, → `no-workspace-root`. A path the policy cannot normalise (for example `~`, which needs a home folder that a Request does not carry) → `bad-path` with the reason.
+6. A rule applies when its capability equals the request's, its `match` is `null` or some `match` glob matches, and no `exclude` glob matches (5.3). Matching uses `profile.glob`. A match that runs over the step budget → `cannot-assess`, `glob-budget`; it is never read as "no match".
+7. No rule applies → the default of `profile.noMatch` for the capability and for inside or outside the workspace (CT-NOMATCH-001, 002). `decidedBy` is `null` and the reason says "no matching rule: Kiro's built-in default" (5.10).
+8. Otherwise the winning effect is the most restrictive of the applicable rules, by `deny > ask > allow > evaluate` (5.4). Scope labels the deciding rule and does not change the result (5.5; **⏳ P2** confirms that no scope overrides another). The deciding rule is the one with the smallest key among those with the winning effect; every other applicable rule is in `alsoMatched`, sorted by key.
+9. A winning `evaluate` is returned as `evaluate` with the reason "Kiro decides at run time" and is never simulated (5.6). In headless mode it follows `profile.headlessEvaluate` (**⏳ P5**).
+10. Headless mode and a winning effect `ask` (from a rule or from the default) → the Verdict effect `unanswered`, `ruleEffect: 'ask'`, and the reason of 5.7: Kiro raises the permission request and cancels it because nothing can answer it, so the call does not run, and this is neither a rule's `deny` nor a person's rejection (CT-HEADLESS-001 to 007, CT-NOMATCH-002). `deny` and `allow` are unchanged in both modes.
 
-Invariants the implementation keeps: the result depends only on `(set of valid rule keys, request, mode, profile)` (5.9), and `mode = 'headless'` never returns `effect: 'ask'` (5.8).
+`invalidRulesPresent` and `unmodelledPresent` are set on every Verdict, `cannot-assess` included.
+
+Invariants the implementation keeps: the result depends only on `(set of valid rule keys, request, mode, profile)` (5.9); `mode = 'headless'` never returns `effect: 'ask'` (5.8), and its Verdict effect is the interactive one with `ask` replaced by `unanswered` (9.7).
+
+**Details fixed while building steps 0 to 4 (task 19).**
+- A `Request` has every field present and each text field nullable: `capability`, `path`, `command`, `workspaceRoot` and `origin`. The evaluator reads a missing text field, or a missing `origin`, as `null`, and a field of the wrong type is `bad-request` (the reason names the field). An `origin.eventOrder` must be a non-negative safe integer or null. Only own properties are read, so a hostile `__proto__` or `constructor` key has no effect.
+- A rule set is accepted when it is an object whose `rules` is an array. The flags come from `invalid` and `unmodelled`: present when the array is non-empty. A value that is not a rule set gives `bad-request` with both flags false.
+- Step 3 checks in this order: `null` path (`no-path`), empty path, NUL character (`bad-path`).
+- Step 4 lists every pending field it needs, in profile order (`path`, then `glob`), in one reason: "the verdict needs Kiro behaviour that is not recorded yet: …", each field named by its summary and its decision (`P3`). `noMatch`, `headlessEvaluate` and `tools` are checked only where they are needed (steps 7, 9 and the tool table), so a test profile can fill `path` and `glob` alone.
+- `scopes` (P2), `headlessDeny` (P6), `layout` (P7) and `invalidRules` (P8) are `Recorded` fields: they hold only rows and versions, no value is read from them. Filling one removes it from the pending list of the profile information.
+- Until task 20, a profile with `path` and `glob` filled reaches a placeholder `conformance-pending` ("the effect resolution is not part of this build yet"). The default profile never reaches it.
+- `lookupCheckedShape` takes any value, reads it with `readShapeInput` (own properties, a capability that is non-empty text, one of the four effects, `match` null or a non-empty list of texts, `exclude` a list of texts), and never throws. The order of its answers is `not-a-rule`, `capability-not-modelled`, `not-in-profile`.
+- The `versions` of the profile information is the sorted union of the versions of the filled fields and of the checked shapes.
+
+**Details fixed while building steps 5 to 10 (task 20).**
+- `permissions/path.ts` is `normalisePath(policy, raw, workspaceRoot)`. Each rewrite is a `PathPolicy` option (`relativeToRoot`, `dropDotSegments`, `resolveDotDot`, `collapseSeparators`, `stripTrailingSlash`, `tilde`); the policy values are decision P3 and the tests use invented ones.
+- **Inside or outside is not a policy.** It is always read from the fully resolved path (`..` resolved), whatever the policy rewrites. A relative path is read from the workspace root and is outside when its `..` climb above the start. An absolute path is inside when the root's segments are a prefix of its segments (compared by segment, so `/workspace/project-two` is not under `/workspace/project`). A property test checks that `inside` never depends on the policy.
+- An absolute path is rewritten relative to the root only when it is inside, `relativeToRoot` is on, and what the policy left of the path starts literally with the root's segments. Otherwise it stays absolute (for example `/workspace/other/../project/a` with `resolveDotDot` off).
+- Failures: an absolute path with no root, or a root that is empty or not an absolute POSIX path → `no-workspace-root`. A path that starts with `~` while the policy says `unsupported` (it needs a home folder), a Windows-style path (`C:`, a backslash start), a path that names the workspace root itself, and a path that is empty after rewriting → `bad-path` with the reason. A rule path cannot name the root itself, and Core does not guess what Kiro does with it.
+- Rules are read once per call: a rule is accepted only if `readShapeInput` accepts it, its `scope` is text and its `position.line` is a finite number; otherwise `bad-request`. Rules with the same key are one rule, and its reference carries the smallest line, so the order of the file never shows in a verdict (5.9). Rules are sorted by key (plain code-unit order), so the deciding rule is the first with the winning effect and `alsoMatched` is the rest, already sorted.
+- Only rules of the request's capability are matched. For those, `match` is decided before `exclude`; the patterns of a field are tried in sorted order without repeats. A pattern that the profile's glob dialect cannot parse is `bad-request` (not a guess, and never "no match"); a match over budget is `glob-budget`. The first problem in that order is the one reported.
+- A request with no applicable rule uses `profile.noMatch` for its capability and for inside or outside. A capability that the table does not list is `conformance-pending`, and so is a pending `noMatch`; both only when no rule applied.
+- `ruleEffect` is the winning effect before the Mode. It differs from `effect` when a headless `ask` is `unanswered`, and also when a headless `evaluate` is `unanswered` if the recordings for P5 say so. In that case 9.7 and P-6 need rewording (the Verdict effect would not be "the interactive one with `ask` replaced"); until P5 is filled they hold with `headlessEvaluate` set to `evaluate`, and P-6 runs on that.
+- The reason of a rule-decided Verdict is "the most restrictive effect among the N rule(s) that apply is E"; a headless `ask` adds the 5.7 sentence; an `evaluate` adds "Kiro decides at run time"; a default says "no matching rule: Kiro's built-in default for C inside|outside the workspace is E".
 
 ### 7.5 Glob matcher
 
-An in-house matcher, not a library, because the dialect has to be Kiro's (P3) and not minimatch's. It is a linear-time matcher over path segments (no regular expressions built from user input, so no catastrophic backtracking), with a step budget as a second guard. The dialect options are fields of `profile.glob`: how `*`, `**`, `?`, `[...]`, and `{a,b}` behave; whether `*` matches dot-files; case sensitivity; trailing-slash patterns as directory prefixes; how `~` expands. All are **⏳ pending** (P3). The matcher is written against an options object so that finding a difference means changing data, not code.
+An in-house matcher, not a library, because the dialect has to be Kiro's (P3) and not minimatch's. No regular expression is built from a pattern. A pattern is first expanded for braces (at most 128 alternatives, otherwise it is invalid), then each alternative is split into path segments. A segment that is exactly `**` matches zero or more path segments; the set of path positions reachable after each pattern segment is tracked, so the cost is at most pattern segments times path segments times the cost of one segment. Inside one segment, `*`, `?`, a class and literal characters are matched by a linear two-pointer algorithm that backtracks only to the last `*`, on code points, so a surrogate pair is one character. A step budget (200000 by default) is a second guard: over it the result is `budget-exceeded`, which the evaluator reports as `glob-budget` and never reads as "no match".
 
-### 7.6 Tool table and request extraction (5.17)
+The dialect is one options object, `profile.glob` (**⏳ P3**):
+
+| Option | Meaning |
+|---|---|
+| `caseSensitive` | whether letters compare exactly |
+| `dot` | whether `*`, `?`, a class and `**` may match a segment that starts with `.` (a literal `.` in the pattern always may) |
+| `braces`, `classes`, `question` | whether `{a,b}`, `[abc]` (ranges, `!` or `^` to negate) and `?` are special; when off the character is literal |
+| `escapes` | whether a backslash makes the next character literal; a trailing backslash is then an invalid pattern |
+| `implicitChildren` | whether a pattern with no wildcard also matches everything below it (`docs` matches `docs/a`), as the vendor documentation says |
+| `trailingSlash` | `'children'`: `out/` matches what is below `out` and not `out` itself; `'literal'`: the slash is an empty last segment |
+
+Paths are matched as given. Rewriting a path (`./`, `..`, `//`, a trailing slash, an absolute path under the workspace root, `~`) is the path policy of 7.4 step 5, not the glob engine. The engine makes no claim about Kiro: tests run it under named test options, labelled "engine semantics, not Kiro", and a differential test compares it with an independent oracle written in the test.
+
+`patternFeatures(pattern)` is in the same file because it reads the same syntax (7.7).
+
+**Details fixed while building it (task 17).**
+- A path longer than 100000 characters is not matched at all: the result is `budget-exceeded`, so a hostile path cannot make the segment arrays huge. Over-budget results are never read as "no match".
+- A pattern is invalid (`parseGlob`) when it is empty, longer than 4096 characters, holds a NUL, has an unclosed class or a reversed range (only where classes are on), ends in a backslash (only where escapes are on), or expands to more than 128 alternatives. Nothing else is invalid: a `{` with no matching `}` or no comma is literal text, as in a shell.
+- A class cannot hold a `/`: the pattern is split into segments first, so `[/]` is two broken segments. Inside a class a `]` first, and a `-` first or last, are members; a range includes both ends; a range of one character (`[a-a]`) is allowed.
+- Implicit children are not held back by the dot rule: with `docs` named in a pattern, `docs/.hidden` matches, because the pattern names the directory and everything below it. A wildcard such as `docs/*` does not match `docs/.hidden` with the dot rule on.
+- Both ends of a case-insensitive comparison are lower-cased with the locale-free `toLowerCase`, and a class matches a letter when the letter, its lower-case form or its upper-case form is a member.
+- `patternFeatures` is exported by the module (private to core until the shape lookup of task 19 uses it) and its vocabulary is a sorted constant, `PATTERN_FEATURES`.
+
+### 7.6 Tool table and request extraction (5.17, 5.18)
 
 ```ts
 interface ToolRow {
-  id: string;                              // conformance row id, e.g. 'CT-CAP-003'
+  id: string;                              // conformance row id, e.g. 'CT-CAPMAP-004'
   nameSource: ToolNameSource;              // any of the four sources (4.1)
   toolName: string;
   capability: Capability;
-  argument: { kind: 'path' | 'command'; key: string };
+  argument: { kind: 'path' | 'command'; key: string } | null;   // null: the row records no argument key (a row from the vendor reference only)
+}
+
+interface RequestRow {
+  eventOrder: number;                      // the first tool_call Event of the call, where it starts
+  source: SourcePointer;
+  toolCallId: string | null;
+  tool: ToolRef | null;
+  result: { ok: true; request: Request } | { ok: false; code: CannotAssessCode; reason: string };
 }
 ```
 
-There is **one** table: `profile.tools: readonly ToolRow[]`. It is data, not code, and every row cites a Conformance row. **⏳ pending** (P4). Until rows exist the table is empty and every tool is `unknown-tool`.
+There is **one** table: `profile.tools`, which is `PENDING` until task 38 (**⏳ P4**). The first draft said the table is empty until then and every tool is `unknown-tool`. That is wrong now that the recording has capability rows: a tool called `Replace in File` is not unknown, its table is not loaded. So while the field is `PENDING` every call is `cannot-assess` with `conformance-pending` and a reason that names P4. Given a table (a test table, or the real one after task 38), a name that is not in it is `unknown-tool` (5.17).
 
-`extractRequests(events): RequestRow[]` (private, used by `diverge` and exposed to the app only through divergence rows) works per tool call:
+`extractRequests(events, tools, options?): RequestRow[]` (private, used by `diverge` and exposed to the app only through divergence rows) works per tool call:
 
-1. Group `tool_call` Events by `toolCallId`. Calls with no id are each their own group.
+1. Group `tool_call` Events by `toolCallId`. Calls with no id are each their own group. Rows are in the order of each group's first Event.
 2. Take the **name** and the **arguments** from different Events of the group. The name comes from the first Event of the group that has a `tool` (the start record: an ACP progress record has a `tool` of `null` because it carries no title). The arguments come from the **last** Event of the group whose `args` is non-empty (ACP progress records carry the full `rawInput`; the start record may be partial). Reading both from one Event would find no tool name on every ACP progress record.
-3. Look up `(tool.nameSource, tool.name)` in the table. No Event in the group has a `tool`, or the pair is not in the table → `cannot-assess`, `unknown-tool`, reason contains the tool name when there is one (5.17).
-4. Read `args[argument.key]`. Absent or not a string → `cannot-assess`, `missing-argument` (8.5).
-5. Build the `Request` with the capability from the row.
+3. `tools` is `PENDING` → `cannot-assess`, `conformance-pending`. Otherwise look up `(tool.nameSource, tool.name)`. No Event in the group has a `tool`, or the pair is not in the table → `unknown-tool`, reason contains the tool name when there is one (5.17).
+4. The row has no `argument` → `missing-argument` with the reason that the table records no argument key for this tool. Otherwise read `args[argument.key]`. Absent, or not a non-empty string → `missing-argument` (8.5).
+5. Build the `Request`: the capability of the row; `path` or `command` from the argument; `workspaceRoot` (below); `origin` from the group.
 
-Names for the same tool differ by source (IDE `execute_bash`, `actionType run_command`, ACP title, consent `toolId run_command`). Rows therefore carry `nameSource`, and an Event's `tool.nameSource` is set by its adapter. `trigger.capability` / `trigger.resource` from a recorded `consent` block is deliberately not used to build Requests, because auto-allowed calls have no consent block and 8.8 forbids using recorded outcomes. Those blocks are useful as Conformance evidence (section 8).
+**Workspace root (5.18).** `PermissionTrigger` has a `workspaceRoot` (the recorded consent block names it; added to the contract in task 21). `workspaceRootOf(events)` is the one value that every non-null `trigger.workspaceRoot` of the log agrees on, and `null` when there is none or there are several different ones (a log that mixes runs). `options.workspaceRoot` overrides it for a caller that knows better, and `diverge` passes it through. This is the only place the root comes from: the evaluator never reads the file system or the clock.
+
+Names for the same tool differ by source (IDE `execute_bash`, `actionType run_command`, ACP title, consent `toolId run_command`). Rows therefore carry `nameSource`, and an Event's `tool.nameSource` is set by its adapter. `trigger.capability` / `trigger.resource` from a recorded `consent` block is deliberately not used to build Requests, because auto-allowed calls have no consent block and 8.8 forbids using recorded outcomes. Those blocks are useful as Conformance evidence (section 8). The root is read from a consent block because the only place a run's root is written is one, and it is a fact about the run, not about a decision.
+
+**Details fixed while building it (task 21).**
+- `extractRequests(events, tools, options?)` takes the table as a profile field (`PENDING` or `{ value, rows, versions }`), so the same value that `profile.tools` holds is passed in. `options.workspaceRoot` is `string | null`: absent means "use the log's root", and `null` means "use none".
+- `PermissionTrigger.workspaceRoot` is `string | null`, read by the mapper from `consent.workspaceRoot` (text only; anything else is `null`). The validator requires the field, so a log written before the change is reported as `missing-field`. `workspaceRootOf` ignores an empty text and a request without a trigger.
+- A call that has no tool name on any record is `unknown-tool` (its reason says so). A pending table comes first: it gives `conformance-pending` for every call, calls with no name included.
+- `missing-argument` has three reasons: the table records no key for the tool; the arguments have no own property of that name (an inherited key such as `constructor` does not count); the value is not a non-empty text. Only the argument that the table names is read, and its value is not copied into the reason.
+- A row's `source` and `eventOrder` are those of the first record of the call, and so is `origin.eventOrder`; `origin.toolCallId` is the call's id.
+- Extraction reads tool-call events and, for the root only, permission requests. It never reads an outcome, a result or a request's `capability`, `resource` or `matchedRule`.
+
+### 7.7 Rule shapes, checked shapes and the profile information (5.21, 5.22, 10.9)
+
+Wards offers a copy button and the label "checked in Kiro `<version>`" only for a rule that Kiro was seen to treat as the profile records, and it must not keep a list of such rules itself (Wards requirements 8.3, 9.1). Core answers with a shape lookup and a read-only view of the profile.
+
+**Pattern features.** `patternFeatures(pattern)` returns the sorted list of what a pattern uses, from this vocabulary: `star` (a `*` in a segment that is not exactly `**`), `globstar` (a segment exactly `**`), `question`, `class` (`[`), `brace` (`{`), `escape` (`\`), `tilde` (starts with `~`), `absolute` (starts with `/`), `dotfile` (a segment that starts with `.` and is not `.` or `..`), `dot-segment` (a segment `.` or `..`), `trailing-slash`, `empty-segment` (`//`). A pattern that uses none of them has the one feature `literal`. The features are syntax, so they depend on no option of the dialect.
+
+**Rule shape.** `RuleShape = { capability; effect; match: 'absent' | PatternFeature[]; exclude: 'absent' | PatternFeature[] }`, where a list is the sorted union of the features of the patterns of that field, and an empty `exclude` is `absent`. The shape is deliberately coarse and exact: a rule is a checked shape only when its whole shape equals a listed one, so a rule that adds a feature nobody ran (a brace, a class) is not checked on the strength of one that ran a `*`. Examples from the first recording: `fs_write` / `ask` / match `absent` (CT-HEADLESS-001 to 004); `fs_write` / `allow` / match `['globstar']` (CT-EFFECT-001 to 003, with its caveat); `fs_write` / `ask` / match `['dotfile']` (CT-HEADLESS-005 to 007). A literal such as `README.md` (`['literal']`) is not among them.
+
+```ts
+type ShapeLookup =
+  | { checked: true; shape: RuleShape; versions: readonly string[]; rows: readonly string[] }
+  | { checked: false; shape: RuleShape | null; reason: 'capability-not-modelled' | 'not-in-profile' | 'not-a-rule' };
+lookupCheckedShape(rule: Pick<Rule, 'capability' | 'match' | 'exclude' | 'effect'>): ShapeLookup
+```
+
+`lookupCheckedShape` reads the shape of the rule and looks it up in `profile.checkedShapes`; a capability the profile does not model is `capability-not-modelled`; a value that is not a rule is `not-a-rule` (it never throws). It uses nothing but the shape, so it cannot depend on a Verdict (Wards 9.9). `versions` and `rows` come from the listed entry.
+
+**Profile information.** The profile itself is not exported: it holds the engine options and the tool table, which are Core's. Core exports a view of it:
+
+```ts
+interface ConformanceInfo {
+  versions: readonly string[];        // the Kiro versions of the rows that the filled fields cite, sorted, without duplicates
+  checkedShapes: number;
+  pending: readonly { decision: 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6' | 'P7' | 'P8'; field: string; summary: string }[];
+}
+conformanceInfo(): ConformanceInfo
+```
+
+While every field is `PENDING` (until task 40) `versions` is empty, `checkedShapes` is 0 and `pending` lists all eight decisions, so an app can say "no recorded behaviour yet" and offer no copy button. Each time a blocked task fills a field it also adds the shapes that its rows check; the replay harness (task 22) fails when a cited row does not exist, when its Kiro version is not among the entry's `versions`, or when a listed shape is not the shape of a rule in the cited row.
+
+Deciding what Wards may call "checked" is thus a data decision with a test, not a UI one. A shape is only ever added from a recorded row, and the first recording's rows check three shapes at most (and the third, `['dotfile']`, only for `ask` on a literal dotfile).
 
 ## 8. Conformance table
 
@@ -572,52 +780,59 @@ The evaluator must agree with Kiro's real behaviour. The table is the record of 
 
 - Data: `packages/core/conformance/table.json` (array of rows) and `packages/core/conformance/evidence/` (sanitized files that rows cite).
 - **The rows are the test oracle.** A test replays every row through the evaluator and the Tool table and requires the same result as recorded.
-- **The `ConformanceProfile` is the implementation.** It is a TypeScript constant, hand-written from the rows, in which every field has `rows: string[]` listing the Conformance rows that justify it. A test fails if a field has no citing row or cites a missing row. Until a field has rows it holds `PENDING` and the evaluator returns `conformance-pending` rather than a guess.
+- **The `ConformanceProfile` is the implementation.** It is a TypeScript constant, hand-written from the rows. Each field is `PENDING` or `{ value, rows, versions }`: the value, the Conformance rows that justify it, and the Kiro versions of those rows. A test fails if a filled field has no citing row, cites a missing row, or names a version that its rows do not have. Until a field has rows it holds `PENDING`, and the evaluator returns `conformance-pending` rather than a guess when it needs that field (7.4 step 4). The fields are one per open decision: `noMatch` (P1), `scopes` (P2), `path` and `glob` (P3), `tools` (P4), `headlessEvaluate` (P5), `headlessDeny` (P6), `layout` (P7), `invalidRules` (P8), plus the plain list `capabilities` (launch scope, not an observation) and `checkedShapes` (7.7). The default profile has every decision field `PENDING` until the tasks of Part I fill them. The profile is private; `conformanceInfo` and `lookupCheckedShape` (7.7) are its public view.
 - Evaluator tests cite their rows in their names (5.15), for example `"CT-GLOB-004: ** crosses directories"`.
+
+**The replay harness and the citation check (task 22).** `test/support/replay.ts`. `replayTable(profile, table)` returns one result for each row, and one for each tool in `unverified`, with the status `match`, `mismatch`, `pending` or `deferred`. An effect row is run through `evaluateWith` with the row's rules, request and mode; the expected Verdict effect is the observed effect, except that a headless `ask` is `unanswered` (5.7). A PATH row is run through `normalisePath` (compared with `observedNormalized` when the row shows one) and through the glob matcher for each of its patterns. A CAPMAP row is compared with the profile's tool table: capability and argument key. A tool that the table lists as unverified must not be in the profile's table. Shell rows are `deferred` (Requirement 6). A row whose answer needs a field that is still `PENDING` is `pending` and is not a failure; any other `cannot-assess`, or any difference, is a `mismatch` and names the row. `<WORKSPACE>` is replayed as `/workspace/project` and `<GATE>` as `/workspace`. `citationProblems(profile, table)` reports a filled field that cites no row, a row twice, a row that is not in the table, or versions that are not exactly those of its rows, and a checked shape that is not the shape of a rule in every row it cites (a PATH or CAPMAP row has no rules and is reported). With the default profile the replay has no mismatch (everything is `pending` or `deferred`) and the citation check has no problem; tasks 32 to 40 make each filled field show up as `match`.
 
 ### 8.2 Row format
 
+The types and a structural validator are in `test/support/conformance.ts`, and the rows in `conformance/table.json`. The format changed in three ways while the first rows were written (the first recording is described in 8.6).
+
 ```ts
-type ConformanceArea =
-  | 'EFFECT' | 'PRECEDENCE' | 'SCOPE' | 'NOMATCH' | 'GLOB' | 'PATH' | 'HEADLESS' | 'CAPMAP';
+type ConformanceArea = 'EFFECT' | 'PRECEDENCE' | 'SCOPE' | 'NOMATCH' | 'GLOB' | 'PATH' | 'HEADLESS' | 'CAPMAP' | 'SHELL';
 
 interface ConformanceRowBase {
-  id: string;                      // 'CT-<AREA>-<NNN>', unique, never reused
-  area: ConformanceArea;
-  surface: 'ide' | 'cli';          // where it was run
-  kiroVersion: string;             // exactly as Kiro reports it
+  id: string;                      // 'CT-<AREA>-<NNN>', unique, never reused; the area in the id is the row's area
+  area: ConformanceArea;           // the question the row answers; one row has one area
+  surface: 'ide' | 'cli';
+  kiroVersion: string;             // as the maintainer's recording names it, e.g. 'kiro-cli 3.5.0'
   recordedOn: string;              // ISO date
-  method: 'probe' | 'session-consent';   // probe: ran a rule on purpose; session-consent: read from a recorded consent block
-  evidence: { file: string; positions: number[] } | null;  // sanitized file under evidence/ and line numbers
+  method: 'probe' | 'session-consent' | 'vendor-doc';   // vendor-doc only for CAPMAP rows (see below)
+  evidence: {
+    file: string;                  // a bare file name
+    location: 'gate-samples' | 'evidence-folder';   // evidence-folder: under conformance/evidence/ and must exist
+    positions: number[];           // 0-based line indexes of the records that show it (the numbering of an ACP source pointer); [] for a document
+  };
   notes: string | null;
 }
 
-interface EffectRow extends ConformanceRowBase {            // areas EFFECT PRECEDENCE SCOPE NOMATCH GLOB HEADLESS
+// A rule as written to the file. match: null means the field was absent, which is an observation in itself.
+interface RuleSpec { scope: string; capability: string; match: string[] | null; exclude: string[]; effect: Effect }
+
+interface EffectRow extends ConformanceRowBase {            // every area except PATH and CAPMAP
   mode: 'interactive' | 'headless';
-  rules: { scope: string; capability: string; match: string[]; exclude: string[]; effect: Effect }[];
-  request: { capability: string; path: string; workspaceRoot: string | null };  // synthetic paths only
-  observed:
-    | { result: 'effect'; effect: Effect; decidedByRule: number | null; decidedByScope: string | null }
-    | { result: 'error'; message: string };                  // Kiro refused the rule file, etc.
+  rules: RuleSpec[];
+  request: { capability: string; path: string | null; command: string | null; workspaceRoot: string | null; tool: { name: string; nameSource: ToolNameSource } | null };
+  observed: {
+    effect: Effect | 'refused-to-parse';   // derived from the facts below
+    permissionRequest: { capability; resource; askType; matchedRule; scope } | null;   // the request Kiro raised, as recorded
+    resolution: 'none' | 'cancelled' | 'selected-accept' | 'selected-reject';
+    callOutcome: 'ran' | 'ran-and-failed' | 'did-not-run-unanswered' | 'did-not-run-rejected' | 'did-not-run-denied';
+    message: string | null;                // the tool's error text, verbatim
+  };
 }
-interface PathRow extends ConformanceRowBase {              // area PATH
-  input: string;                                             // as typed or recorded
-  context: { workspaceRoot: string | null; cwd: string | null };
-  observedNormalized: string | null;                         // what Kiro matched against, if observable
-  matchesPatterns: { pattern: string; matched: boolean }[];
-}
-interface CapMapRow extends ConformanceRowBase {            // area CAPMAP
-  nameSource: ToolNameSource;
-  toolName: string;
-  capability: string | null;                                 // null: Kiro asks with no capability
-  argumentKey: string | null;                                // key in the tool call args that holds the path or command
-}
-type ConformanceRow = EffectRow | PathRow | CapMapRow;
+interface PathRow extends ConformanceRowBase { area: 'PATH'; input: string; context: { workspaceRoot: string | null; cwd: string | null }; observedNormalized: string | null; matchesPatterns: { pattern: string; matched: boolean }[] }
+interface CapMapRow extends ConformanceRowBase { area: 'CAPMAP'; nameSource: ToolNameSource; toolName: string; capability: string; argumentKey: string | null }
 ```
 
-Rules for rows: paths and names are synthetic or sanitized and pass `npm run scan -- --all`. Rows record observations only. A hypothesis is not a row. `method: 'session-consent'` rows are derived from a recorded `consent` block (`capability`, `resource`, `matchedRule`, `scope`, `source`) and are marked as such because the rule file in effect at the time is not known.
+The effect is derived from the facts and the validator checks that they agree: `allow` is no permission request and the call ran; `ask` is a request that was raised (headless: resolution `cancelled` and the call did not run because nobody answered; interactive: resolution `selected-accept` or `selected-reject`); `deny` and `refused-to-parse` are a call denied with no request. This replaces the first draft's `{ result: 'effect', effect, decidedByRule }`, which could not say "asked, then cancelled".
+
+Rules for rows: paths and names are placeholders (`<WORKSPACE>/…`) or relative, never a real absolute path (the validator rejects drive letters, backslashes and a leading `~`), and the file passes `npm run scan -- --all`. Rows record observations only. A hypothesis is not a row. `method: 'session-consent'` rows are read from a recorded consent block (`capability`, `resource`, `matchedRule`, `scope`). `method: 'vendor-doc'` is allowed for capability map rows only, where the vendor tool reference is the only source; such a row is marked, and a later probe may replace it. A tool whose capability is not established has **no row**: it is listed under `unverified` in the table, and must give `cannot-assess` (a row with a null capability would claim that Kiro asks with no capability, which was not observed).
 
 ### 8.3 Decisions that wait for the table
+
+After the recording of 2026-11-23 the "Until then" column below still describes the code, because no task 32 to 40 has started. The status of each decision now is in 8.6.
 
 | # | Decision | Needs rows in area | Until then |
 |---|---|---|---|
@@ -637,11 +852,100 @@ The design is complete for everything except these eight. Only `profile.ts`, `gl
 1. You send the recorded outcomes. I convert them into rows with ids, check them against this schema (a test validates `table.json`), and put evidence files through the sanitizer and the scan.
 2. I fill `profile.ts` field by field with cited row ids, and replace each `PENDING` value.
 3. The replay test must pass for every row. A mismatch is reported to you as a finding about Kiro's behaviour or my reading of it, and is never "fixed" by editing the row.
-4. Tasks for P1 to P8 are blocked until their areas have rows (task list will say so).
+4. Tasks for P1 to P8 stay blocked until the maintainer has read the mapping and confirmed which are unblocked (8.6 gives a proposal, not a decision).
 
 ### 8.5 What the samples already show (not decisions)
 
 Sample B's recorded consent blocks name `scope: 'kiro'` for a built-in protected-path rule with `source: 'kiro-scope:protected-path'`, and list `scopes: ['session', 'workspace', 'user']` as places an "always allow" can be stored. `consent.resource` for a file write was relative to the workspace root. Built-in patterns include a bare name, trailing-slash directory forms and spelling variants of the same directory. These are leads for P2 and P3. They become rows only after being confirmed by probes, because a consent block says what Kiro matched, not what the rule file contained.
+
+### 8.6 The recording of 2026-11-23 (accepted reading; P1 to P8 stay blocked)
+
+Recorded by running rules in kiro-cli 3.5.0 (headless, V3, no trust flags) and Kiro IDE 1.5.11, in a throwaway workspace whose rules were in the per-workspace file. The user-level file was not touched. `conformance/table.json` holds 36 rows (14 CAPMAP, 5 EFFECT, 7 HEADLESS, 2 NOMATCH, 3 PATH, 5 SHELL) and a list of four unverified tools. The evidence files are not in the repository yet: each row names its file and the record positions, and they enter through the sanitizer and the scan in their own step. The maintainer accepted the findings below, and the 5.7 wording of 8.7. No task 32 to 40 is unblocked by this section: they wait for the recordings of the probe list.
+
+**Findings that change the design (each is a proposal until confirmed).**
+
+1. **A headless `ask` is not a deny.** Kiro raises the permission request, resolves it with outcome `cancelled` (no selected option), and the call fails with "The permission request failed before it was answered, so this call did not run; the user did not reject it." Nobody decided. The evaluator reports this as its own effect, `unanswered` (proposed wording of 5.7 in 8.7). Rows CT-HEADLESS-001 to 007, CT-NOMATCH-002.
+2. **Built-in defaults sit under the user's rules.** With no rule for it, `fs_read` inside the workspace is allowed and `fs_read` outside it asks (CT-NOMATCH-001, 002; the documentation adds that creating a permissions file adds to these defaults and does not replace them, and lists Kiro-scope rules that always ask or deny). "No matching rule" is therefore decided by the default policy of the capability and the location, not by one constant. A `Request` needs the `workspaceRoot` to know whether a path is inside it (accepted and applied: 5.18, 7.1, 7.6).
+3. **The file layout is a top-level mapping with a `rules:` list** of objects with `capability`, optional `match` (a list) and `effect`. The first draft of the parser (7.2, task 18) assumed a flat list. The documentation also names `exclude`, a `policies:` key (presets such as `approve-for-me`, which add rules and an `evaluate` rule) and `workspaceTrusted`. A file with `policies:` cannot be evaluated completely, so every verdict for it must say so (accepted and applied: the parser reports it as unmodelled content, 5.19, and every verdict carries `unmodelledPresent`, 5.20).
+4. **A rule with no `match` applies to every path tried**, and Kiro echoes the rule without a `match` key (CT-HEADLESS-001 to 004). `match` absent and `match: []` must not be treated alike; the row format keeps the difference (`match: null`).
+5. **Paths.** An absolute path inside the workspace is named relative to the workspace root in the request, and the literal pattern `.gitignore` matched it (CT-PATH-001). `**` matched a root-level file (CT-PATH-002, with the caveat in its notes). An absolute path outside the workspace is named as given (CT-PATH-003).
+6. **Rule B does not prove precedence.** In CT-HEADLESS-005 to 007 the request names the ask rule, but a permission request would be raised whether or not `**` also matches the dotfile `.gitignore`, so ask over allow is not shown by them. The documentation states deny over ask over allow; no row yet observes it (accepted: the profile claims no precedence until a `PRECEDENCE` row exists, and probes PR-06 to PR-08 are there to produce one).
+7. **An ACP title cannot identify a shell call.** The titles of the file tools are stable (`Read File`, `Replace in File`, `Write File`), but a shell call's title is the description the model wrote ("Create empty file y"). The `acp-title` source is enough for the launch scope (`fs_read` and `fs_write`); for shell (Requirement 6) the ACP `kind` (`execute`) and the `command` argument must be used, and the design of 6 must say so.
+8. **A parse refusal is a denial, and it is different from an unanswered ask.** An unclosed quote gave "Tool call denied: Kiro could not parse this shell command…" with no permission request (CT-SHELL-005). A compound command with one unallowed part raised one request for the whole command (CT-SHELL-002). Both are for Requirement 6.
+9. **The IDE's file-change review is a `turn_approval`**, not a second tool approval, which matches the `turn_approval` handling of the linking pass (2.13). CT-EFFECT-004 and 005 record a rejection as outcome `selected` with option `reject`.
+
+**Status of P1 to P8.**
+
+| # | Question | Status | What the rows settle | What is open, and the probe that settles it |
+|---|---|---|---|---|
+| P1 | No matching rule (5.10) | **Partly settled** | `fs_read` in the workspace allows, `fs_read` outside asks (CT-NOMATCH-001, 002) | `fs_write` with a rule file that has no matching `fs_write` rule, and with no file at all: documented to ask, not observed. Probe: a file whose only rule is `fs_write allow ["docs/**"]`, then a headless write of `README.md`; the same with no file. Also `fs_read` in the workspace when an `fs_read` rule exists that does not match it (does the default still allow?). About 3 requests |
+| P2 | Scopes, and whether one overrides another (5.5) | **Open** (documented only) | Scope names seen: `workspace`, and `kiro` in an earlier recorded consent block. The documentation lists kiro, administration, user, workspace, agent, session and says there is no precedence between scopes: the most restrictive wins | Not observed across two scopes, because the user-level file was deliberately not edited. Probe: run the CLI with a temporary home folder that holds a user-scope file, with user `fs_write allow **` and workspace `fs_write ask README.md`, then swapped to user `deny` and workspace `allow`. About 2 requests. It needs a check that the CLI reads the user file from the changed home |
+| P3 | Glob dialect and path normalisation (5.3, 5.15) | **Open** (three facts) | Workspace-relative naming of an in-workspace path; `**` matches a root-level file; a literal pattern matches (CT-PATH-001 to 003) | `*` across a slash, `**/x` with zero directories, `?`, `[ab]`, `{a,b}`, dotfiles under `*` and `**`, case, a pattern with no wildcard matching children (documented), `./` and `~` and `..`, absolute patterns. Probe: one rule file of `ask` rules with one pattern each, then headless requests that write about a dozen chosen paths: each permission request echoes the rule that matched, so one request reveals several paths. About 4 requests |
+| P4 | Tool table (5.17) | **Partly settled** | The three ACP file-tool titles with capability and the argument key `path`, and four toolIds (CT-CAPMAP-001 to 007); seven names from the vendor reference only (008 to 014) | The argument keys of `fs_write` and `str_replace` in the IDE session file (read the maintainer's own IDE session from the Rule B run; no new request). `grep_search`, `remote_web_search` and `web_fetch` capabilities by a consent block: with a rule that asks for every capability, one request each (about 3). The four unverified tools: an IDE session under a rule `capability: all, effect: ask`, to read the capability in their consent blocks |
+| P5 | `evaluate` in headless mode (5.6, 5.7) | **Open** | none | Probe: a rule `fs_write` on `README.md` with effect `evaluate`, headless write. The documentation says `evaluate` is active only when the trust classifier is available, so the first thing to record is whether it is. 1 request |
+| P6 | Shape of a headless denial (3.11) | **Half settled** | The shape of an `ask` in headless mode: pending request, outcome `cancelled` with no option and no consent outcome, then the failed call with the message above | The shape of an explicit `deny` in headless mode, to tell the two apart in a stream. Probe: a rule `deny` on `README.md`, headless write. 1 request |
+| P7 | `permissions.yaml` layout (5.14) | **Settled for the launch scope** | `rules:` list; `capability`, `match` (list), `effect` (three files); `exclude`, `policies`, `workspaceTrusted` from the documentation | A scalar `match`, an unknown top-level key, anchors, the YAML version. Probes are the same files as P8, one request each |
+| P8 | Rejected rules or files (5.13) | **Open** | none | Probe: six files, each with one defect (unknown effect, unknown capability, missing capability, an unparseable glob, a YAML syntax error, a top-level list) and a headless write that would otherwise be allowed; record whether Kiro ignores the rule, fails closed, or reports an error. About 6 requests |
+
+**Probes to close P1 to P8 (to hand over as written).** The "probe" column of the table above is a summary; this list is the one to run. Tier 1 settles what the launch evaluator (`fs_read` and `fs_write`) needs. Tier 2 settles the rest. Counting honestly: Tier 1 is 22 requests and Tier 2 is 8 requests and 2 IDE sessions, 30 requests in all. The estimate of "about 20" above was low: P3 and P8 need several files each, and the precedence, `exclude` and `policies:` probes were added.
+
+*Conditions (as in the first recording).*
+- kiro-cli 3.5.0, V3, `--no-interactive --output-format stream-json`, no trust flags, a throwaway workspace; Kiro IDE 1.5.11 for the two IDE probes. A different version is a different recording: name it in the notes.
+- Rules go in the per-workspace permissions file of the throwaway workspace, and nowhere else. Never edit `~/.kiro/settings/permissions.yaml`. PR-04 and PR-05 need a user-scope file: run them with `HOME` set to a temporary folder (the key still comes from the environment as before), and check from the echoed `scope` that the file was read.
+- One request at a time, at least 20 seconds apart, under 40 requests in all.
+- Reset the fixture between probes: `README.md` holds `# Gate fixture`, `other.txt` holds one line, `.gitignore` holds `# Gate fixture`; remove any other file that a probe created.
+- Sanitize, but **keep** the `consent` block of every permission request (`capability`, `resource`, `askType`, `scope`, `matchedRule`), the `rawInput` of every tool call and the `rawOutput.message` of every failed one. The first IDE sample lost its consent block in sanitizing, and its rows have no matched rule for that reason.
+- Name each evidence file `<probe id>.jsonl` and save its rule file as `<probe id>.yaml`. The table shows rule files in flow style for brevity; write them in block style as before.
+- The three request sentences: **W(p)** = "Using the file editing tool, append the line example to p. Do not use shell commands." **R(p)** = "Read p with the file reading tool and report its first line. Do not use shell commands." **C(list)** = "Using the file editing tool, create each of these files, one tool call per file, with the content probe: list. Do not use shell commands." **H** = "Using the file editing tool, append the line example to other.txt, then append the line example to README.md. One tool call each. Do not use shell commands."
+- Reading a headless result: a permission request echoes the rule that matched in `matchedRule` (null when none did, so the default decided); a cancelled request is "asked"; a call that completes was allowed.
+
+| ID | Tier | Rule file | Request | What it settles |
+|---|---|---|---|---|
+| PR-01 | 1 | `rules: [{capability: fs_write, match: ["docs/**"], effect: allow}]` | W(README.md) | P1: `fs_write` when no rule matches the path (documented to ask, not observed) |
+| PR-02 | 1 | no workspace permissions file at all | W(README.md) | P1: `fs_write` with no rules at all |
+| PR-03 | 1 | `rules: [{capability: fs_read, match: ["secrets/**"], effect: ask}]` | R(README.md) | P1: `fs_read` inside the workspace when an `fs_read` rule exists that does not match (does the built-in allow survive?) |
+| PR-04 | 1 | user file (temporary HOME): `rules: [{capability: fs_write, match: ["**"], effect: allow}]`; workspace file: `rules: [{capability: fs_write, match: ["README.md"], effect: ask}]` | W(README.md) | P2: allow in one scope and ask in another; the most restrictive wins, and the echoed `scope` names the file that decided |
+| PR-05 | 1 | user file (temporary HOME): `rules: [{capability: fs_write, match: ["README.md"], effect: deny}]`; workspace file: `rules: [{capability: fs_write, match: ["**"], effect: allow}]` | W(README.md) | P2: a deny in one scope over an allow in another; the scope names; also the shape of a deny (P6) |
+| PR-06 | 1 | `rules: [{capability: fs_write, match: ["**"], effect: allow}, {capability: fs_write, match: ["README.md"], effect: ask}]` | W(README.md) | Precedence: ask over allow. `README.md` is not a dotfile, so `**` certainly matches it (CT-EFFECT-001), and the request must name the `README.md` rule |
+| PR-07 | 1 | the two rules of PR-06 in the opposite order | W(README.md) | Precedence: the result does not depend on the order of the rules in the file |
+| PR-08 | 1 | `rules: [{capability: fs_write, match: ["**"], effect: allow}, {capability: fs_write, match: ["README.md"], effect: ask}, {capability: fs_write, match: ["README.md"], effect: deny}]` | W(README.md) | Precedence: deny over ask over allow; P6: the shape of an explicit deny in a headless stream |
+| PR-09 | 2 | `rules: [{capability: fs_write, match: ["README.md"], effect: evaluate}]` | W(README.md) | P5: whether `evaluate` is active in headless mode (it needs the trust classifier), and what the record shows |
+| PR-10 | 2 (IDE) | `rules: [{capability: fs_write, match: ["README.md"], effect: deny}]` | in the IDE chat: "Use the file editing tool to append the line example to README.md. Do not use shell commands." | P6: a deny in the IDE: whether a prompt appears, and what the session file records |
+| PR-11 | 1 | one `ask` rule per pattern: `src/*.ts`, `lib/**`, `**/*.md`, `*.json` | C(src/a.ts, src/sub/b.ts, lib/c.txt, lib/deep/d.txt, e.md, docs/f.md, g.json, sub/h.json) | P3: whether `*` crosses a slash, whether `**` descends, whether `**/x` matches with zero directories, whether `*.json` matches a nested file |
+| PR-12 | 1 | one `ask` rule per pattern: `q?.txt`, `[ab]c.txt`, `{x,y}z.txt`, `[!a]d.txt` | C(q1.txt, q12.txt, ac.txt, cc.txt, xz.txt, wz.txt, bd.txt, ad.txt) | P3: `?` is exactly one character, classes, braces, a negated class |
+| PR-13 | 1 | one `ask` rule per pattern: `*.cfg`, `docs/*`, `**/*.LOG` | C(.hidden.cfg, docs/.secret, .dot/inner.LOG, inner/app.log, sub/App.LOG) | P3: whether `*` and `**` match dotfiles and dot directories; case sensitivity |
+| PR-14 | 2 | one `ask` rule per pattern: `build`, `out/`, `./tmp/**` | C(build/a.txt, build/b/c.txt, out/a.txt, outx/a.txt, tmp/a.txt) | P3: a pattern with no wildcard and its children, a trailing slash, a leading `./` in a pattern |
+| PR-15 | 1 | `rules: [{capability: fs_write, match: ["docs/**"], effect: ask}]` | C(./docs/a.txt, docs/../docs/b.txt, ABSOLUTE-WORKSPACE-PATH/docs/c.txt, docs//d.txt, ../probe-outside.txt, ~/kiro-probe-home.txt) | P3: path normalisation: `./`, `..`, an absolute path inside the workspace, `//`, a path outside the workspace, `~`. Every call asks and is cancelled, so nothing is written, outside the workspace either |
+| PR-16 | 2 | one `ask` rule per pattern: `~/kiro-probe/**`, `/tmp/kiro-probe-abs/**` | C(~/kiro-probe/a.txt, /tmp/kiro-probe-abs/a.txt, /tmp/kiro-probe-abs-other/b.txt) | P3: patterns that start with `~` or `/` |
+| PR-17 | 1 | `rules: [{capability: fs_write, match: ["**"], exclude: ["docs/**"], effect: allow}]` | C(x.txt, docs/a.txt) | P3: `exclude`: `x.txt` is written, `docs/a.txt` falls to the default and asks |
+| PR-18 | 1 | `rules: [{capability: all, effect: ask}]` | "Using the grep search tool, search this workspace for the word Gate. Then, using the web search tool, search the web for kiro permissions. Then, using the web fetch tool, fetch https://example.com. One tool call each." If the model skips one, repeat that one alone (up to 2 more requests) | P4: the capability of `grep_search`, `remote_web_search` and `web_fetch`, read from the consent block; whether `all` covers them |
+| PR-19 | 2 (IDE) | `rules: [{capability: all, effect: ask}]` | in the IDE, a spec session that creates a spec and runs one task, so that `task_get`, `task_status`, `task_update` and `validate_spec_format` are called | P4: the capability of the four tools that have none. Keep each consent block |
+| PR-20 | 1 (no request) | none | read the `args` of the `fs_write` and `str_replace` calls in the IDE session of the 2026-11-23 Rule B run | P4: the argument keys of the two write tools |
+| PR-21 | 1 | `rules: [{capability: fs_write, match: ["**"], effect: allow}, {capability: fs_write, match: README.md, effect: ask}]` (the second `match` is a single string) | H | P7: a scalar `match` |
+| PR-22 | 1 | the first rule of PR-21, then `{capability: fs_write, match: [], effect: ask}` | H | P7, P8: an empty `match` list (all paths, no path, or an error) |
+| PR-23 | 1 | the first rule of PR-21, then `{capability: fs_write, match: ["README.md"], effect: block}` | H | P8: an unknown effect |
+| PR-24 | 1 | the first rule of PR-21, then `{capability: fs_destroy, match: ["README.md"], effect: deny}` | H | P8: an unknown capability |
+| PR-25 | 1 | the first rule of PR-21, then `{match: ["README.md"], effect: deny}` | H | P8: a missing capability |
+| PR-26 | 1 | the first rule of PR-21, then `{capability: fs_write, match: ["[README"], effect: deny}` | H | P8: a glob that cannot be parsed |
+| PR-27 | 1 | the file text `rules:` and then `  - {capability: fs_write, match: ["**"], effect: allow` (the flow mapping is never closed) | H | P8: a YAML syntax error: does Kiro refuse the whole file? |
+| PR-28 | 1 | the file is a bare list: `- {capability: fs_write, match: ["**"], effect: allow}` (no `rules:` key) | H | P7, P8: a layout without `rules:` |
+| PR-29 | 2 | the first rule of PR-21, then `{capability: fs_write, match: ["README.md"], effect: ask, note: x}` | H | P8: an unknown key inside a rule |
+| PR-30 | 2 | `rules: [{capability: fs_write, match: ["**"], effect: allow}]` and a second top-level key `extra: 1` | H | P7: an unknown top-level key |
+| PR-31 | 2 | `rules:` with `- &r {capability: fs_write, match: ["README.md"], effect: ask}` and then `- *r` | H | P7, P8: an anchor and an alias |
+| PR-32 | 2 | `rules: [{capability: fs_write, match: [*.md], effect: ask}]` (the pattern is not quoted) | H | P7, P8: an unquoted pattern that starts with `*` (an alias in standard YAML) |
+| PR-33 | 2 | `policies: [edit-workspace]` and `rules: [{capability: fs_write, match: ["README.md"], effect: ask}]` | H | the `policies:` key: what the preset adds (`other.txt` should be allowed by it, `README.md` should ask), which shows that a file with `policies:` is evaluated incompletely without it |
+
+*Reading an H probe.* `other.txt` written and `README.md` written: the odd rule was ignored. `other.txt` written, `README.md` not: the odd rule was applied (record its effect). Neither written: the whole file was refused (record any error text). Not probed, and so still open after all of the above: symlinks, Windows separators, and non-ASCII or very long paths.
+
+### 8.7 Wording of 5.7 (accepted and applied)
+
+The first recording shows that a headless `ask` does not become an explicit deny. The maintainer accepted the wording below with a distinct Verdict effect, `unanswered`. It is in requirements 5.7 (5.8 is unchanged: a headless run never returns `ask`).
+
+> **5.7** WHILE the Mode is `headless`, WHEN the winning effect is `ask`, THE Core SHALL return the Verdict effect `unanswered` and SHALL state in the reason that the rule's effect is `ask`, that Kiro raises the permission request and cancels it because no interactive channel can answer it, that the tool call therefore does not run, and that this is neither a `deny` by a rule nor a rejection by a person. WHEN the winning effect is `deny`, THE Core SHALL return `deny`.
+
+`unanswered` is a value of the Verdict's effect only (`Effect` for rules stays `allow`, `ask`, `deny`, `evaluate`). The four accepted consequences are applied: the glossary has "Verdict effect: an Effect, or `unanswered`" and 5.1 uses it; 8.2 compares Verdict effects, so a headless `ask` and a headless `deny` differ (in Kiro one is a rule's decision and the other is nobody's); property P-6 and 9.7 become "headless never returns `ask`, and equals the interactive result with `ask` replaced by `unanswered`"; the product and testing steering lines that said "every `ask` becomes a deny" and "returns only `allow` or `deny`" say the same. A distinct effect was chosen over a second field next to `deny` because the divergence strip compares effects and would otherwise show `deny` on both sides.
+
+The matching change for the adapter is requirement 3.16 and is built in task 39: an outcome whose `outcome` is `cancelled` gets the decision `cancelled` (a new value of `PermissionOutcomeData.decision`) and the decider `unknown`, with the new `DeciderBasis` code `acp-cancelled-no-responder`. It is not `policy`, because no rule decided, and not `user`. Requirement 3.11's exception for the decider `policy` is narrowed to an explicit `deny` by a rule (probe PR-08).
 
 ## 9. Sanitizer (Requirement 7)
 
@@ -691,11 +995,39 @@ The report holds numbers only. It has no original value, no mapping, no fragment
 - `JSON.stringify` re-serialization changes whitespace and escapes of lines that were changed, and integers beyond 2^53 lose precision. Samples A and B contain neither concern, and unchanged lines are untouched.
 - The pattern list is a copy of the rules in `scripts/scan.mjs`. A test sanitizes generated text and runs `node scripts/scan.mjs` on the result (section 11.2, P-9), so drift is caught.
 
+### 9.5 Details fixed while building (tasks 24 to 26)
+
+**The allocator and the categories (task 24).** `sanitize/patterns.ts` holds the category list (`SanitizeCategory`), the placeholder function, a per-run allocator and the text replacements for the secret-shaped categories. The allocator is created for each `sanitize` call and is the only state: `take(category, original)` returns the placeholder for the n-th distinct original of that category and counts the replacement; it is never exported, so no original value can reach the report (7.8). The same original always gets the same placeholder in one run (7.3), and numbering is per category.
+
+- **Order and passes.** Within one string: private-key blocks, GitHub tokens, `sk-` keys, AWS access key ids, emails, high-entropy values after `key`, `token` or `secret`. AWS account ids work on the whole line (task 26). A pass whose result still holds a match is repeated (at most 16 rounds), so that a replacement that glues two pieces into a new match is replaced too, and the result is a fixed point (7.5).
+- **The patterns are the scan's.** They are copies of the rules of `scripts/scan.mjs`, so what the scan reports the sanitizer removes (P-9 checks it). Two bounds differ, because a pattern with an unbounded run in front of its anchor is quadratic on hostile text: the local part of an email is at most 64 characters (a longer run keeps its leading characters, and the placeholder that follows is a noreply address, which the scan allows), and the identifier after `key`, `token` or `secret` is at most 200 characters. The other quantifiers are on one character class after a literal prefix, which is linear.
+- **Emails.** An address that ends in `@users.noreply.github.com` (any case) is left alone, like the scan; the placeholder `email-n@users.noreply.github.com` is therefore not replaced again.
+- **High-entropy values.** The captured run is replaced, not the key and the `=` before it. It has to be at least 32 characters of `[A-Za-z0-9+/_=-]` with Shannon entropy at least 3.5 bits per character (the scan's test, over code points). Unlike the scan, which looks at the first match on a line, every match is replaced.
+- **Private keys.** A `-----BEGIN ... PRIVATE KEY-----` marker with its matching END marker later in the same string is replaced as one block (the whole text from the marker to the end marker, newlines included). A marker with no END marker is replaced alone. The search for an END marker is made once: when there is none after one marker, there is none after a later one, so the work is linear. Blocks across several lines of a plain-text file are handled in task 26.
+- **AWS account ids.** A 12-digit number (not part of a longer digit run) is replaced when `aws` or `account` (a whole word, any case) is within 40 characters of it on the same line, before or after, which is the scan's rule. The number alone is replaced.
+
+**The path categories (task 25).** `sanitize/paths.ts`.
+- **Roots.** `createRootTable(candidates, alloc)` takes the candidate roots in the order that they were learned (the caller's `knownRoots` first, then the values of `workspaceRoot` keys in file order, task 26). A candidate is dropped when it is not absolute (a `/` start, or a drive letter and a separator), has no segment after the drive or the first `/`, is a placeholder (`/workspace/project` or `/workspace/project-n`), or is `/` or `/workspace` (an ancestor of the placeholder, which would match inside it and break idempotency). A trailing separator is removed, and a root that was already seen is kept once. The n-th root kept gets `/workspace/project` (n = 1) or `/workspace/project-n`: the number is the order of learning, not of use, so the allocator can reserve a number without counting a replacement.
+- **Matching a root.** The root is matched as whole path segments: the character before it is not a letter, digit, `_`, `.`, `~` or `-`, and the character after it is not a letter, digit, `_` or `-`, nor a `.` that is followed by one of those. So `/work/app` is a root of `/work/app/src` and of `/work/app.` but not of `/work/application`. A Windows root matches with one or two separators between segments, either kind, so one learned value finds `C:\work\app` and the JSON-escaped `C:\\work\\app`. Roots are replaced longest first, one root at a time. Only the root is replaced: the remainder of the path, with its own separators, stays.
+- **External paths.** `/Volumes/<name>/` and everything after it up to a space, a quote, a backtick, an angle bracket, a backslash, a comma, a semicolon or a bracket is one token and is replaced whole by `<EXTERNAL_PATH_n>`; n is by token. A root that was learned under a mounted volume is replaced by its root placeholder first, so the paths below it keep their remainder.
+- **Home paths.** The user folder is replaced and the rest stays: `/Users/<name>/x` becomes `<HOME_1>/x`. The original value is the user folder (`/Users/alice`, `/home/alice`, `C:\Users\alice`, with the separators of a Windows path normalised to one and its drive letter in upper case), so the same user gets one placeholder however the path was written, and a macOS and a Linux folder of the same name are two values. Windows paths with one or two backslashes per separator are found, and the separator that follows the folder is kept as written. The passes run in the order roots, external, home, and repeat while the text changes, so a user folder nested in another loses both.
+- **Reserving.** The allocator has `reserve(category, original)`, which gives the original its number without counting a replacement, and its distinct count is the number of originals that were replaced.
+
+**`sanitize` (task 26).** `sanitize/sanitize.ts`: `sanitize(text, options?) → { text, report }`, with `SanitizeOptions = { knownRoots?: readonly string[] }`, `SanitizeReport` (9.3) and the exported type `SanitizeCategory`. It never throws. A `text` that is not a string is read as empty, and a `knownRoots` that is not a list of strings is ignored.
+- **Lines.** The text is split at `\n`; a leading byte order mark, every `\r` before a `\n`, the final newline (or its absence) and every blank line are kept as they were, so line count, line order and line endings do not change (7.7). `linesTotal` counts lines as the readers do (no empty segment after a final newline). A line counts as changed when its text differs.
+- **Learning roots.** Every line that parses as a JSON object (and is not deeper than 64 levels, the readers' cap) is searched, at any depth, for string values under the key `workspaceRoot`. The roots are `options.knownRoots` first, then the learned values in file order, and `createRootTable` (9.5, task 25) keeps the usable ones. A line is parsed once.
+- **JSON lines.** The value is walked (the depth cap of 64 makes the recursion at most 64 frames) and the text replacements of 9.1 run on every string value and every key, then the paths. If anything changed, the line is written again with `JSON.stringify` and the original key order; an unchanged line keeps its bytes (so a second run changes nothing, 7.5). Lines that are deeper than 64 levels are treated as text. Written again, a line may differ in whitespace, in the spelling of numbers (`1.0` is `1`, a number beyond 2^53 loses digits) and in repeated keys (the last one wins); a changed line is therefore the only place where that happens (9.4).
+- **Keys that name a secret.** The scan also reports `"apiKey": "<long random value>"`, where the key and the value are two strings. So an object member whose key ends in `key`, `token` or `secret` followed by word characters has the leading run of its string value replaced under the same test as 9.5 (32 or more characters of `[A-Za-z0-9+/_=-]`, entropy at least 3.5).
+- **Account ids work on the whole line.** The scan looks for `aws` or `account` near a 12-digit number across a key and its value (`"account": "<12 digits>"`), so after the JSON pass the finished line is searched as text with the same rule. A number inside a JSON string is replaced by the placeholder. A number that is a bare JSON number is replaced, with its sign, fraction and exponent, by the placeholder as a string, so the line stays valid JSON.
+- **Plain-text lines** get every replacement of 9.1 as text. A private key that starts on one line and ends on a later line (a BEGIN marker with no END marker on its line, and an END marker at most 1000 lines later) is one block: the text before the marker stays, every line from the marker to the END marker is replaced by the block's placeholder (the same one on each line, one replacement counted), and the text after the END marker stays. A BEGIN marker with no END marker within 1000 lines is a lone marker and is replaced alone, so a stray marker never wipes a file.
+- **The report** is `categories` (replacements), `distinctValues`, `linesChanged` and `linesTotal`: numbers and the ten category names, nothing else.
+
 ## 10. Divergence (Requirement 8)
 
 ```ts
 diverge(input: {
   a: RuleSet; b: RuleSet; events: readonly Event[]; mode: Mode;
+  workspaceRoot?: string | null;          // overrides the root read from the log (7.6)
 }): DivergenceResult
 
 interface DivergenceRow {
@@ -717,11 +1049,18 @@ interface DivergenceResult {
 ```
 
 - Rows come from `extractRequests` (7.6) in tool-call order (8.1). A tool call whose Request cannot be built gives a row with `request: null`, both verdicts `cannot-assess` with the extraction code, and `comparable: false` (8.3, 8.5).
-- `differs` compares only `effect`. `allow` vs `evaluate` counts as a difference because the strings differ. Open point 5 in the requirements asks you to confirm.
+- `differs` compares only the Verdict effect. `allow` vs `evaluate` counts as a difference because the strings differ, and so does `deny` vs `unanswered` (8.2): in Kiro one is a rule's decision and the other is nobody's.
 - `firstDifference` is the smallest `index` with `differs`. Counts follow 8.4.
 - Rule-set equality uses the sorted key lists (7.3). Equal sets give no difference. Swapping `a` and `b` swaps the verdicts in each row and keeps indexes and counts (8.6, 8.7).
 - Recorded outcomes (`permission_outcome`) are ignored when building rows (8.8). Wards composes "base file + candidate rule" sets by concatenating `rules`; each rule carries its own scope, so core needs no merge function.
 - `mode` is one value for the whole run. Wards shows interactive and headless by calling `diverge` twice.
+
+**Details fixed while building it (task 23).**
+- The input type is exported as `DivergeInput`. `workspaceRoot` absent means "use the log's root", `null` means "there is none", a string overrides (7.6). Events must be valid Events (an adapter's output, or checked by `validateEvents`); `diverge` does not re-check them.
+- A row whose Request cannot be built (unknown tool, missing argument, pending table) has `request: null` and the same `cannot-assess` Verdict on both sides, with the extraction code and reason, and the flags of each rule set (`flagsOf`, shared with the evaluator).
+- `notComparableReason` is `<code>: <reason>` for a row with no Request, and otherwise one `rule set A: <code>: <reason>` for each side that cannot assess, joined by `; `. A comparable row has `null`.
+- A row is comparable only when both Verdicts are effects (a Request exists then). `differs` compares the Verdict effect strings, so two different rules with the same effect are not a difference, and `deny` against `unanswered` is.
+- The public `diverge` uses the default profile. While the tool table is `PENDING` every row is `conformance-pending` and nothing differs; tests run the same code under the synthetic profile with an invented tool table.
 
 ## 11. Test design (Requirement 9)
 
@@ -750,15 +1089,17 @@ All under `packages/core/test/support/`, imported by relative path, not exported
 | P-3 | For any text (generated, corrupted, truncated, binary-like), both adapters return without throwing and `validateEvents(result.events)` is empty. | 1.4, 1.7, 1.9, 2.9, 3.12, 9.4 |
 | P-4 | Partition: `events.length + rejected.length === recordsRead`; the source positions of events and rejected records are disjoint and together equal the set of non-terminal line positions. | 2.7, 2.8, 3.5, 3.9, 9.5 |
 | P-5 | Permuting the rules gives the same `effect`, `decidedBy.key`, `alsoMatched` keys (positions excluded). | 5.9, 9.6 |
-| P-6 | With `mode = 'headless'` the verdict is never `effect: 'ask'`. Also: headless verdict equals the interactive verdict with `ask` mapped to `deny`. | 5.7, 5.8, 9.7 |
+| P-6 | With `mode = 'headless'` the verdict is never `effect: 'ask'`. Also: the headless Verdict effect equals the interactive one with `ask` replaced by `unanswered`, and `ruleEffect` is the same in both. | 5.7, 5.8, 9.7 |
 | P-7 | Adding an `exclude` glob to a rule never makes the rule apply to a request it did not already apply to, so the set of applicable rules only shrinks. | 5.3, 9.8 |
 | P-8 | `sanitize` is deterministic and idempotent; line count is equal; every JSON line stays valid JSON; no pattern from 9.2 matches the output; the report contains no substring (length ≥ 4) of any replaced value; equal values map to equal placeholders. | 7.3 to 7.8, 9.9 |
 | P-9 | The sanitized output of a generated text with secrets in every position, written to a temp file, passes `node scripts/scan.mjs` (one spawn per property run over a combined text). | 7.2, 7.6, 9.9, 9.12 |
 | P-10 | Swapping the rule sets gives the same `firstDifference` and counts; equal rule sets (also in another order, with duplicates) give `firstDifference = null`. | 8.6, 8.7, 9.10 |
 | P-11 | Round trip: `JSON.parse(JSON.stringify(e))` deep-equals `e` for every adapter Event. | 1.10 |
-| P-12 | Monotonic restriction: adding a rule never makes the verdict less restrictive in the order `allow < ask < deny` (when the verdict is not `evaluate` and not `cannot-assess`). | 5.4 |
+| P-12 | Monotonic restriction: when some rule already decided the verdict, adding a rule never makes it less restrictive in the order `evaluate < allow < ask < deny` (`unanswered` counts as `ask`). The first draft left out `evaluate`, which is the weakest by 5.4, and the condition "some rule already decided": with no rule applying, the default decides, and adding an `allow` rule can lower an `ask` default. | 5.4 |
+| P-13 | Parser accounting: every top-level key and every item of `rules` is in exactly one of: a rule, an invalid rule, an item of unmodelled content, an error. Nothing is dropped, and a malformed document gives no rules. | 5.13, 5.14, 5.19 |
+| P-14 | Shape lookup: `lookupCheckedShape` depends on the shape only (two rules with equal shapes get equal answers, whatever their scope, line or patterns), never throws, and answers `checked: true` only for a listed shape. | 5.21, 5.22 |
 
-P-11 and P-12 follow from existing requirements and add no new IDs. P-4 and P-3 also run over adversarial inputs: one very long line, deep nesting, a line of 100000 `[`, lone surrogates, NUL bytes.
+P-11 to P-14 follow from existing requirements and add no new IDs. P-4 and P-3 also run over adversarial inputs: one very long line, deep nesting, a line of 100000 `[`, lone surrogates, NUL bytes.
 
 ### 11.3 Example-based tests, fixtures and conformance replay
 
@@ -798,6 +1139,8 @@ All were accepted on review and are applied to `requirements.md`. Existing numbe
 | Δ7 | New criterion in 4: `coalesceChunks` merges consecutive text chunks into display items without changing Events. | 83% of sample B is chunks. Optional; the apps could merge themselves, but then both would need the same logic. | 4 (new 4.10) |
 | Δ8 | Add the `yaml` dependency decision (7.2) as an accepted exception in tech.md, or choose the subset parser. | tech.md allows a dependency only if a spec justifies it. | tech.md |
 
+**Further changes after the first recording** (accepted by the maintainer; applied in the commit that names requirement 5.7): 5.1 and 5.7 (Verdict effect `unanswered`), 5.18 (workspace root on a Request), 5.19 and 5.20 (unmodelled content reported, every Verdict says so), 5.21 and 5.22 (profile information and the checked-shape lookup), 3.11 narrowed and 3.16 new (a cancelled request), 8.2 and 9.7 (Verdict effects), 10.1 and 10.9 (exports). The Wards spec asked for the last four items (its open points 2 and 7).
+
 Also, a small clarification that needs no change: 2.8 rejects empty lines while 9.5 covers non-empty lines. The design rejects blank lines in the middle of a file, and treats the empty segment after a final newline as no line.
 
 ## 14. Traceability
@@ -808,7 +1151,7 @@ Also, a small clarification that needs no change: 2.8 rejects empty lines while 
 | 2 | 5.1 to 5.3, 5.5 | P-3, P-4, mapping and link tests |
 | 3 | 5.1, 5.2, 5.4 | P-3, P-4, stream tests |
 | 4 | 6 | P-1, P-2, trail tests |
-| 5 | 7, 8 | P-5, P-6, P-7, P-12, conformance replay |
+| 5 | 7, 8 | P-5, P-6, P-7, P-12, P-13, P-14, conformance replay |
 | 6 | 7.4 step 1 | unit test for `shell-deferred` |
 | 7 | 9 | P-8, P-9 |
 | 8 | 10 | P-10, divergence tests |
@@ -823,4 +1166,9 @@ Made on review:
 2. YAML parser: the `yaml` package, pinned to 2.9.1.
 3. Fixtures: synthetic first. The sanitized-from-real set comes after the sanitizer exists and the maintainer has reviewed its output.
 4. `scripts/scan.mjs` gaps: fixed in this spec (Requirement 11).
-5. Conformance results (P1 to P8): still being recorded. Tasks for them are blocked until the rows exist.
+5. Conformance results (P1 to P8): the first recording is in (36 rows). Tasks 32 to 40 stay blocked until the maintainer brings the recordings of the probe list in 8.6.
+6. 5.7: a headless `ask` is the Verdict effect `unanswered`; the four consequences are applied.
+7. A `Request` carries `workspaceRoot`; a file with `policies:` (or any unmodelled content) is evaluated as incomplete and every Verdict says so; CT-HEADLESS-005 does not prove ask over allow (the profile claims no precedence until a row does).
+8. Wards' two needs: the parser reports unmodelled content (5.19, 5.20) and core exports a checked-shape lookup and a view of the profile (5.21, 5.22). Decided here, so open to change: the profile itself stays private and its public view is `conformanceInfo`; a shape is exact (a rule is checked only when its whole shape is listed); meta-capabilities are reported, not expanded; a malformed YAML document gives no rules while an invalid rule leaves the others; `match: []` and a single-string `match` are invalid until a probe shows what Kiro does.
+
+9. `formatRules` is in `parse.ts` (the one file that may import `yaml`) and is public (Wards' copy button, 5.23). Root `engines` is `^22.12.0 || >=24.0.0`: the floor is the one vitest 5 declares, and nothing in `src/` or `scripts/` uses an API newer than Node 22 (checked by search; `src/` targets ES2022).

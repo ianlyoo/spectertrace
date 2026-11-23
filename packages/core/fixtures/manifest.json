@@ -37,6 +37,26 @@
       "description": "ACP stream with thought and message chunks, a tool call whose arguments arrive in pieces (empty, partial, then full) and completes, a second call that fails, and updates the adapter does not map (available commands, config options, a focus update, a plan). Shapes follow design 2.2; every value is invented."
     },
     {
+      "path": "synthetic/permissions-mixed.yaml",
+      "kind": "synthetic",
+      "description": "A permissions file with a policies key, workspaceTrusted, an unknown top-level key, two rules that are valid, two for capabilities that are not modelled, and nine invalid rules of different kinds. Used to check the line and reason of every item. Every value is invented."
+    },
+    {
+      "path": "synthetic/rules-a.yaml",
+      "kind": "synthetic",
+      "description": "Rule A of the 2026-11-23 recording: one fs_write rule with effect ask and no match field. The text is written out by hand and has the content of the recorded file."
+    },
+    {
+      "path": "synthetic/rules-b.yaml",
+      "kind": "synthetic",
+      "description": "Rule B of the 2026-11-23 recording: fs_write allow on ** and fs_write ask on .gitignore. The text is written out by hand and has the content of the recorded file."
+    },
+    {
+      "path": "synthetic/rules-shell.yaml",
+      "kind": "synthetic",
+      "description": "The shell rule of the 2026-11-23 recording: shell allow on git status (shell is not modelled yet, so the parser reports it as unmodelled). Written out by hand with the content of the recorded file."
+    },
+    {
       "path": "synthetic/session-approvals.jsonl",
       "kind": "synthetic",
       "description": "Session JSONL for linking: a request before its tool call (A) and after it (B), a shell approval whose request id has the run_command_ prefix and links through modelToolUseId (C), an unanswered request (D), an outcome with no request (E), a question (F), a turn approval (G), and a tool approval whose tool call is missing (H). Options include always-accept and reject. Every value is invented."

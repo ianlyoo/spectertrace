@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { validateEvents } from '../src/index.js';
 import type { Violation, ViolationCode } from '../src/index.js';
+import { outcomeEv, requestEv } from './support/builders.js';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = Record<string, any>;
@@ -65,7 +66,7 @@ const toolRef = { name: 'read_file', nameSource: 'ide-tool-name' };
 function log(): Loose[] {
   return [
     ev(0, 'prompt', { text: 'hello' }, { actor: 'user' }),
-    ev(1, 'message', { text: 'hi', channel: 'say', partial: false }),
+    ev(1, 'message', { text: 'hi', channel: 'say', partial: false, turnId: 't1' }),
     ev(2, 'tool_call', { toolCallId: 'c1', tool: toolRef, args: { path: 'a.txt' }, phase: 'start', status: 'pending', toolKind: null }),
     ev(
       3,
@@ -82,7 +83,7 @@ function log(): Loose[] {
         options: [{ optionId: 'accept', name: 'Accept', kind: 'allow_once' }],
         gatesOrder: 2,
         resolved: true,
-        trigger: { capability: 'fs_read', resource: 'a.txt', askType: 'implicit', scope: null, source: null, matchedRule: { effect: 'ask' } },
+        trigger: { capability: 'fs_read', resource: 'a.txt', askType: 'implicit', scope: null, source: null, matchedRule: { effect: 'ask' }, workspaceRoot: '/workspace/project' },
       },
       { actor: 'policy' },
     ),
@@ -205,6 +206,21 @@ describe('validateEvents: one test per violation code', () => {
     const c = log();
     delete (c[3] as Loose)['data'].options[0].kind;
     expectViolations(c, [{ order: 3, field: 'data.options[0].kind', code: 'missing-field' }]);
+  });
+
+  it('[5.18] the workspace root of a trigger: text and null are valid; missing or another type is reported at its field', () => {
+    const present = log();
+    expect((present[3] as Loose)['data'].trigger.workspaceRoot).toBe('/workspace/project');
+    expect(validateEvents(present)).toEqual([]);
+    const none = log();
+    (none[3] as Loose)['data'].trigger.workspaceRoot = null;
+    expect(validateEvents(none)).toEqual([]);
+    const missing = log();
+    delete (missing[3] as Loose)['data'].trigger.workspaceRoot;
+    expectViolations(missing, [{ order: 3, field: 'data.trigger.workspaceRoot', code: 'missing-field' }]);
+    const wrong = log();
+    (wrong[3] as Loose)['data'].trigger.workspaceRoot = 5;
+    expectViolations(wrong, [{ order: 3, field: 'data.trigger.workspaceRoot', code: 'bad-type' }]);
   });
 
   it('[1.9] unexpected-field (event and data)', () => {
@@ -359,6 +375,13 @@ describe('validateEvents: one test per violation code', () => {
     (d[4] as Loose)['data'].gatesOrder = 3; // a request, not a tool call
     const got2 = validateEvents(d);
     expect(got2).toContainEqual(expect.objectContaining({ order: 4, field: 'data.gatesOrder', code: 'bad-link' }));
+  });
+
+  it('[4.5] bad-link: an outcome that comes before the request it answers', () => {
+    const events = [outcomeEv(0, { requestOrder: 1 }), requestEv(1, { resolved: true })];
+    expectViolations(events, [{ order: 0, field: 'data.requestOrder', code: 'bad-link' }]);
+    // The same pair in the right order is valid.
+    expect(validateEvents([requestEv(0, { resolved: true }), outcomeEv(1, { requestOrder: 0 })])).toEqual([]);
   });
 
   it('[2.5] resolved-without-outcome', () => {

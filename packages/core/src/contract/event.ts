@@ -61,6 +61,9 @@ export interface MessageData {
   channel: 'say' | 'reasoning';
   // True for a streamed fragment (ACP chunks).
   partial: boolean;
+  // The turn the record belongs to, as recorded (the session file's assistant records and the ACP chunks both
+  // carry one), or null. Chunk merging joins fragments only within one turn (4.10).
+  turnId: string | null;
 }
 
 // 1.6: tool name and arguments as recorded. `null` when the record does not give them.
@@ -97,6 +100,9 @@ export interface PermissionTrigger {
   scope: string | null;
   source: string | null;
   matchedRule: JsonObject | null;
+  // The root of the run, as the consent block names it. A fact about the run, not about a decision, so the evaluator
+  // may use it (5.18). null when the block does not name one.
+  workspaceRoot: string | null;
 }
 
 export interface PermissionRequestData {

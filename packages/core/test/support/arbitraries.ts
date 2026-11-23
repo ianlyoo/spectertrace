@@ -76,7 +76,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
   withPicks(
     fc.record({
       kind: fc.constant('message' as const),
-      data: fc.record({ text: arbString, channel: fc.constantFrom('say' as const, 'reasoning' as const), partial: fc.boolean() }),
+      data: fc.record({ text: arbString, channel: fc.constantFrom('say' as const, 'reasoning' as const), partial: fc.boolean(), turnId: keyN('turn-1', 'turn-2') }),
     }),
   ),
   withPicks(
@@ -119,6 +119,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
             scope: strN,
             source: strN,
             matchedRule: fc.option(arbJsonObject, { nil: null }),
+            workspaceRoot: strN,
           }),
           { nil: null },
         ),
@@ -268,3 +269,23 @@ export const arbAction: fc.Arbitrary<TestAction> = fc.oneof(
 );
 
 export const arbActions: fc.Arbitrary<TestAction[]> = fc.array(arbAction, { maxLength: 12 });
+
+// --- Logs for chunk merging ---
+
+// Mostly partial messages (fragments) drawn from small pools of channel, turn and origin, so that neighbours often
+// could merge and often differ in exactly one respect. A few non-partial messages and other Events break runs.
+const arbFragmentItem: fc.Arbitrary<LogItem> = fc
+  .record({
+    channel: fc.constantFrom('say' as const, 'reasoning' as const),
+    turnId: fc.constantFrom<string | null>(null, 'turn-1', 'turn-2'),
+    origin: fc.constantFrom<Origin>('acp-stream', 'acp-stream', 'acp-stream', 'session-jsonl'),
+    text: fc.oneof({ weight: 4, arbitrary: fc.string({ maxLength: 6 }) }, { weight: 1, arbitrary: fc.constantFrom('', ' ', '\ud83d', '\ude00', '\n') }),
+    partial: fc.constantFrom(true, true, true, true, true, false),
+  })
+  .map(({ channel, turnId, origin, text, partial }): LogItem => ({ kind: 'message', data: { text, channel, partial, turnId }, opts: { origin } }));
+
+const arbBreakItem: fc.Arbitrary<LogItem> = fc.constantFrom<LogItem>({ kind: 'tool_call' }, { kind: 'usage' }, { kind: 'prompt' }, { kind: 'unrecognized' }, { kind: 'hook_run' }, { kind: 'turn_boundary' });
+
+export const arbChunkyLog: fc.Arbitrary<Event[]> = fc
+  .array(fc.oneof({ weight: 8, arbitrary: arbFragmentItem }, { weight: 2, arbitrary: arbBreakItem }), { maxLength: 40 })
+  .map((items) => buildLog(items));

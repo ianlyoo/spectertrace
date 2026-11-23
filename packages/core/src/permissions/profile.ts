@@ -1,0 +1,173 @@
+// The conformance profile (design 8.1, 7.7; requirements 5.10, 5.21, 5.22).
+//
+// The profile is what Core knows about Kiro's behaviour, and where each piece of it came from. Every decision field is
+// either `PENDING` or `{ value, rows, versions }`: the value, the Conformance rows that justify it, and the Kiro
+// versions of those rows. The evaluator never guesses: when it needs a field that is still pending it says so
+// (`conformance-pending`). The default profile has every decision pending, until the tasks that read the recordings
+// fill them in.
+//
+// The profile itself is private to Core. Its public view is `conformanceInfo` and `lookupCheckedShape` (10.9).
+
+import type { GlobOptions } from './glob.js';
+import { readShapeInput, shapeKey, shapeOf } from './shape.js';
+import type { CheckedShapeEntry, RuleShape, ShapeInput } from './shape.js';
+import type { ToolRow } from './tools.js';
+import type { Effect } from './rules.js';
+
+export const PENDING = 'PENDING' as const;
+export type Pending = typeof PENDING;
+
+export interface Filled<T> {
+  readonly value: T;
+  // Conformance row ids (CT-AREA-NNN) that justify the value.
+  readonly rows: readonly string[];
+  // The Kiro versions of those rows, as the rows name them.
+  readonly versions: readonly string[];
+}
+
+export type Field<T> = Pending | Filled<T>;
+
+// A decision that no code reads a value from yet. Filling it records its rows and versions, so that the profile
+// information lists it as settled.
+export type Recorded = Field<null>;
+
+export type DecisionId = 'P1' | 'P2' | 'P3' | 'P4' | 'P5' | 'P6' | 'P7' | 'P8';
+
+// How a path is rewritten before it is matched (decision P3). The options are mechanisms; the values come from rows.
+export interface PathPolicy {
+  // An absolute path under the workspace root is rewritten relative to it.
+  readonly relativeToRoot: boolean;
+  // `./` segments are removed.
+  readonly dropDotSegments: boolean;
+  // `a/../b` becomes `b`; a `..` that goes above the start stays.
+  readonly resolveDotDot: boolean;
+  // `a//b` becomes `a/b`.
+  readonly collapseSeparators: boolean;
+  readonly stripTrailingSlash: boolean;
+  // `literal`: a `~` is an ordinary character. `unsupported`: expanding it needs a home folder, which a Request does
+  // not carry, so a path that starts with `~` cannot be assessed.
+  readonly tilde: 'literal' | 'unsupported';
+}
+
+// The built-in default when no rule applies (decision P1), for each capability, inside and outside the workspace.
+export interface NoMatchDefault {
+  readonly inside: Effect;
+  readonly outside: Effect;
+}
+export type NoMatchPolicy = Readonly<Record<string, NoMatchDefault>>;
+
+export interface ConformanceProfile {
+  // The capabilities that Core evaluates (the launch scope). Not an observation.
+  readonly capabilities: readonly string[];
+  // P1
+  readonly noMatch: Field<NoMatchPolicy>;
+  // P2: scope names, and whether one overrides another. No code reads it yet.
+  readonly scopes: Recorded;
+  // P3
+  readonly path: Field<PathPolicy>;
+  readonly glob: Field<GlobOptions>;
+  // P4
+  readonly tools: Field<readonly ToolRow[]>;
+  // P5: what a winning `evaluate` becomes in headless mode.
+  readonly headlessEvaluate: Field<'evaluate' | 'unanswered'>;
+  // P6: the shape of an explicit deny in a headless stream. No code reads it yet.
+  readonly headlessDeny: Recorded;
+  // P7: the layout of the file. The parser reads the observed layout; this records what is still open.
+  readonly layout: Recorded;
+  // P8: what Kiro does with an invalid rule or file. No code reads it yet.
+  readonly invalidRules: Recorded;
+  // The shapes that Kiro was seen to treat as recorded (7.7).
+  readonly checkedShapes: readonly CheckedShapeEntry[];
+}
+
+export const DEFAULT_PROFILE: ConformanceProfile = {
+  capabilities: ['fs_read', 'fs_write'],
+  noMatch: PENDING,
+  scopes: PENDING,
+  path: PENDING,
+  glob: PENDING,
+  tools: PENDING,
+  headlessEvaluate: PENDING,
+  headlessDeny: PENDING,
+  layout: PENDING,
+  invalidRules: PENDING,
+  checkedShapes: [],
+};
+
+// One entry for each decision field, in the order that the information lists them.
+export type DecisionField = 'noMatch' | 'scopes' | 'path' | 'glob' | 'tools' | 'headlessEvaluate' | 'headlessDeny' | 'layout' | 'invalidRules';
+
+export const DECISIONS: readonly { readonly id: DecisionId; readonly field: DecisionField; readonly summary: string }[] = [
+  { id: 'P1', field: 'noMatch', summary: 'the default when no rule applies, for each capability inside and outside the workspace' },
+  { id: 'P2', field: 'scopes', summary: 'the scopes, and whether one can override another' },
+  { id: 'P3', field: 'path', summary: 'path normalisation' },
+  { id: 'P3', field: 'glob', summary: 'glob matching' },
+  { id: 'P4', field: 'tools', summary: 'the tool table: which capability each tool call falls under, and which argument holds the path' },
+  { id: 'P5', field: 'headlessEvaluate', summary: 'what an evaluate effect does in a headless run' },
+  { id: 'P6', field: 'headlessDeny', summary: 'the shape of an explicit deny in a headless stream' },
+  { id: 'P7', field: 'layout', summary: 'the layout of permissions.yaml' },
+  { id: 'P8', field: 'invalidRules', summary: 'what Kiro does with an invalid rule or file' },
+];
+
+// A reason for a verdict that waits for pending fields, naming the fields and the decisions they wait for.
+export function pendingReason(fields: readonly DecisionField[]): string {
+  const named = fields.map((field) => {
+    const d = DECISIONS.find((x) => x.field === field) as (typeof DECISIONS)[number];
+    return `${d.summary} (decision ${d.id})`;
+  });
+  return `the verdict needs Kiro behaviour that is not recorded yet: ${named.join('; ')}`;
+}
+
+// --- the public view of the profile (5.21, 5.22) ---
+
+export interface PendingDecision {
+  readonly decision: DecisionId;
+  readonly field: string;
+  readonly summary: string;
+}
+
+export interface ConformanceInfo {
+  // The Kiro versions of the rows that the filled fields and the checked shapes cite, sorted, without repeats.
+  readonly versions: readonly string[];
+  readonly checkedShapes: number;
+  readonly pending: readonly PendingDecision[];
+}
+
+export function infoOf(profile: ConformanceProfile): ConformanceInfo {
+  const versions = new Set<string>();
+  const pending: PendingDecision[] = [];
+  for (const d of DECISIONS) {
+    const field = profile[d.field];
+    if (field === PENDING) pending.push({ decision: d.id, field: d.field, summary: d.summary });
+    else for (const v of field.versions) versions.add(v);
+  }
+  for (const entry of profile.checkedShapes) for (const v of entry.versions) versions.add(v);
+  return { versions: [...versions].sort(), checkedShapes: profile.checkedShapes.length, pending };
+}
+
+// Read-only information about the profile of this build: which Kiro versions its behaviour comes from, how many
+// shapes it checks, and which decisions are still pending. A new object on every call.
+export function conformanceInfo(): ConformanceInfo {
+  return infoOf(DEFAULT_PROFILE);
+}
+
+export type ShapeLookup =
+  | { readonly checked: true; readonly shape: RuleShape; readonly versions: readonly string[]; readonly rows: readonly string[] }
+  | { readonly checked: false; readonly shape: RuleShape | null; readonly reason: 'capability-not-modelled' | 'not-in-profile' | 'not-a-rule' };
+
+export function lookupShapeWith(profile: ConformanceProfile, rule: unknown): ShapeLookup {
+  const input: ShapeInput | null = readShapeInput(rule);
+  if (input === null) return { checked: false, shape: null, reason: 'not-a-rule' };
+  const shape = shapeOf(input);
+  if (!profile.capabilities.includes(shape.capability)) return { checked: false, shape, reason: 'capability-not-modelled' };
+  const key = shapeKey(shape);
+  const entry = profile.checkedShapes.find((e) => shapeKey(e.shape) === key);
+  if (entry === undefined) return { checked: false, shape, reason: 'not-in-profile' };
+  return { checked: true, shape, versions: [...entry.versions], rows: [...entry.rows] };
+}
+
+// Whether the shape of a valid Rule is one that Kiro was seen to treat as the profile records, and if so which Kiro
+// versions and which Conformance rows say so. It looks at the shape only. It never throws.
+export function lookupCheckedShape(rule: ShapeInput): ShapeLookup {
+  return lookupShapeWith(DEFAULT_PROFILE, rule);
+}
