@@ -225,6 +225,10 @@ function mapOutcome(rec: NormalizedRecord): EventBody {
     deciderBasis: answered ? 'ide-option-selected' : 'no-selection-recorded',
     requestOrder: null, // set by linking
     gatesOrder: null, // set by linking
+    askId: str(get(meta, 'askId')),
+    toolCallId: str(get(f, 'toolCallId')),
+    modelToolUseId: str(get(f, 'modelToolUseId')),
+    consentRound: int(get(f, 'consentRound')) ?? int(get(meta, 'consentRound')),
   };
   return { kind: 'permission_outcome', actor: decider === 'user' ? 'user' : 'policy', data };
 }

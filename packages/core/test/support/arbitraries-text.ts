@@ -41,6 +41,8 @@ const plausibleString = fc.oneof(
       '', 'accept', 'always-accept', 'reject', 'always-reject', 'selected', 'answered', 'tool_approval', 'user_input',
       'tool_call_approval', 'turn_approval', 'question', 'Reasoning', 'Say', 'invocation', 'run_command', 'read_file',
       'execute_bash', 'read_files', 'creditSplit', 'contextUsage', 'end_turn', 'pending', 'completed', 'success',
+      // Keys that requests, outcomes and tool calls share, so that linking has something to link.
+      'ask-1', 'ask-2', 'tool-1', 'tool-2', 'run_command_tool-1', 'run_command_tool-2',
     ),
   },
 );
@@ -49,7 +51,15 @@ const plausibleString = fc.oneof(
 const field = (plausible: fc.Arbitrary<JsonValue>): fc.Arbitrary<JsonValue> =>
   fc.oneof({ weight: 6, arbitrary: plausible }, { weight: 1, arbitrary: arbJson });
 
+// Values that requests, outcomes and tool calls share, so that linking finds pairs often (design 5.5).
+const pick = (...values: string[]): fc.Arbitrary<JsonValue> => fc.constantFrom(...values);
+const callIds = fc.oneof({ weight: 5, arbitrary: pick('tool-1', 'tool-2', 'run_command_tool-1', 'run_command_tool-2', 'turn_approval_1') }, { weight: 1, arbitrary: plausibleString });
+const askIds = fc.oneof({ weight: 5, arbitrary: pick('ask-1', 'ask-2', 'ask-3') }, { weight: 1, arbitrary: plausibleString });
+const optionIds = pick('accept', 'always-accept', 'reject', 'always-reject', 'Build a Feature', 'custom');
+const optionKinds = pick('allow_once', 'allow_always', 'reject_once', 'reject_always', 'other_kind');
+
 const optionLike = fc.oneof(
+  { weight: 4, arbitrary: fc.record({ optionId: optionIds, name: plausibleString, kind: optionKinds }, { requiredKeys: [] }) },
   fc.record({ optionId: plausibleString, name: plausibleString, kind: plausibleString }, { requiredKeys: [] }),
   fc.record({ title: plausibleString, description: plausibleString, recommended: fc.boolean() }, { requiredKeys: [] }),
   arbJsonObject,
@@ -73,9 +83,9 @@ const kiroMetaLike = fc.record(
     toolId: plausibleString,
     command: plausibleString,
     consent: fc.oneof(consentLike, arbJson),
-    consentRound: fc.integer({ min: 0, max: 4 }),
-    askId: plausibleString,
-    askKind: plausibleString,
+    consentRound: fc.integer({ min: 1, max: 2 }),
+    askId: askIds,
+    askKind: fc.oneof({ weight: 5, arbitrary: pick('tool_call_approval', 'turn_approval', 'question') }, { weight: 1, arbitrary: plausibleString }),
     consentOutcome: fc.oneof(fc.record({ scope: plausibleString, applied: fc.boolean() }, { requiredKeys: [] }), arbJson),
     requester: arbJsonObject,
   },
@@ -86,24 +96,24 @@ const metaLike = fc.oneof({ weight: 5, arbitrary: fc.record({ kiro: field(kiroMe
 
 const FIELD_GENERATORS: Record<string, fc.Arbitrary<JsonValue>> = {
   content: field(plausibleString),
-  operationType: field(plausibleString),
-  toolCallId: field(plausibleString),
+  operationType: field(fc.oneof({ weight: 5, arbitrary: pick('Reasoning', 'Say') }, { weight: 1, arbitrary: plausibleString })),
+  toolCallId: field(callIds),
   toolName: field(plausibleString),
   args: field(arbJsonObject),
   status: field(plausibleString),
   kind: field(plausibleString),
   actionType: field(plausibleString),
   success: field(fc.boolean()),
-  interactionType: field(plausibleString),
+  interactionType: field(fc.oneof({ weight: 5, arbitrary: pick('tool_approval', 'user_input') }, { weight: 1, arbitrary: plausibleString })),
   question: field(plausibleString),
   options: field(fc.array(optionLike, { maxLength: 4 })),
-  consentRound: field(fc.integer({ min: 0, max: 4 })),
-  modelToolUseId: field(plausibleString),
-  outcome: field(plausibleString),
-  selectedOption: field(plausibleString),
-  key: field(plausibleString),
+  consentRound: field(fc.integer({ min: 1, max: 2 })),
+  modelToolUseId: field(fc.oneof({ weight: 5, arbitrary: pick('tool-1', 'tool-2') }, { weight: 1, arbitrary: plausibleString })),
+  outcome: field(fc.oneof({ weight: 5, arbitrary: pick('selected', 'answered') }, { weight: 1, arbitrary: plausibleString })),
+  selectedOption: field(fc.oneof({ weight: 5, arbitrary: optionIds }, { weight: 1, arbitrary: plausibleString })),
+  key: field(fc.oneof({ weight: 5, arbitrary: pick('creditSplit', 'contextUsage') }, { weight: 1, arbitrary: plausibleString })),
   value: field(arbJson),
-  stopReason: field(plausibleString),
+  stopReason: field(fc.oneof({ weight: 5, arbitrary: pick('end_turn', 'max_tokens') }, { weight: 1, arbitrary: plausibleString })),
   executionId: field(plausibleString),
   turnId: field(plausibleString),
   elapsedTime: field(fc.integer({ min: 0, max: 100000 })),
@@ -152,9 +162,10 @@ const arbTimestamp: fc.Arbitrary<JsonValue> = fc.oneof(
   { weight: 1, arbitrary: arbJson },
 );
 
-// One session record as a JSON object: the envelope `{ id, timestamp, payload }`. Sometimes the envelope is wrong.
-export const arbSessionEnvelope: fc.Arbitrary<JsonObject> = fc
-  .tuple(arbSessionTypeName.chain(payloadFor), arbTimestamp, fc.boolean(), fc.oneof({ weight: 12, arbitrary: fc.constant(true) }, { weight: 1, arbitrary: fc.constant(false) }))
+// A session record as a JSON object: the envelope `{ id, timestamp, payload }`. Sometimes the envelope is wrong.
+const envelopeOf = (payload: fc.Arbitrary<JsonObject>): fc.Arbitrary<JsonObject> =>
+  fc
+  .tuple(payload, arbTimestamp, fc.boolean(), fc.oneof({ weight: 12, arbitrary: fc.constant(true) }, { weight: 1, arbitrary: fc.constant(false) }))
   .chain(([payload, timestamp, hasTimestamp, goodEnvelope]) =>
     goodEnvelope
       ? fc.constant<JsonObject>({ id: 'syn', ...(hasTimestamp ? { timestamp } : {}), payload })
@@ -165,6 +176,15 @@ export const arbSessionEnvelope: fc.Arbitrary<JsonObject> = fc
           arbJsonObject,
         ),
   );
+
+// Any record type, with fields that may be missing or wrong.
+export const arbSessionEnvelope: fc.Arbitrary<JsonObject> = envelopeOf(arbSessionTypeName.chain(payloadFor));
+
+// Records that take part in linking, with keys from the shared pools, so that requests, outcomes and tool calls
+// in one text often belong together.
+const arbLinkingEnvelope: fc.Arbitrary<JsonObject> = fc
+  .constantFrom('pending_interaction', 'pending_interaction', 'interaction_resolved', 'interaction_resolved', 'tool_call')
+  .chain((type) => envelopeOf(payloadFor(type)));
 
 // Damages a line: cut it, drop a character, add a stray character, or break a quote.
 export function corrupt(line: string): fc.Arbitrary<string> {
@@ -185,7 +205,8 @@ export function corrupt(line: string): fc.Arbitrary<string> {
 
 // A line of session text: usually a good record, sometimes a damaged one, a blank, JSON that is not an object, or junk.
 export const arbSessionLine: fc.Arbitrary<string> = fc.oneof(
-  { weight: 10, arbitrary: arbSessionEnvelope.map((e) => JSON.stringify(e)) },
+  { weight: 8, arbitrary: arbSessionEnvelope.map((e) => JSON.stringify(e)) },
+  { weight: 8, arbitrary: arbLinkingEnvelope.map((e) => JSON.stringify(e)) },
   { weight: 3, arbitrary: arbSessionEnvelope.chain((e) => corrupt(JSON.stringify(e))) },
   { weight: 1, arbitrary: fc.constantFrom('', ' ', '\t') },
   { weight: 1, arbitrary: fc.constantFrom('[]', '"x"', '5', 'null', '{"a":-0}', '{"a":1e999}') },
@@ -196,3 +217,123 @@ export const arbSessionLine: fc.Arbitrary<string> = fc.oneof(
 export const arbSessionText: fc.Arbitrary<string> = fc
   .tuple(fc.array(arbSessionLine, { maxLength: 14 }), fc.constantFrom('\n', '\r\n'), fc.boolean(), fc.boolean())
   .map(([lines, eol, finalEol, bom]) => (bom ? '\uFEFF' : '') + lines.join(eol) + (finalEol && lines.length > 0 ? eol : ''));
+
+// --- Approval sessions: requests, outcomes and tool calls interleaved, with the expected links known ---
+
+export type ApprovalStyle = 'exact' | 'prefixed' | 'missing-call' | 'question' | 'turn';
+export type ApprovalOption = 'accept' | 'always-accept' | 'reject' | 'always-reject';
+
+export interface ApprovalUnit {
+  style: ApprovalStyle;
+  // The request comes before the tool call it gates (only meaningful when there is a tool call).
+  requestFirst: boolean;
+  answered: boolean;
+  option: ApprovalOption;
+  // 0-based line indexes in the text. Every line is a valid record, so a line index is also the Event order.
+  toolLine: number | null;
+  requestLine: number;
+  outcomeLine: number | null;
+}
+
+export interface ApprovalSession {
+  text: string;
+  units: ApprovalUnit[];
+}
+
+const OPTION_KIND: Record<ApprovalOption, string> = {
+  accept: 'allow_once',
+  'always-accept': 'allow_always',
+  reject: 'reject_once',
+  'always-reject': 'reject_always',
+};
+export const APPROVAL_EXPECTED_DECISION: Record<ApprovalOption, 'accept' | 'reject'> = {
+  accept: 'accept',
+  'always-accept': 'accept',
+  reject: 'reject',
+  'always-reject': 'reject',
+};
+export const APPROVAL_EXPECTED_KIND = OPTION_KIND;
+
+const approvalOptions = (Object.keys(OPTION_KIND) as ApprovalOption[]).map((optionId) => ({ optionId, name: optionId, kind: OPTION_KIND[optionId] }));
+
+interface UnitSpec {
+  style: ApprovalStyle;
+  requestFirst: boolean;
+  answered: boolean;
+  option: ApprovalOption;
+}
+
+const arbUnitSpec: fc.Arbitrary<UnitSpec> = fc.record({
+  style: fc.constantFrom<ApprovalStyle>('exact', 'prefixed', 'missing-call', 'question', 'turn'),
+  requestFirst: fc.boolean(),
+  answered: fc.boolean(),
+  option: fc.constantFrom<ApprovalOption>('accept', 'always-accept', 'reject', 'always-reject'),
+});
+
+// The payloads of one unit, in the order they are written: [tool call], request, [outcome] (or request first).
+function unitPayloads(u: UnitSpec, n: number): { payload: JsonObject; role: 'tool' | 'request' | 'outcome' }[] {
+  const tool = `tool-${n}`;
+  const ask = `ask-${n}`;
+  const requester = { sessionId: 'session' };
+  const prefixed = u.style === 'prefixed';
+  const requestCallId = prefixed ? `run_command_${tool}` : u.style === 'question' ? `question-${n}` : u.style === 'turn' ? `turn_approval_${n}` : tool;
+  const askKind = u.style === 'question' ? 'question' : u.style === 'turn' ? 'turn_approval' : 'tool_call_approval';
+  const modelToolUseId = prefixed ? { modelToolUseId: tool } : {};
+  const request: JsonObject = {
+    type: 'pending_interaction',
+    interactionType: u.style === 'question' ? 'user_input' : 'tool_approval',
+    toolCallId: requestCallId,
+    question: `question ${n}`,
+    options: u.style === 'question' ? [{ title: 'One' }, { title: 'Two' }] : approvalOptions,
+    consentRound: 1,
+    ...modelToolUseId,
+    _meta: { kiro: { askId: ask, askKind, requester } },
+  };
+  const outcome: JsonObject = {
+    type: 'interaction_resolved',
+    toolCallId: requestCallId,
+    outcome: u.style === 'question' ? 'answered' : 'selected',
+    selectedOption: u.style === 'question' ? 'One' : u.option,
+    consentRound: 1,
+    ...modelToolUseId,
+    _meta: { kiro: { askId: ask, askKind, requester } },
+  };
+  const call: JsonObject = { type: 'tool_call', toolCallId: tool, toolName: 'execute_bash', args: { command: 'echo' }, status: 'pending' };
+  const hasCall = u.style === 'exact' || prefixed;
+  const out: { payload: JsonObject; role: 'tool' | 'request' | 'outcome' }[] = [];
+  if (hasCall && !u.requestFirst) out.push({ payload: call, role: 'tool' });
+  out.push({ payload: request, role: 'request' });
+  if (hasCall && u.requestFirst) out.push({ payload: call, role: 'tool' });
+  if (u.answered) out.push({ payload: outcome, role: 'outcome' });
+  return out;
+}
+
+export const arbApprovalSession: fc.Arbitrary<ApprovalSession> = fc
+  .array(arbUnitSpec, { minLength: 1, maxLength: 6 })
+  .chain((specs) => fc.tuple(fc.constant(specs), fc.array(fc.nat({ max: specs.length - 1 }), { maxLength: 30 })))
+  .map(([specs, picks]) => {
+    const queues = specs.map((s, n) => unitPayloads(s, n));
+    const next = specs.map(() => 0);
+    const units: ApprovalUnit[] = specs.map((s) => ({ ...s, toolLine: null, requestLine: -1, outcomeLine: null }));
+    const lines: string[] = [];
+    // Take one line from the unit a pick names (or the next unit that has a line left), keeping each unit's order.
+    const take = (u: number): boolean => {
+      const queue = queues[u] as (typeof queues)[number];
+      const at = next[u] as number;
+      if (at >= queue.length) return false;
+      const item = queue[at] as (typeof queue)[number];
+      const unit = units[u] as ApprovalUnit;
+      const line = lines.length;
+      if (item.role === 'tool') unit.toolLine = line;
+      else if (item.role === 'request') unit.requestLine = line;
+      else unit.outcomeLine = line;
+      lines.push(JSON.stringify({ id: `id-${line}`, timestamp: new Date(Date.UTC(2026, 0, 3, 0, 0, line)).toISOString(), payload: item.payload }));
+      next[u] = at + 1;
+      return true;
+    };
+    for (const pick of picks) {
+      for (let k = 0; k < specs.length; k++) if (take((pick + k) % specs.length)) break;
+    }
+    for (let u = 0; u < specs.length; u++) while (take(u));
+    return { text: lines.join('\n') + '\n', units };
+  });

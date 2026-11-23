@@ -131,6 +131,11 @@ export interface PermissionOutcomeData {
   requestOrder: number | null;
   // Order of the tool_call Event it gates, or null.
   gatesOrder: number | null;
+  // The keys the record gives for finding its request, as recorded. Linking pairs on them (design 5.5).
+  askId: string | null;
+  toolCallId: string | null;
+  modelToolUseId: string | null;
+  consentRound: number | null;
 }
 
 export interface HookRunData {

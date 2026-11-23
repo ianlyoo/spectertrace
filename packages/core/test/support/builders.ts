@@ -133,6 +133,10 @@ export const outcomeEv = (
     deciderBasis: 'ide-option-selected',
     requestOrder: null,
     gatesOrder: null,
+    askId: null,
+    toolCallId: null,
+    modelToolUseId: null,
+    consentRound: null,
     ...data,
   };
   return {
@@ -265,6 +269,11 @@ export function buildLog(items: readonly LogItem[], defaults: BuildOptions = {})
       request.data.resolved = true;
       ev.data.requestOrder = request.order;
       ev.data.gatesOrder = request.data.gatesOrder;
+      // The outcome carries the request's keys, as a recorded outcome does, so that linking finds the same pair.
+      ev.data.askId = request.data.askId;
+      ev.data.toolCallId = request.data.toolCallId;
+      ev.data.modelToolUseId = request.data.modelToolUseId;
+      ev.data.consentRound = request.data.consentRound;
     }
   });
   return events;
@@ -282,7 +291,7 @@ export function everyKindItems(): LogItem[] {
     { kind: 'permission_outcome', answers: 'r1' },
     { kind: 'tool_result' },
     { kind: 'permission_request', data: { interaction: 'user_input' } },
-    { kind: 'permission_outcome' },
+    { kind: 'permission_outcome', data: { optionKind: null } }, // answers nothing
     { kind: 'hook_run' },
     { kind: 'usage' },
     { kind: 'unrecognized' },

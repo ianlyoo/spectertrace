@@ -39,7 +39,14 @@ export interface Rejected {
 }
 
 // Codes grow as the adapters gain behaviour.
-export type WarningCode = 'bad-timestamp' | 'unknown-operation-type' | 'malformed-record' | 'malformed-option';
+export type WarningCode =
+  | 'bad-timestamp'
+  | 'unknown-operation-type'
+  | 'malformed-record'
+  | 'malformed-option'
+  | 'request-without-tool-call'
+  | 'outcome-without-request'
+  | 'outcome-without-tool-call';
 
 export interface Warning {
   source: SourcePointer;

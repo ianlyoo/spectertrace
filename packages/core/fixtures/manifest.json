@@ -2,6 +2,11 @@
   "note": "Every file under fixtures/ is listed here. Kinds: synthetic (written by hand with invented values) or sanitized (a real session after the sanitizer, reviewed by the maintainer; see fixtures/README.md once it exists).",
   "files": [
     {
+      "path": "synthetic/session-approvals.jsonl",
+      "kind": "synthetic",
+      "description": "Session JSONL for linking: a request before its tool call (A) and after it (B), a shell approval whose request id has the run_command_ prefix and links through modelToolUseId (C), an unanswered request (D), an outcome with no request (E), a question (F), a turn approval (G), and a tool approval whose tool call is missing (H). Options include always-accept and reject. Every value is invented."
+    },
+    {
       "path": "synthetic/session-basic.jsonl",
       "kind": "synthetic",
       "description": "Session JSONL with one record of every type the adapter maps, a shell approval pair, and two records of types it does not know (session_event, sub_agent_start). Field names follow design 2.1; every value is invented."

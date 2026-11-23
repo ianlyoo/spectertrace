@@ -204,6 +204,12 @@ interface PermissionOutcomeData {                          // 1.8, 2.4
   deciderBasis: string;                                    // short code saying why, e.g. 'ide-option-selected'
   requestOrder: number | null;
   gatesOrder: number | null;
+  // The keys the record gives for finding its request, as recorded. Linking pairs on them (5.5). They are in the
+  // contract so that the link pass reads Events only, and not the raw records of one format.
+  askId: string | null;
+  toolCallId: string | null;
+  modelToolUseId: string | null;
+  consentRound: number | null;
 }
 
 interface HookRunData { hookName: string | null; status: string | null; actionType: string | null; hookId: string | null; operationId: string | null }
@@ -356,8 +362,9 @@ A pure post-pass `link(events)` that returns new Events (inputs are not mutated)
    2. else `modelToolUseId` equal to a tool call's `toolCallId`;
    3. else `gatesOrder = null` and a warning `request-without-tool-call` naming the source pointer.
    `user_input`, `turn_approval` and `other` interactions are never linked and give no warning (Δ2). `interaction` comes from `askKind` first and `interactionType` only when `askKind` is absent (5.3).
-3. **Outcome → request.** The key, strongest first: `askId` (both sides), else `(toolCallId, consentRound)`, else `toolCallId`. The request is the earliest not-yet-paired request with that key and a lower `order`. Each request pairs with at most one outcome.
-4. An outcome with no match keeps `requestOrder = null`, copies nothing it cannot prove, and adds warning `outcome-without-request` (2.6). A request with no outcome stays `resolved: false` (2.5).
+3. **Outcome → request.** The key, strongest first: `askId` (both sides), else `(toolCallId, consentRound)`, else `toolCallId`. The request is the earliest not-yet-paired request with that key and a lower `order`. Each request pairs with at most one outcome. A request that provably belongs to another ask is never a candidate: one with a different `askId`, or (for the last key) a different `consentRound`. Without that rule a second round of approval for one tool call would pair with the first round.
+4. An outcome with no match keeps `requestOrder = null`, `gatesOrder = null`, `optionKind = null` (it copies nothing it cannot prove) and adds warning `outcome-without-request` (2.6). An outcome whose request is a tool approval with no tool call has `gatesOrder = null` and adds warning `outcome-without-tool-call` at its own source, because 2.6 asks for a warning that names the outcome. A request with no outcome stays `resolved: false` (2.5), with no warning.
+   The pass computes every link from the recorded keys alone and ignores links already on the Events, so a second run gives the same result and stale links never survive.
 5. **Decision.** The mapper sets a first value from the option id (`accept` and `always-accept` give `accept`; `reject` and `always-reject` give `reject`; `outcome = 'answered'` gives `answered`; anything else `unknown`), with `optionKind = null`. The link pass refines it when the paired request has an option with the same id: `optionKind` is that option's `kind`, and `decision` is `accept` for `allow_*` and `reject` for `reject_*`. A kind that is neither leaves the first value.
 6. **Decider.** Set by the mapper from the outcome record alone, not by the link pass. `deciderBasis` is a code, from a small table:
    - session JSONL, `selected` with a `selectedOption`, or `answered`: `decider = 'user'`, basis `ide-option-selected`. Otherwise `decider = 'unknown'`, basis `no-selection-recorded`. This is an inference from the record kind (an IDE prompt answered with a chosen option). The record has no explicit field. Accepted (Δ1, requirement 2.14).

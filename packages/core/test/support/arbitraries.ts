@@ -47,6 +47,11 @@ export const arbJsonObject: fc.Arbitrary<JsonObject> = fc
 // --- Event parts ---
 
 const strN = fc.option(arbString, { nil: null });
+// Link keys come from a small pool, so that requests, outcomes and tool calls often share a key (design 5.5).
+const keyN = (...values: string[]): fc.Arbitrary<string | null> => fc.option(fc.constantFrom(...values), { nil: null });
+const callIdN = keyN('t1', 't2', 't3', 'run_command_t1', 'run_command_t2');
+const askIdN = keyN('a1', 'a2', 'a3');
+const roundN = fc.option(fc.integer({ min: 1, max: 2 }), { nil: null });
 const toolRefN = fc.option(
   fc.record({ name: arbString, nameSource: fc.constantFrom(...TOOL_NAME_SOURCES) }),
   { nil: null },
@@ -78,7 +83,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
     fc.record({
       kind: fc.constant('tool_call' as const),
       data: fc.record({
-        toolCallId: strN,
+        toolCallId: callIdN,
         tool: toolRefN,
         args: argsN,
         phase: fc.constantFrom('start' as const, 'progress' as const),
@@ -90,7 +95,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
   withPicks(
     fc.record({
       kind: fc.constant('tool_result' as const),
-      data: fc.record({ toolCallId: strN, tool: toolRefN, args: argsN, success: fc.option(fc.boolean(), { nil: null }), status: strN }),
+      data: fc.record({ toolCallId: callIdN, tool: toolRefN, args: argsN, success: fc.option(fc.boolean(), { nil: null }), status: strN }),
     }),
   ),
   withPicks(
@@ -98,10 +103,10 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
       kind: fc.constant('permission_request' as const),
       data: fc.record({
         interaction: fc.constantFrom('tool_approval' as const, 'user_input' as const, 'turn_approval' as const, 'other' as const),
-        askId: strN,
-        toolCallId: strN,
-        modelToolUseId: strN,
-        consentRound: fc.option(fc.integer({ min: 0, max: 5 }), { nil: null }),
+        askId: askIdN,
+        toolCallId: callIdN,
+        modelToolUseId: callIdN,
+        consentRound: roundN,
         question: strN,
         tool: toolRefN,
         args: argsN,
@@ -130,6 +135,10 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
         appliesTo: strN,
         decider: fc.constantFrom('user' as const, 'policy' as const, 'unknown' as const),
         deciderBasis: arbString,
+        askId: askIdN,
+        toolCallId: callIdN,
+        modelToolUseId: callIdN,
+        consentRound: roundN,
       }),
     }),
   ),

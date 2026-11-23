@@ -226,6 +226,10 @@ const DATA_SHAPES: Record<(typeof EVENT_KINDS)[number], Check> = {
     deciderBasis: text,
     requestOrder: orderOrNull,
     gatesOrder: orderOrNull,
+    askId: textOrNull,
+    toolCallId: textOrNull,
+    modelToolUseId: textOrNull,
+    consentRound: safeIntOrNull,
   }),
   hook_run: shape({
     hookName: textOrNull,
