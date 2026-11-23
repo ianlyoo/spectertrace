@@ -11,7 +11,7 @@ const srcDir = join(root, 'src');
 
 describe('scaffold', () => {
   it('[10.1] the public entry exports only what the finished tasks add', () => {
-    expect(Object.keys(core).sort()).toEqual(['coalesceChunks', 'createTimeline', 'parseAcpStream', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'validateEvents']);
+    expect(Object.keys(core).sort()).toEqual(['coalesceChunks', 'createTimeline', 'parseAcpStream', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'validateEvents']);
   });
 
   it('[9.2] fast-check runs a trivial property with the configured run count', () => {
@@ -105,7 +105,7 @@ describe('package boundary', () => {
     expect(problems).toEqual([]);
   });
 
-  it('[10.3] package.json defines build and test scripts and no runtime dependencies yet', () => {
+  it('[10.3] package.json defines build and test scripts and the one pinned runtime dependency', () => {
     const pkg = JSON.parse(readText(join(root, 'package.json'))) as {
       scripts: Record<string, string>;
       dependencies?: Record<string, string>;
@@ -114,6 +114,7 @@ describe('package boundary', () => {
     expect(pkg.scripts['build']).toBeTruthy();
     expect(pkg.scripts['test']).toBeTruthy();
     expect(pkg.type).toBe('module');
-    expect(pkg.dependencies ?? {}).toEqual({});
+    // The one accepted exception (tech.md): yaml, pinned to an exact version.
+    expect(pkg.dependencies ?? {}).toEqual({ yaml: '2.9.1' });
   });
 });
