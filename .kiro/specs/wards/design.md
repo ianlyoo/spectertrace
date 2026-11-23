@@ -28,22 +28,23 @@ Wards uses Core's `createTimeline(events).trailAll` only as a function that pair
 
 ## 2. Dependencies on core
 
-All Core names enter Wards through one file, `src/core.ts`, as in Autopsy. A mismatch with Core's final names is fixed there and in `src/session/load.ts`, and nowhere else. No other file imports `@spectertrace/core` (checked, section 9).
+All Core names enter Wards through one file, `src/core.ts`, as in Autopsy. A mismatch with Core's final names is fixed there, and nowhere else. Wards has no loader glue: loading is one call to Core's `loadLog`. No other file imports `@spectertrace/core` (checked, section 9).
 
 | Name | Used for | State today |
 |---|---|---|
-| `parseSessionJsonl`, `parseAcpStream`, types `Event`, `Rejected`, `Warning`, `RunStatus` | load (1.x) | exported |
-| `detectFormat(text)` | 1.4 | **⏳ core**: promised by `replay-core` 10.6, not in the entry yet. Assumed return `'session-jsonl' \| 'acp-stream' \| 'unknown'` |
+| `loadLog(text, label, format?)` → `LoadedLog` | load (1.4, 1.6, 1.12) | **⏳ core**, assumed. Detects the format, chooses the adapter, falls back to Session JSONL. Assumed result: `{ events, format, fellBack, rejected, warnings, recordsRead, runStatus }`, where `format` is `'session-jsonl' \| 'acp-stream'`. Wards does not call `parseSessionJsonl`, `parseAcpStream` or `detectFormat` |
+| `bundledSamples` (name assumed) | the sample chooser, the Incident (1.3, 10.1, 10.2) | **⏳ core**, assumed. A list of `{ id, title, label, format, fileLabel, text, workspaceRoot, moment }`; the Incident is one entry with the label `synthetic`. Core owns the asset and its manifest; Autopsy imports the same list |
+| types `Event`, `Rejected`, `Warning`, `RunStatus` | model and load | exported |
 | `parsePermissions(text, scope)` → `{ ruleSet, errors }` | 3.2 to 3.6 | exported. `ruleSet` holds `rules`, `invalid`, `unmodelled` |
 | `evaluate` | Golf only (section 8) | exported |
-| `diverge({ a, b, events, mode, workspaceRoot? })` → `DivergenceResult` | the table (4.1) | **⏳ core**: `replay-core` task 23. Shape taken from core design section 10, with `Verdict` as exported |
+| `diverge({ a, b, events, mode, workspaceRoot? })` → `DivergenceResult` | the table (4.1, 1.14) | **⏳ core**: `replay-core` task 23. Shape taken from core design section 10, with `Verdict` as exported |
 | `createTimeline(events).trailAll` | recorded decisions (6.1) | exported |
 | `conformanceInfo()` → `{ versions, checkedShapes, pending }` | 8.3 | exported |
 | `lookupCheckedShape(rule)` → `ShapeLookup` | 9.1 to 9.3 | exported. Returns versions and row ids when checked |
 | `formatRules(rules: readonly Rule[]): string` | 9.4 | **⏳ core**, assumed name and signature. Returns `permissions.yaml` text in the `rules:` layout |
 | `ruleKey`, `sameRuleSet` | tests; "A and B hold the same rules" hint | exported |
 
-Everything marked ⏳ is declared in `core.ts` with the assumed signature, so `tsc` fails in that file only while Core lacks it. Tasks that import those names wait for the matching Core task (section 12).
+Wards passes `workspaceRoot` only when the field is not empty after trimming (1.14): an absent option means "use the log's root" and `null` means "there is none", so an empty field must be an omitted option, never `null`. Everything marked ⏳ is declared in `core.ts` with the assumed signature, so `tsc` fails in that file only while Core lacks it. Tasks that import those names wait for the matching Core task (section 12).
 
 **Does Wards need the extracted requests before any comparison?** No. Each `DivergenceRow` carries `request` (or `null`), the source pointer and the event order. For a row with no request, Wards reads the tool name from the Event at `eventOrder`. No row-type export is needed. Permission Golf (optional) needs verdicts for one rule set against the log: it calls `diverge` with the candidate as `a` and an empty rule set as `b`, and reads side `a`.
 
@@ -58,14 +59,14 @@ apps/wards/
   index.html
   package.json  vite.config.ts  vitest.config.ts  tsconfig.json  tsconfig.test.json
   fixtures/
-    manifest.json                  provenance labels, rules and moment of each sample (10.2)
-    incident-gitignore.jsonl       the Incident (ACP stream, see 7.1)
-    incident-a.yaml  incident-b.yaml
+    incident-a.yaml  incident-b.yaml   rule texts for the Incident, keyed by its id (10.2)
+    incident-rules.json            { sampleId, rulesA, rulesB, readmeToolCallId }
+    manifest.json                  Golf fixtures only, if built (14.6); the Incident is Core's
   src/
     main.tsx
     core.ts                        the only file that imports '@spectertrace/core'
     app/        App.tsx  state.ts (AppState, appReducer)  useDebounced.ts
-    load/       gate.ts  load.ts  samples.ts          size gate, format choice, sample list
+    load/       gate.ts  start.ts                      size gate; one `startLoad` for pick, drop and sample, which calls loadLog
     rules/      candidate.ts                          parse a text into a Candidate
     model/      view.ts  verdict.ts  words.ts  recorded.ts  point.ts  summary.ts  strip.ts  copy.ts
     ui/         Loader.tsx  RuleEditor.tsx  RuleList.tsx  Frame.tsx  ResultsTable.tsx
@@ -86,17 +87,18 @@ interface AppState {
   textA: string; textB: string;      // Rule text, immediate
   headless: boolean;                 // the Headless toggle
   formatOverride: Format | null;
+  workspaceRoot: string;             // the field of 1.14, immediate text
   notice: Notice | null;             // load errors, ignored files, size gate (1.9 to 1.11)
 }
 ```
 
-`appReducer` is pure and handles `sessionLoaded`, `loadFailed`, `setText`, `setHeadless`, `chooseSample`, `resetIncidentRules` and `dismissNotice`. A loaded session replaces the old one and leaves both texts alone (1.8). `chooseSample` for the Incident sets both texts to the Incident's rule files (3.11); it is the only action that replaces text, together with `resetIncidentRules`. A `setText` action never touches the session.
+`appReducer` is pure and handles `sessionLoaded`, `loadFailed`, `setText`, `setHeadless`, `setWorkspaceRoot`, `chooseSample`, `resetIncidentRules` and `dismissNotice`. A loaded session replaces the old one, leaves both texts alone (1.8), and sets `workspaceRoot` to the sample's manifest value or to the empty string (1.14). `chooseSample` for the Incident sets `workspaceRoot` from Core's entry and both texts to the Incident's rule files (3.11); it is the only action that replaces text, together with `resetIncidentRules`. A `setText` action never touches the session.
 
 Derived values, in the order they are computed:
 
 1. `debouncedA`, `debouncedB`: the texts after 150 ms without typing (`useDebounced`). The editor shows the immediate text; the model sees the debounced one.
 2. `candidateA`, `candidateB` = `parseCandidate(name, text)` (3.2). Memoized by text.
-3. `result` = `core.diverge({ a, b, events, mode })`. Memoized by `(session, rule sets, mode)`.
+3. `result` = `core.diverge({ a, b, events, mode, ...rootOption(workspaceRoot) })`, where `rootOption` returns `{}` for a blank text and `{ workspaceRoot: trimmed }` otherwise. Memoized by `(session, rule sets, mode, root)`. The root text is debounced like the rules.
 4. `view` = `buildView(...)` (section 4), a pure function of the above and the session.
 
 A text over Core's size limit gives a parse error from Core, and Wards keeps the previous Candidate for that editor (3.13). `parseCandidate` takes the previous Candidate for this reason.
@@ -104,14 +106,15 @@ A text over Core's size limit gives a parse error from Core, and Wards keeps the
 ### 3.3 Data flow
 
 ```
-file / drop / sample ── gate (size) ── load.ts ── detectFormat ─▶ adapter ─▶ LoadedSession { events, label, format, counts }
+file / drop / sample ── gate (size) ── startLoad ── loadLog(text, label, format?) ─▶ LoadedSession { events, label, format, fellBack, counts }
 textA, textB ── debounce ── parsePermissions ─▶ Candidate { ruleSet, errors, entries, flags }
-LoadedSession + Candidate A + Candidate B + mode ── diverge ─▶ DivergenceResult
+workspaceRoot text ── debounce ── rootOption ─▶ optional `workspaceRoot`
+LoadedSession + Candidate A + Candidate B + mode + root ── diverge ─▶ DivergenceResult
                                                        └─▶ buildView ─▶ View ─▶ ui/
 LoadedSession.events ── createTimeline().trailAll ─▶ recorded decisions (once per session)
 ```
 
-`load.ts` is glue: detect, pick the adapter, fall back to Session JSONL with the retry offer (1.6). It has no parsing logic. The same glue exists in Autopsy; see open point 3.
+`startLoad(source, override)` is the only place that calls `loadLog`: it applies the size gate, reads the file or takes the sample's text, and returns a `LoadedSession`. It has no detection, adapter choice or fallback logic of its own (1.4); a repository check enforces this (section 9).
 
 ### 3.4 Performance (11.11)
 
@@ -157,7 +160,7 @@ interface CellView {
 }
 
 type RecordedView =
-  | { kind: 'none'; label: 'no prompt recorded' }
+  | { kind: 'no-request'; ran: boolean | null; label: string }   // no permission request in the log; ran from the linked tool result
   | { kind: 'accepted' | 'rejected'; decider: Decider; label: string }
   | { kind: 'asked-no-answer'; label: 'recorded: asked, no answer in the log' };
 
@@ -165,14 +168,14 @@ interface RowView {
   index: number; source: SourcePointer; eventOrder: number;
   request: string;                          // words.ts
   a: CellView; b: CellView;
-  recorded: RecordedView;                   // 'none' when the log holds no prompt
+  recorded: RecordedView;
   comparable: boolean; differs: boolean; notComparableReason: string | null;
   isPoint: boolean; dimmed: boolean;
 }
 
 interface View {
   rows: readonly RowView[];                 // exactly one per DivergenceRow, in order (P-W4)
-  hasRecorded: boolean;                     // any row with a recorded prompt (6.1)
+  hasRecorded: boolean;                     // the log holds a permission request or a tool result for some row (6.1)
   point: Point | null;                      // section 4.4
   summary: Summary;                         // section 4.5
   strip: readonly StripCell[];              // section 4.6
@@ -202,7 +205,7 @@ Tone is carried by a label, a glyph shape and a border style as well as colour (
 
 `words.ts`: `requestWords(row, event)`. With a Request: capability `fs_write` → "write to `path`", `fs_read` → "read `path`", `shell` → "run `command`" (or "run a shell command" when null), any other capability → "`capability` call on `path`". With no Request: "`tool name` call (no request could be built: `reason`)", with the tool name read from the Event at `eventOrder`. Paths and commands are untrusted text and are rendered as text nodes, never as markup (P-W13).
 
-`recorded.ts`: `recordedOf(trailAll, row)`. A trail entry belongs to a row when its `gates` tool call has the row's `toolCallId`, or, for a call with no id, the row's `eventOrder`. If several entries belong to a row, the last one is used. The wording follows 6.2 and 6.3 from the entry:
+`recorded.ts`: `recordedOf(trailAll, events, row)`. The tool result of a row is the `tool_result` Event with the row's `toolCallId` (the last one when there are several); a call with no id has none, so its cell says only that no permission request is in the log. A trail entry belongs to a row when its `gates` tool call has the row's `toolCallId`, or, for a call with no id, the row's `eventOrder`. If several entries belong to a row, the last one is used. The wording follows 6.2 and 6.3 from the entry:
 
 | Entry | Text |
 |---|---|
@@ -211,9 +214,11 @@ Tone is carried by a label, a glyph shape and a border style as well as colour (
 | outcome `reject`, decider d | `recorded: rejected by d` (same rule for `unknown`) |
 | outcome `answered` | `recorded: answered by d`, with the same rule |
 | no outcome (`pending`), or outcome `cancelled` (`replay-core` 3.16) | `recorded: asked, no answer in the log` |
-| no entry | `no prompt recorded` |
+| no entry, linked tool result with `success: true` | `recorded: no permission request in the log; the call ran` |
+| no entry, linked tool result with `success: false` | `recorded: no permission request in the log; the call failed` |
+| no entry, no usable result | `recorded: no permission request in the log` |
 
-The Decider is copied from the entry and never computed. The `recorded` field is not an input to `cellOf`, `diverge` or `pointOf`; this is the structure that makes 6.6 true, and P-W9 checks it.
+The Decider is copied from the entry and never computed. "The call ran" is the tool result's `success` flag and nothing else. The cell never says `allowed`, and never names a rule: the log does not show what let the call run. The `recorded` field is not an input to `cellOf`, `diverge` or `pointOf`; this is the structure that makes 6.6 true, and P-W9 checks it.
 
 ### 4.4 Divergence point (7.2, 7.3, `point.ts`)
 
@@ -284,6 +289,7 @@ Until `replay-core` task 40 fills the profile, `conformanceInfo().checkedShapes`
 App
  ├─ Header                 title, one-sentence purpose, the fixed statement of 8.1 and the profile line (8.1, 8.3)
  ├─ Loader                 pick, drop target, sample chooser, format selector, loaded-session line (counts of rejected / unrecognized / warnings, 1.7)
+ │                         and the "Workspace root of the recorded run" field with its hint (1.14)
  ├─ Notice                 role=alert: load error, ignored files, size gate with "load anyway"
  ├─ Frame 1: editors       RuleEditor A, RuleEditor B (each with RuleList and its flags), Headless toggle
  ├─ Frame 2: results       Summary, caption (headless), ResultsTable
@@ -301,75 +307,55 @@ App
 
 ## 6. Loading (Requirement 1)
 
-`gate.ts` holds the size gate: above 25 MB (a constant; the measurement task sets the final figure) the load stops with a `Notice` offering "load anyway", which re-runs the load without the gate (1.11). `load.ts`:
+`gate.ts` holds the size gate: above 25 MB (a constant; the measurement task sets the final figure) the load stops with a `Notice` offering "load anyway", which re-runs the load without the gate (1.11). `start.ts`:
 
 ```ts
-loadSession(text: string, label: string, override: Format | null): LoadedSession
-// format = override ?? detectFormat(text); 'unknown' → session-jsonl and flag `fellBack: true` (1.6)
+startLoad(source: File | BundledSample, override: Format | null, gate: { allowLarge: boolean }): Promise<LoadedSession>
+// text and label from the source; loadLog(text, label, override ?? undefined); no other logic
 ```
 
-A file name or sample name is the label (1.5). Picking, dropping and choosing a sample all call the same function with the same arguments, so their results are equal for equal text and label (1.12, P-W11). A drop of several files loads the first and sets a notice (1.9). A read failure sets a notice that names the file and leaves `session` unchanged (1.10). While reading, `Loader` shows a busy state and the old table stays.
+A file name or sample name is the label (1.5). Picking, dropping and choosing a sample all call the same function with the same arguments, so their results are equal for equal text and label (1.12, P-W11). A sample is loaded with its manifest `workspaceRoot` as the initial value of the field (1.14). A drop of several files loads the first and sets a notice (1.9). A read failure sets a notice that names the file and leaves `session` unchanged (1.10). While reading, `Loader` shows a busy state and the old table stays.
 
 `LoadedSession` holds `events`, `label`, `format`, `fellBack`, counts of rejected records, `unrecognized` events and warnings, and `trailAll`. It does not keep the file text (the page never shows a raw record), so the text is garbage once loaded.
 
 ## 7. Samples and the Incident (Requirement 10)
 
-### 7.1 Format of the Incident
+### 7.1 The Incident
 
-The Incident is an **ACP stream** (proposal; open point 1). The tool table rows that exist today are the ACP file-tool titles (`Read File`, `Replace in File`, `Write File`, with the argument `path`: CT-CAPMAP-001 to 006). The argument keys for the IDE session names are not recorded yet (P4). An ACP Incident can therefore show real verdicts as soon as `replay-core` task 40 lands. The file includes consent blocks (`pending_interaction` inside `session_info_update`) that name the workspace root as `/workspace/project`, because Core reads the root only from there (`replay-core` 5.18). It contains no home path, no email and no key.
+The Incident is Core's sample, not Wards': one file, in `packages/core`, with Core's manifest entry (label `synthetic`), imported by both apps from Core's public entry. It is an **ACP stream** (the tool table rows recorded today are the ACP file-tool titles `Read File`, `Replace in File`, `Write File` with the argument `path`: CT-CAPMAP-001 to 006; the IDE argument keys are not recorded, P4). It can therefore show real verdicts as soon as `replay-core` task 40 lands.
 
-Rows of the Incident, in order. The README edit is the first write, so the first difference is there under both modes:
+**The story.** It is a headless run, as a CI job would make it, with the file tools trusted. The writes ran because the tools were trusted, so the log holds **no permission request** for any of them, and so no consent block that names the workspace root. That is why Core's manifest supplies the root (`/workspace/project`) and Wards fills the field of 1.14 from it. The page caption says: "A trusted headless run did this: the file writes ran with no prompt. Wards shows what rule A and rule B would have done to the same requests." The stream starts with `runStarted`, ends with `runFinished`, holds a tool result for every call, and contains no home path, email or key.
 
-| # | Tool call | Request | A (ask on every `fs_write`) | B (allow workspace writes, ask `.gitignore`) |
-|---|---|---|---|---|
-| 1 | Read File | read `README.md` | default | default |
-| 2 | Read File | read `package.json` | default | default |
-| 3 | Replace in File | write `README.md` | `ask` | `allow` ← **divergence point** |
-| 4 | Write File | write `docs/notes.md` | `ask` | `allow` |
-| 5 | Replace in File | write `.gitignore` (adds `/.kiro/`) | `ask` | `ask` ← **the shared moment** |
-| 6 | shell `git status` | run `git status` | Cannot assess | Cannot assess |
-| 7 | Replace in File | write `.gitignore` (tidies a duplicate) | `ask` | `ask` |
+Rows of the Incident, in order. The README edit is the first write, so the first difference is there under both modes. The "Recorded" column is the same on every row except where noted:
 
-Headless: A's rows 3, 4, 5, 7 and B's rows 5 and 7 are `unanswered`; the point is row 3 (differ). The `.gitignore` rows under B are in the dimmed part and keep their readable cells (10.5, 7.5). Rows 1 and 2 are the default, which is `fs_read` inside the workspace; it is decision P1 and Wards shows whatever Core says. Row 3 under A is the case that needs no P1 value, because A holds a rule with no `match` (the shape recorded in CT-HEADLESS-001 to 004).
+| # | Tool call | Request | A (ask on every `fs_write`) | B (allow workspace writes, ask `.gitignore`) | Recorded in the log |
+|---|---|---|---|---|---|
+| 1 | Read File | read `README.md` | default | default | no permission request in the log; the call ran |
+| 2 | Read File | read `package.json` | default | default | same |
+| 3 | Replace in File | write `README.md` | `ask` | `allow` ← **divergence point** | same |
+| 4 | Write File | write `docs/notes.md` | `ask` | `allow` | same |
+| 5 | Replace in File | write `.gitignore` (adds `/.kiro/`) | `ask` | `ask` ← **the shared moment** | same |
+| 6 | shell `git status` | run `git status` | Cannot assess | Cannot assess | same |
+| 7 | Replace in File | write `.gitignore` (tidies a duplicate) | `ask` | `ask` | same |
 
-The recorded column of the Incident holds a recorded accept on row 5 and no prompt on row 3 (auto-allowed), so the column demonstrates both wordings (6.2, 6.4). In an ACP stream the Decider is `unknown`, so the text is "recorded: accepted, decider not shown in the log". That is the honest wording and a test (10.5 and 6.2).
+Headless: A's rows 3, 4, 5 and 7 and B's rows 5 and 7 are `unanswered`; the point is row 3 (differ). The `.gitignore` rows under B are in the dimmed part and keep their readable cells (10.5, 7.5). Beside "unanswered", the recorded cell says the call ran, which is the contrast the story shows: in this run nobody was asked, and under these rules, in a non-interactive run, the call would not have run. Rows 1 and 2 use the built-in default for `fs_read` inside the workspace (decision P1); Wards shows whatever Core says. Row 3 under A needs no P1 value, because A holds a rule with no `match`, the shape recorded in CT-HEADLESS-001 to 004.
 
-### 7.2 Manifest and checks
+The Incident never shows a recorded accept, because there was no prompt. The wordings for accepts and rejects (6.2, 6.3) are tested on small synthetic logs under `apps/wards/test/fixtures/`, not on the Incident.
 
-`fixtures/manifest.json`:
+### 7.2 What Wards holds, and the checks
+
+Core's manifest entry carries the sample's id, title, label, format, file label, workspace root and moment (the tool call id and source pointer of the `.gitignore` write that adds `/.kiro/`). Wards holds only what is about Wards:
 
 ```json
-{ "samples": [ {
-    "id": "incident-gitignore", "file": "incident-gitignore.jsonl", "format": "acp-stream",
-    "label": "synthetic", "title": "The agent adds /.kiro/ to .gitignore",
-    "rulesA": "incident-a.yaml", "rulesB": "incident-b.yaml",
-    "moment": { "toolCallId": "<id of row 5>", "source": { "label": "incident-gitignore.jsonl", "unit": "stream-index", "index": 0 },
-                "description": "the .gitignore write that adds /.kiro/" },
-    "divergence": { "toolCallId": "<id of row 3>", "description": "the README edit, where A and B first differ" } } ] }
+{ "sampleId": "incident-gitignore", "rulesA": "incident-a.yaml", "rulesB": "incident-b.yaml",
+  "readmeToolCallId": "<id of row 3>" }
 ```
 
-The values marked `<…>` and the stream index are fixed when the fixture is written. Repository checks (section 9): every file in `fixtures/` has an entry with an allowed label (10.3); each manifest pointer names the tool call it says (read through Core's adapter); the file equals the same-named file in `apps/autopsy/fixtures` byte for byte (10.7). The caption shows `moment` as plain text: "Shared moment: tool call `ID`, stream index N of `incident-gitignore.jsonl`: the `.gitignore` write that adds `/.kiro/`. Autopsy shows the same record." A second line names the divergence row.
+The tool call id is fixed when Core's Incident exists. The caption shows the moment from Core's entry as plain text: "Shared moment: tool call `ID`, stream index N of `FILE`: the `.gitignore` write that adds `/.kiro/`. Autopsy shows the same record." A second line names the divergence row from `readmeToolCallId`.
 
-Rule files:
+Repository checks (section 9): the sample id named in `incident-rules.json` exists in `bundledSamples`, and `readmeToolCallId` is the id of a tool call of that sample's events; every Golf fixture, if built, has a manifest entry with an allowed label (10.3); `apps/wards` holds no file with the Incident's name and no copy of its text (10.7). **There is no byte comparison with Autopsy and no second copy**: the Incident exists once, in Core, and both apps import it at build time. The checks that the Incident holds no path, email or key, and that its label is allowed, belong to Core.
 
-```yaml
-# incident-a.yaml: ask on every fs_write
-rules:
-  - capability: fs_write
-    effect: ask
-```
-```yaml
-# incident-b.yaml: allow workspace writes, ask on .gitignore
-rules:
-  - capability: fs_write
-    match: ["**"]
-    effect: allow
-  - capability: fs_write
-    match: [".gitignore"]
-    effect: ask
-```
-
-These are the two shapes of `replay-core` rows CT-HEADLESS-001 to 004 and CT-EFFECT-001 to 003. Whether `**` matches the dotfile `.gitignore` is not observed (P3); precedence makes B's `.gitignore` an `ask` either way, because `ask` beats `allow`.
+Rows with absolute paths use the root from the field (1.14). With the root absent, those rows would be `no-workspace-root` and the field's hint would say so; the Incident never gets there because its manifest supplies the root.
 
 ### 7.3 Permission Golf (optional, Requirement 14)
 
@@ -377,7 +363,7 @@ If built, it adds a second page section ("Golf") on the same page, with the same
 
 ## 8. Static site, privacy and dependencies (Requirements 2 and 12)
 
-- Vite, `base: './'`, `build.target: 'es2022'`, `assetsInlineLimit: 0`. The Incident and the Golf fixtures are imported with `?raw` or `?url` and bundled. No CDN, no remote font. The system font stack is used.
+- Vite, `base: './'`, `build.target: 'es2022'`, `assetsInlineLimit: 0`. The Incident comes from Core's public entry and is bundled with Core's code; Wards' Golf fixtures, if built, are imported with `?raw` and bundled. No CDN, no remote font. The system font stack is used.
 - `package.json`: dependencies `@spectertrace/core` and `preact` (pinned, as in Autopsy); dev dependencies the same as Autopsy's (`vitest`, `jsdom`, `@testing-library/preact`, `@testing-library/user-event`, `fast-check`, `typescript`, `vite`, `@types/node`, `@playwright/test`). Scripts: `build` (`tsc --noEmit && vite build`), `test` (`vitest run`), `e2e:smoke` (`npm run build && playwright test`). `npm test` does not run Playwright (12.3).
 - `tech.md` records Preact and Playwright with their justification (12.6). Whichever app lands first adds the entry; the Wards scaffold task adds it only if it is absent.
 - No `fetch`, `XMLHttpRequest`, `sendBeacon`, `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie` or `console.*` in `src/` (2.2, 2.3, 2.6); a source check lists them and a runtime test spies on them (section 10). The only clipboard call is `navigator.clipboard.writeText`, in `CopyButton`, on a click (2.7).
@@ -391,6 +377,7 @@ If built, it adds a second page section ("Golf") on the same page, with the same
 - **no-engine.test.ts** (3.12): the dependency list in `package.json` is exactly Core and Preact; no import in `src/` of a YAML, glob, minimatch, picomatch or micromatch package; no `new RegExp(` on a non-literal in `src/model/` or `src/rules/`; and the words `precedence` and `most restrictive` appear in `src/` only in comments. These are lint-level guards. The real guard is that Wards holds no profile and so has nothing to decide with.
 - **forbidden-apis.test.ts** (2.2, 2.3, 2.6): the list in section 8.
 - **manifest.test.ts** (10.3, 10.7): described in 7.2.
+- **no-loader.test.ts** (1.4): `src/` does not call `parseSessionJsonl`, `parseAcpStream` or `detectFormat`, and calls `loadLog` in `src/load/start.ts` only.
 - **no-autopsy-shapes.test.ts** (11.2): no component named or labelled scrubber, cursor, drawer, timeline, marker or trail in `src/`.
 
 Core's own boundary check (`replay-core` 10.x) already forbids Core importing apps.
@@ -409,9 +396,10 @@ Each property has an id that tasks cite. "Model" properties run on `buildView` a
 | **P-W6** | Model | **Counts agree with the table.** Every number in the summary (`k`, `n`, `differing`, `notComparable`, `compared`, reason counts) equals a recount over the rows of the view it names, and `n` equals `rows.length`. | 5.6, 13.7 |
 | **P-W7** | Model | **Nothing after the point is counted.** Changing any verdict, `differs`, `comparable` or reason of any row after the point leaves the summary, the sentence and every strip cell at or before the point unchanged. Rows after the point are all `dimmed`, no row at or before it is, and the cells after it carry no text other than the fixed label. | 5.3, 5.7, 7.4, 13.7 |
 | **P-W8** | Model | **Point rule.** In interactive mode the point is Core's `firstDifference`. In headless it is the smaller of that and the first row with an `unanswered` verdict on either side. There is at most one point; a `cannot-assess` row is never a point and never counted as `differs`. | 7.2, 7.3, 4.10 |
-| **P-W9** | Model | **Recorded decisions are not verdicts.** Removing every `permission_outcome` from the events, or changing every recorded decision, leaves all A and B cells, the point, the strip and the summary unchanged (the workspace root is held fixed). No `recorded` label equals a verdict label. | 6.5, 6.6; `replay-core` 8.8 |
-| **P-W10** | Model | **Recorded wording.** For every trail entry shape, the text is the one in 4.3; the words "by user" and "by policy" appear only when the entry's decider is `user` or `policy`; an `unknown` decider never yields a name. | 6.2, 6.3, 6.4 |
-| **P-W11** | Model | **Entries are equivalent.** Pick, drop and sample call `loadSession` with equal arguments and give equal `LoadedSession` values for equal text and label; a format override equals loading with that adapter directly. | 1.4, 1.12 |
+| **P-W9** | Model | **Recorded decisions are not verdicts.** Removing every `permission_outcome` and every `tool_result` from the events, or changing every recorded decision, leaves all A and B cells, the point, the strip and the summary unchanged (the workspace root is held fixed). No `recorded` label equals a verdict label. | 6.5, 6.6; `replay-core` 8.8 |
+| **P-W10** | Model | **Recorded wording.** For every trail entry shape, and for a call with no entry and a tool result that succeeded, failed or is missing, the text is the one in 4.3; no text says `allowed` or names a rule; the words "by user" and "by policy" appear only when the entry's decider is `user` or `policy`; an `unknown` decider never yields a name. | 6.2, 6.3, 6.4 |
+| **P-W11** | Model | **Entries are equivalent.** Pick, drop and sample reach `loadLog` with equal arguments and give equal `LoadedSession` values for equal text and label; the format override is passed through unchanged. | 1.4, 1.12 |
+| **P-W19** | Model | **Root passthrough.** `rootOption` returns no `workspaceRoot` key for any blank text and, for any other text, the trimmed text; it never returns `null`. Choosing a sample sets the field to the manifest root or to empty, and loading a picked or dropped file sets it to empty. The hint appears exactly when some verdict is `cannot-assess` with `no-workspace-root`, and holds no number. | 1.14 |
 | **P-W12** | Model | **Words are distinct and total.** `cellOf` is defined for every well-formed verdict and never throws; the labels of `allow`, `ask`, `deny`, `evaluate`, `unanswered` and `cannot-assess` are pairwise different, and so are their glyph and border classes; `Cannot assess` always carries Core's reason. | 4.4, 4.5, 4.6 |
 | **P-W13** | Model, DOM | **Text stays text.** For any path, tool name, command or rule text (including angle brackets, quotes and long strings), the rendered table and editor contain it as text and add no element. | 4.3, 4.12 |
 | **P-W14** | Model | **Strip partition.** The cells cover every row exactly once, in order, for any capacity from 1 to N; the point is a cell of its own; a cell after the point has the fixed label only; with `capacity >= N` there is one cell per row. | 7.1, 7.4, 7.10 |
@@ -439,9 +427,9 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 
 ## 12. Task ordering constraints (for the task list)
 
-1. Scaffold, `core.ts` with the exported names, `appReducer`, gate, loader glue for the ACP and Session adapters and `parseCandidate`, the model functions that take plain data, and their properties P-W5 to P-W14, P-W16, P-W17 (the last without the `formatRules` half until Core exports it) can start now.
-2. Anything that calls `diverge` waits for `replay-core` task 23; `detectFormat` and `formatRules` wait for their Core tasks.
-3. P-W1, P-W2, P-W3, P-W4 (its Core-backed half), P-W15, and the Incident test (10.5) are written with the table model but are blocked until `replay-core` task 40, because before it every `fs_*` verdict is `cannot-assess`. The tasks say so.
+1. Scaffold, `core.ts` with the exported names, `appReducer`, the size gate, `parseCandidate`, the model functions that take plain data, and their properties P-W5 to P-W10, P-W12 to P-W14, P-W16, P-W17 (the last without the `formatRules` half until Core exports it) and P-W18, P-W19 (root option only) can start now.
+2. Anything that calls `diverge` waits for `replay-core` task 23. Anything that loads a log waits for `loadLog`. Anything that shows a sample waits for Core's sample export and the Incident asset. Copy-out text waits for `formatRules`.
+3. P-W1, P-W2, P-W3, P-W4 (its Core-backed half), P-W15, and the Incident test (10.5) are written with the table model but wait on `replay-core` task 40, because before it every `fs_*` verdict is `cannot-assess` and they would pass vacuously. The tasks say so. The model properties run earlier on generated data.
 4. The measurement of 11.11 and the size limit need a built page and Core's real evaluator; it follows task 40.
 5. Permission Golf tasks are marked optional and come last.
 
@@ -449,7 +437,7 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 
 | Requirement | Section |
 |---|---|
-| 1 Loading | 3.3, 6; P-W11 |
+| 1 Loading | 3.2, 3.3, 6; P-W11, P-W19 |
 | 2 Local only | 8, 9, 10 |
 | 3 Rule editor | 3.2, 5; P-W16 |
 | 4 Results table | 4.1 to 4.3, 5; P-W4, P-W12, P-W13 |
@@ -466,11 +454,10 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 
 ## 14. Open points
 
-1. **Format of the Incident (7.1).** I propose an ACP stream, because the tool table rows for it are the ones recorded today, and the IDE argument keys are not (P4). The cost is that the recorded column cannot show a named decider for it; "accepted, decider not shown in the log" is what it shows. A Session JSONL Incident would show "accepted by user" and needs P4 for the IDE tool names. Please choose.
-2. **Workspace root input.** Core reads the workspace root only from consent blocks in the log (`replay-core` 5.18). A log without one gives `no-workspace-root` for every absolute path, so every row would be Cannot assess. `diverge` accepts a `workspaceRoot` override. I propose a requirement 1.14: an optional text field "Workspace root of the recorded run", empty by default, passed as the override and shown in the loaded-session line. It is a new input, so I am not adding it without your word.
-3. **Loader glue duplicated in two apps (6).** Detect the format, choose the adapter, fall back to Session JSONL: Autopsy has the same glue. `structure.md` says shared behaviour goes in Core. I propose a Core function `loadLog(text, label, format?)` returning events, counts, the format used and whether it fell back. Until then `load.ts` is about thirty lines of glue and no parsing.
-4. **Reason counts stop at the point (4.5).** Requirement 4.9 wants not-comparable counts by reason in the summary, and 5.7 forbids counts for the dimmed part. I count the reasons over the counted rows only. A log where most rows are not comparable and the point is early would then show a small number. The table still lists every not-comparable row. Please confirm.
-5. **Verdict-backed properties are vacuous until task 40.** P-W1, P-W2, P-W3, P-W4 (Core half), P-W15 and the Incident test pass trivially while every `fs_*` verdict is `cannot-assess`. Wards cannot use Core's test-only profile, and mocking `diverge` is excluded by 13.1. The task list blocks them on task 40 and runs the model properties earlier on generated data. If you want them earlier, Core would have to export a test profile, which I do not recommend.
-6. **Golf tie-break (14.4).** A solution must interrupt no routine request, so "ties broken by fewer routine interruptions" never separates two solutions. I read it as applying to attempts that are not solutions yet: the in-tab attempt list orders by score and then by interruptions. Optional, so not blocking; tell me if you meant something else.
-7. **Autopsy's copy of the Incident (10.7).** From the requirements: the byte comparison needs `apps/autopsy/fixtures/incident-gitignore.jsonl`, which lives on the `spec/apps` branch. Until the file exists on the branch that is merged, check 10.7 fails with the missing file named.
-8. **Assumed Core names.** `formatRules(rules)` returning text, `detectFormat(text)`, and `diverge(input)` with the shape of the core design 10. If Core's final shapes differ, the change stays in `core.ts` and `load.ts`.
+The decisions of the reviews of 2026-11-23 are applied and not repeated. These remain:
+
+1. **Core's sample export (2, 7.1).** I assume `bundledSamples` with the fields in section 2, and the Incident at `packages/core` as an asset with Core's manifest. The name and shape are Core's to choose; Wards reads them in `core.ts` only. Autopsy would read the same list. Please tell the core session the fields Wards needs: `id`, `title`, `label`, `format`, `fileLabel`, `text`, `workspaceRoot` and `moment`.
+2. **`loadLog` result (2).** I assume it returns events, the format used, whether it fell back, rejected records, warnings, the record count and the run status. If it returns less, Wards needs the rest from Core, not from its own code.
+3. **"The call ran" (4.3).** It is read from the `success` flag of the tool result with the row's tool call id. If an ACP tool result carries no `success` for a completed call, the cell says only "no permission request in the log". Whether Core's ACP mapping sets `success` for the Incident's calls is checked when Core ships it.
+4. **Rule texts of the Incident (7.2).** They stay in `apps/wards/fixtures`, keyed by the Incident's id. If Core's manifest should hold them, the one change is where `core.ts` reads them.
+5. **Vacuous properties until task 40.** Handled by ordering in section 12; stated here so that the task list is not read as covering them earlier.

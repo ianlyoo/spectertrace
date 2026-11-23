@@ -16,7 +16,8 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 - **Wards**: the app in `apps/wards`.
 - **Core**: the package `@spectertrace/core`, imported only through its public entry. Terms defined in `replay-core` (Event, Source pointer, Rule, Rule set, Effect, Request, Verdict, Mode, Decider, Conformance table, conformance profile) keep their meaning here.
-- **Loaded session**: the Events, rejected records and warnings that a Core adapter returned for one file or sample, with its file label.
+- **Loaded session**: the Events, rejected records and warnings that Core's `loadLog` returned for one file or sample, with its file label, the format used and the workspace root in force.
+- **Workspace root**: the root folder of the recorded run, as text. Core reads one from the log when the log shows exactly one; the user, or a Bundled sample's manifest, may supply one that overrides it (1.14).
 - **Rule text**: the `permissions.yaml` text in one editor. A whole file, or only a few rules, may be pasted.
 - **Candidate**: one of the two Rule sets, A or B, parsed from its Rule text.
 - **Baseline**: the Candidate that a comparison is measured against. It is always A.
@@ -31,8 +32,8 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 - **Dimmed part**: the Result rows after the Divergence point.
 - **Checked shape**: a rule shape that Core's checked-shape lookup reports as checked, with the Kiro versions and Conformance row ids it returns.
 - **Unmodelled content**: as defined in `replay-core`: valid content of a `permissions.yaml` that Core does not evaluate.
-- **Incident**: the one Bundled sample, a synthetic session in which an agent adds `/.kiro/` to `.gitignore`.
-- **Bundled sample**: a session file shipped in the app build, with a Provenance label (`synthetic` or `sanitized from a real Kiro session`).
+- **Incident**: the one Bundled sample, a synthetic headless run (an ACP stream) in which an agent edits the README and adds `/.kiro/` to `.gitignore`. The file writes ran because the run trusted the tools, so the log holds no permission request for them. Core ships it as a sample asset with its manifest, and both apps import it from Core at build time.
+- **Bundled sample**: a session that Core ships as a sample asset with its manifest, or a Golf fixture of Wards (Requirement 14), with a Provenance label (`synthetic` or `sanitized from a real Kiro session`).
 - **Base path**: the sub-path under which the static site is served on GitHub Pages.
 - **Narrow layout**: the layout used below the breakpoint that the design sets (target: usable at 390 px wide).
 
@@ -48,17 +49,17 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 1.2 WHEN the user drops a file onto the drop target, THE Wards SHALL treat the file as if it had been chosen with the file picker.
 
-1.3 WHEN the user chooses the Incident or another Bundled sample, THE Wards SHALL read its text from the app build and pass it to a Core adapter.
+1.3 WHEN the user chooses the Incident or another Bundled sample, THE Wards SHALL take its text, file label, format and workspace root from Core's sample asset and manifest (imported at build time through Core's public entry) and SHALL load it through the same function as a file.
 
-1.4 THE Wards SHALL detect the format with Core's `detectFormat`, SHALL use the matching adapter (Session JSONL or ACP stream), SHALL show the format it used, and SHALL let the user override it with a format selector.
+1.4 THE Wards SHALL load every session through Core's `loadLog(text, label, format?)`, which detects the format, chooses the adapter and falls back (`replay-core` 10.6), SHALL show the format it used, and SHALL let the user override it with a format selector, passing the choice as the `format` argument. THE Wards SHALL contain no detection, adapter choice or fallback logic of its own.
 
 1.5 THE Wards SHALL pass the file name or sample name to the adapter as the file label.
 
-1.6 WHEN the file content matches neither format, THE Wards SHALL read it as Session JSONL, SHALL show the count of rejected records, and SHALL offer to retry with the ACP stream adapter.
+1.6 WHEN `loadLog` reports that it fell back because the content matched neither format, THE Wards SHALL show the count of rejected records and SHALL offer to retry with the ACP stream format.
 
 1.7 WHEN a Loaded session has rejected records, `unrecognized` Events or warnings, THE Wards SHALL show their counts next to the session name. THE Wards SHALL NOT list or drill into them, because that is Autopsy's work.
 
-1.8 WHEN a new session is loaded while another is open, THE Wards SHALL replace the open Loaded session and recompute the results table, and SHALL keep the Rule text of both editors unchanged.
+1.8 WHEN a new session is loaded while another is open, THE Wards SHALL replace the open Loaded session and recompute the results table, and SHALL keep the Rule text of both editors unchanged. THE Wards SHALL set the workspace root field as 1.14 says.
 
 1.9 IF the user drops more than one file, THEN THE Wards SHALL load the first file and SHALL tell the user that the others were ignored.
 
@@ -69,6 +70,8 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 1.12 THE Wards SHALL give the same result for a file loaded by picking, by dropping and by sample choice when the file text and file label are equal.
 
 1.13 WHILE no session is loaded, THE Wards SHALL show an empty state that offers the three ways to load and SHALL show no results table.
+
+1.14 THE Wards SHALL provide an optional text field, "Workspace root of the recorded run", empty by default. WHEN it is not empty, THE Wards SHALL pass its trimmed text to Core's `diverge` as `workspaceRoot`, which overrides the root that Core reads from the log (`replay-core` 5.18). WHEN it is empty, THE Wards SHALL NOT pass the option, so that Core uses the log's root, and SHALL NOT pass `null`, which would say that there is none. WHEN a Bundled sample's manifest names a workspace root, THE Wards SHALL fill the field from it when the sample is chosen, so that the Incident needs no typing. WHEN any other session is loaded, THE Wards SHALL empty the field. WHEN the field changes, THE Wards SHALL recompute the table. WHEN any Verdict is `cannot-assess` with the code `no-workspace-root`, THE Wards SHALL say next to the field that some rows need a workspace root, without a count, and SHALL leave the rows as Core returned them. THE Wards SHALL NOT validate or interpret the text, and SHALL show Core's reason for a root that Core cannot use.
 
 ### Requirement 2: Local-only handling
 
@@ -116,7 +119,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 3.10 THE Wards SHALL show for each Candidate the line "evaluated with: your rules, and Kiro's built-in defaults as recorded in the conformance profile", so that the user knows that rules the text does not hold are not missing from the comparison.
 
-3.11 WHEN the user chooses the Incident, THE Wards SHALL fill editor A and editor B with the Incident's two rule sets (Requirement 10), and SHALL offer "reset to the incident's rules". THE Wards SHALL NOT replace Rule text the user has edited without that choice.
+3.11 WHEN the user chooses the Incident, THE Wards SHALL fill editor A and editor B with the Incident's two rule sets (Requirement 10), and SHALL offer "reset to the incident's rules". THE Wards SHALL NOT replace Rule text the user has edited without that choice. Choosing any other Bundled sample leaves the Rule text unchanged.
 
 3.12 THE Wards SHALL parse Rule text with Core only, and SHALL contain no YAML parsing, glob matching or precedence logic of its own.
 
@@ -184,13 +187,13 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 #### Acceptance Criteria
 
-6.1 WHERE at least one Result row has a Recorded decision, THE Wards SHALL show a third column, headed "Recorded in the log", and WHERE none has, THE Wards SHALL omit the column.
+6.1 WHERE the log holds, for at least one Recorded request, a permission request or a tool result, THE Wards SHALL show a third column, headed "Recorded in the log", and WHERE it holds neither, THE Wards SHALL omit the column.
 
 6.2 THE Wards SHALL word a recorded accept as "recorded: accepted by `<decider>`", with the Decider that Core reports (`user`, `policy`) and SHALL word a recorded accept whose Decider is `unknown` as "recorded: accepted, decider not shown in the log". THE Wards SHALL NOT infer a Decider (`replay-core` 1.11).
 
 6.3 THE Wards SHALL word a recorded reject as "recorded: rejected by `<decider>`" in the same way, and an unresolved request, and a request that the log shows as cancelled with no answer (`replay-core` 3.16), as "recorded: asked, no answer in the log".
 
-6.4 WHEN the log holds no permission request for a Recorded request, THE Wards SHALL leave the "Recorded in the log" cell empty with the text "no prompt recorded", and SHALL NOT say that a rule allowed it.
+6.4 WHEN the log holds no permission request for a Recorded request, THE Wards SHALL word the cell from what the log does show, using the linked tool result that Core reports: "recorded: no permission request in the log; the call ran" WHEN the result shows success, "recorded: no permission request in the log; the call failed" WHEN it shows failure, and "recorded: no permission request in the log" otherwise. THE Wards SHALL NOT say that a rule allowed the call, and SHALL NOT call the call allowed, because the log does not show who or what let it run.
 
 6.5 THE Wards SHALL show a Recorded decision only in the "Recorded in the log" column, in a style that differs from the Verdict cells, and SHALL NOT show it as a policy Verdict, because an accept answers a prompt and an `allow` skips one.
 
@@ -278,19 +281,19 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 #### Acceptance Criteria
 
-10.1 THE Wards SHALL bundle one Incident: a synthetic session in which an agent edits the README, adds `/.kiro/` to `.gitignore`, and runs other routine calls, and SHALL label it `synthetic` next to its name in the chooser and on the main view while it is open.
+10.1 THE Wards SHALL offer the Incident from Core's sample asset: a synthetic headless run in which a trusted agent edits the README, adds `/.kiro/` to `.gitignore`, and runs other routine calls. THE log SHALL hold no permission request for the file writes, because the run trusted the tools. THE Wards SHALL label it `synthetic` next to its name in the chooser and on the main view while it is open, and SHALL say in its caption that a trusted run did this and that Wards shows what rule A and rule B would have done to the same requests.
 
-10.2 THE Wards SHALL keep the Incident in a `fixtures/` folder in `apps/wards` with a manifest that records its Provenance label, its two rule sets and its moment (10.6), and SHALL contain no path, email, key or account id (`data-safety.md`).
+10.2 THE Wards SHALL import the Incident, its manifest entry (title, label, format, workspace root, moment) from Core through Core's public entry, SHALL keep no copy of it, and SHALL hold only the Incident's two rule texts and the id of the README row in `apps/wards/fixtures`, keyed by the Incident's id. THE Incident SHALL contain no path, email, key or account id (`data-safety.md`), which is checked in Core.
 
-10.3 THE Wards repository checks SHALL fail WHEN a Bundled sample has no manifest entry or an entry with a label other than the two allowed values.
+10.3 THE Wards repository checks SHALL fail WHEN a Bundled sample that Wards lists, or a Golf fixture, has no manifest entry or an entry with a label other than the two allowed values, and WHEN the Incident's rule texts or README row id name an Incident that Core does not ship.
 
-10.4 THE Incident's rule set A SHALL ask on every `fs_write`, and its rule set B SHALL allow writes inside the workspace and ask on `.gitignore`.
+10.4 THE Incident's rule set A SHALL ask on every `fs_write`, and its rule set B SHALL allow writes inside the workspace and ask on `.gitignore`. THE Incident's manifest SHALL name the workspace root of the run, so that requests with absolute paths can be assessed (1.14).
 
 10.5 WITH the Incident loaded, A and B in their editors and the Headless toggle off, THE Wards SHALL show the README edit as the Divergence point (A `ask`, B `allow`). WITH the toggle on, THE Wards SHALL show every `.gitignore` write under B as `unanswered` and the README edit as the Divergence point (A `unanswered`, B `allow`), with the reason that the call does not run because nobody could answer, and SHALL NOT show any of them as `deny`.
 
-10.6 THE Incident's manifest SHALL record the shared moment as the tool call id and Source pointer of the `.gitignore` write that adds `/.kiro/`, and THE Wards SHALL show that moment in the Incident's caption as plain text, so that the same moment can be found in Autopsy. The README edit, where A and B diverge, is a different row and SHALL be named as that.
+10.6 THE Wards SHALL show the Incident's moment as plain text in its caption, as Core's manifest records it: the tool call id and Source pointer of the `.gitignore` write that adds `/.kiro/`, so that the same moment can be found in Autopsy. The README edit, where A and B diverge, is a different row and SHALL be named as that.
 
-10.7 THE Wards repository checks SHALL fail WHEN the Incident's file differs byte for byte from the file of the same name in `apps/autopsy/fixtures`. THE checks SHALL read the two files and SHALL NOT import from `apps/autopsy` (11.4). Autopsy gets no deep link and no change to open on a moment.
+10.7 THE Wards repository checks SHALL fail WHEN `apps/wards` holds a file with the Incident's name or content, so that the Incident exists once, in Core. THE Wards SHALL NOT compare it with a copy in Autopsy: both apps import the one asset (11.4).
 
 10.8 THE Wards SHALL pass `npm run scan -- --all` with the Incident present.
 
@@ -348,7 +351,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 13.1 THE Wards test suite SHALL use Vitest and SHALL include component and interaction tests for Requirements 1 to 12, using Core through its public entry, and SHALL NOT mock Core's `evaluate`, `diverge` or `parsePermissions` in tests that check a Verdict or a divergence.
 
-13.2 THE Wards test suite SHALL include a test for each of: the three ways of loading giving an equal result (1.12), the Headless toggle (6.7 to 6.12), the Divergence point and the dimmed part with no counts (7.2 to 7.5), the baseline and denominator wording (5.1 to 5.4), "Cannot assess" for shell calls and for unmodelled capabilities (4.8, 3.6), the recorded accept wording for each Decider (6.2), the copy button and the label for a Checked shape and for any other shape (9.2 to 9.4), and the Incident (10.5).
+13.2 THE Wards test suite SHALL include a test for each of: the three ways of loading giving an equal result (1.12), the Headless toggle (6.7 to 6.12), the Divergence point and the dimmed part with no counts (7.2 to 7.5), the baseline and denominator wording (5.1 to 5.4), "Cannot assess" for shell calls and for unmodelled capabilities (4.8, 3.6), the recorded wording for each Decider and for a call with no permission request in the log (6.2, 6.4), the workspace root field (1.14), the copy button and the label for a Checked shape and for any other shape (9.2 to 9.4), and the Incident (10.5).
 
 13.3 THE Wards test suite SHALL include a test that fails WHEN the app calls `fetch`, `XMLHttpRequest`, `navigator.sendBeacon` or a Storage API while loading a session, editing rules, toggling Headless and copying a rule (Requirement 2).
 
@@ -371,7 +374,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 13.10 THE Wards repository SHALL include one Playwright smoke test, run only through `e2e:smoke`, that loads the Incident at 1280x800 and at 390x844, checks that the page has no horizontal scroll at each size, saves a screenshot at each size, toggles Headless with the keyboard, and checks that the Divergence point moves as 10.5 says.
 
-13.11 THE Wards test suite SHALL include the repository checks of 3.12 (no own matcher: no import of a YAML, glob or matching library), 10.3, 10.7 and 11.4.
+13.11 THE Wards test suite SHALL include the repository checks of 3.12 (no own matcher: no import of a YAML, glob or matching library), 1.4 (no detection or adapter choice outside Core), 10.3, 10.7 and 11.4.
 
 ### Requirement 14 (optional): Permission Golf
 
@@ -395,7 +398,8 @@ This requirement is optional. It is a stretch goal. Its criteria are not covered
 
 ## Open points
 
-The decisions of the review of 2026-11-23 are applied above and are not repeated here. Two points are new.
+The decisions of the reviews of 2026-11-23 are applied above and are not repeated. The points below are the ones that remain.
 
-1. **Headless wording of 3.4.** 3.4 is the parse-error criterion and has no headless wording. The Verdict words are in 4.4 and 6.9, and those carry the `unanswered` change.
-2. **The Autopsy copy of the Incident (10.7).** The byte comparison needs the same file in `apps/autopsy/fixtures`, which lives on `spec/apps`. Adding that file and its manifest entry is a fixture, not a behaviour change, but it is Autopsy's folder. Until it exists, check 10.7 reports the missing file as a failure that names it. Please say who adds it and when.
+1. **Core's sample export (1.3, 10.2).** I assume Core exports the Incident through its public entry as data (text, file label, format, title, label, workspace root, moment). The name and shape are Core's to choose. Wards reads them in one facade file, and tasks that need them wait for it.
+2. **"The call ran" (6.4).** It is read from the tool result that Core links to the call, not from the lack of a prompt. If Core does not link tool results to requests, the cell says only "no permission request in the log". Please confirm this reading.
+3. **Where the Incident's rule texts live (10.2).** Rules A and B are about Wards, not about the log, so they stay in `apps/wards/fixtures`, keyed by the Incident's id. If you prefer them in Core's manifest, the one change is where Wards reads them.
