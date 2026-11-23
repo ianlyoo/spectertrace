@@ -308,7 +308,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 #### Acceptance Criteria
 
-10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, together with the functions and types named in 10.5 to 10.9, and SHALL export nothing else.
+10.1 THE Core SHALL export the log contract types and validator, both adapters, the bundled samples, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, together with the functions and types named in 10.5 to 10.9, and SHALL export nothing else.
 
 10.2 THE Core SHALL import nothing from `apps/autopsy` or `apps/wards`.
 
@@ -329,6 +329,10 @@ This requirement is not part of the launch scope. It is recorded here so that it
 10.10 THE Core SHALL export a function `formatRules` that satisfies 5.23.
 
 10.11 THE Core SHALL export a function `loadLog(text, label, format?)` that reads a text into a log in one call, so that no app has its own format detection, adapter choice or fallback. It SHALL return the Events, the format it used (`session-jsonl` or `acp-stream`), whether it fell back, the rejected records, the warnings, the number of records read, the run status and the unsupported schema. WHEN `format` is `session-jsonl` or `acp-stream`, THE function SHALL use that adapter and report that it did not fall back. OTHERWISE it SHALL use the result of `detectFormat`, and WHEN that is `unknown` it SHALL read the text with the session JSONL adapter and report that it fell back. THE run status and the unsupported schema SHALL be those of the ACP adapter, and `null` for the session JSONL adapter, which has neither. THE result SHALL equal that of the chosen adapter on the same text and label, and THE function SHALL NOT throw for any input.
+
+10.12 THE Core SHALL export `bundledSamples`, a read-only list of sample logs that both apps bundle, so that no app holds a copy. Each item SHALL be plain data with: `id`, `title`, `label` (the provenance, `synthetic` or `sanitized`), `format` (`session-jsonl` or `acp-stream`), `fileLabel` (the label to give `loadLog`), `text`, `kiroVersion` (the Kiro version whose log shape the text follows), `description` (one line), `workspaceRoot` (the root of the run, for a log that does not name one) and `moment` (the Event that the sample is about: its tool call id, its Source pointer and a one-line description).
+
+10.13 THE list SHALL hold the Incident: a synthetic ACP stream, in the shape of `kiro-cli chat --no-interactive --output-format stream-json`, of a headless run in which the file tools were trusted. THE stream SHALL hold no permission request, because the writes ran with no prompt. The agent SHALL read `README.md`, edit `README.md`, read `.gitignore`, append `/.kiro/` to `.gitignore`, and then append a cache entry to `.gitignore`, each call with a result that has `success` true. THE Incident's moment SHALL be the call that appends `/.kiro/`. THE text SHALL load with no rejected record and no warning, pass the validator, end with a finished run, and hold no path outside its workspace root and no value that the scan reports.
 
 ### Requirement 11: Scan coverage for paths seen in real sessions
 

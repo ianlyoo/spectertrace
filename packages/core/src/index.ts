@@ -46,6 +46,8 @@ export { detectFormat } from './adapters/source.js';
 export type { Format } from './adapters/source.js';
 export { loadLog } from './adapters/load.js';
 export type { LoadedLog, LoadFormat } from './adapters/load.js';
+export { bundledSamples } from './samples/index.js';
+export type { BundledSample, SampleMoment } from './samples/index.js';
 
 export { createTimeline, reduceTimeline } from './reducer/timeline.js';
 export type { TimelineAction, TimelineState } from './reducer/timeline.js';

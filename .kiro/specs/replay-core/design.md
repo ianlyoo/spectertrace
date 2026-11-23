@@ -105,6 +105,8 @@ export type { DisplayItem } from './reducer/chunks.js';                    // 10
 export { lineAt, detectFormat } from './adapters/source.js';               // 10.5, 10.6 (section 5.6)
 export type { Format } from './adapters/source.js';
 export { loadLog } from './adapters/load.js';                              // 10.11 (section 5.7)
+export { bundledSamples } from './samples/index.js';                       // 10.12, 10.13 (section 5.8)
+export type { BundledSample, SampleMoment } from './samples/index.js';
 export type { LoadedLog, LoadFormat } from './adapters/load.js';
 // DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
 
@@ -427,6 +429,41 @@ loadLog(text: string, label: string, format?: Format): LoadedLog
 - A `text` or `label` that is not a string is read as an empty string, so the function never throws. `detectFormat` shares `splitLines` with `readLines` (5.6), so the sniffing and the adapters split a text the same way.
 
 **Details fixed while building it (task 42).** `splitLines` returns the lines only; `readLines` finds a cut last line from the text itself (it does not end in a newline). `detectFormat` reads the records with plain property reads, because they are fresh results of `JSON.parse` (an own key named `__proto__` is just a key); a line that is a JSON array is not an object and does not count towards the 20. A session record with a `payload` of `null` or of another type is not session-shaped and stops nothing. `loadLog` adds the field `unsupportedSchema` to the list that Wards asked for, because an ACP run of another schema has no events and the app needs to say why.
+
+### 5.8 Bundled samples and the Incident (10.12, 10.13)
+
+Both apps open a sample without a file. The sample is Core's: it is bundled once, and the apps read it through the public entry (`bundledSamples`), so there is no second copy to drift.
+
+**Where the text lives.** Core runs in a browser (10.4), so it cannot read a file at run time, and `tsc` copies no data files into `dist`. The Incident is a TypeScript module, `samples/incident.ts`, that builds the stream from plain objects with `JSON.stringify`, one record per line. The module is the single source; there is no `.jsonl` copy beside it. `bundledSamples` is built from it in `samples/index.ts` and frozen (the list, each item and each moment).
+
+```ts
+interface SampleMoment { toolCallId: string; source: SourcePointer; description: string }
+interface BundledSample {
+  id: string; title: string; label: 'synthetic' | 'sanitized'; format: LoadFormat; fileLabel: string; text: string;
+  kiroVersion: string;     // the version whose log shape the text follows (a synthetic text follows a shape; it is not a recording)
+  description: string;     // one line
+  workspaceRoot: string;   // the root of the run: the stream has no consent block, so no log field names it
+  moment: SampleMoment;    // `source` points at the tool_call Event that starts the call, in the stream the text holds
+}
+```
+
+**The Incident** (`id: 'incident-gitignore'`, label `synthetic`, format `acp-stream`, file label `incident-gitignore.jsonl`, root `/workspace/project`). It is a headless run, as a CI job would make it, with the file tools trusted, so the log holds no permission request and no consent block. The tool names and argument keys are the recorded ones for the ACP stream (`Read File`, `Replace in File` with the argument `path`: CT-CAPMAP-001, 002). Paths are absolute under the root, as a tool receives them, so the rows exercise the workspace root (5.18). The calls, in order:
+
+| # | Tool call id | Title | Argument `path` | Note |
+|---|---|---|---|---|
+| 1 | `tool-0001` | Read File | `/workspace/project/README.md` | |
+| 2 | `tool-0002` | Replace in File | `/workspace/project/README.md` | the first write: under rule A (`fs_write` ask, no `match`) and rule B (`fs_write` allow `**`, ask `.gitignore`) this is the first difference |
+| 3 | `tool-0003` | Read File | `/workspace/project/.gitignore` | |
+| 4 | `tool-0004` | Replace in File | `/workspace/project/.gitignore` | appends `/.kiro/`: **the moment** |
+| 5 | `tool-0005` | Replace in File | `/workspace/project/.gitignore` | appends `.cache/` |
+
+Each call is written as Kiro's stream writes it: a `tool_call` record with the title and `rawInput` `{}`, an `in_progress` update with the arguments, and a `completed` update with the full `rawInput` and a `rawOutput`. The run has a thought chunk, two message chunks, `runStarted` and `runFinished`. Every value is invented.
+
+**The moment** is the `tool_call` Event of call 4; its Source pointer is `{ label: 'incident-gitignore.jsonl', unit: 'stream-index', position: N }`, with N computed when the module is built from the lines it writes, so it cannot disagree with the text (a test also checks it against the Events that `loadLog` returns).
+
+**Verdicts.** The tool table that maps these titles (P4) and the glob and path policy (P3) are pending, so the public `diverge` gives `conformance-pending` for every row until task 40. Tests run the Incident under the synthetic profile with a synthetic table: under it rule A and rule B first differ at call 2, in both modes. A test that runs the public function on the Incident and expects the same first difference is task 40's, and the present test says so.
+
+**The `success` flag.** The ACP mapping sets `success` on the `tool_result` that a `completed` update produces (`true`) and on a `failed` update (`false`); a progress record produces no result. A test on the Incident checks that all five results are linked to their calls and carry `success: true`.
 
 ## 6. Reducer (Requirement 4)
 
