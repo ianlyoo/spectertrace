@@ -66,7 +66,7 @@ export const messageEv = (order: number, data: Partial<MessageData> = {}, o: Bui
   ...baseFor(order, o),
   kind: 'message',
   actor: o.actor ?? 'agent',
-  data: { text: 'Reading the file now.', channel: 'say', partial: false, ...data },
+  data: { text: 'Reading the file now.', channel: 'say', partial: false, turnId: null, ...data },
 });
 
 export const toolCallEv = (order: number, data: Partial<ToolCallData> = {}, o: BuildOptions = {}): ToolCallEvent => ({

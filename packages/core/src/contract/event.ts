@@ -61,6 +61,9 @@ export interface MessageData {
   channel: 'say' | 'reasoning';
   // True for a streamed fragment (ACP chunks).
   partial: boolean;
+  // The turn the record belongs to, as recorded (the session file's assistant records and the ACP chunks both
+  // carry one), or null. Chunk merging joins fragments only within one turn (4.10).
+  turnId: string | null;
 }
 
 // 1.6: tool name and arguments as recorded. `null` when the record does not give them.

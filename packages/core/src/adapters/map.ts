@@ -108,7 +108,7 @@ function mapMessage(rec: NormalizedRecord, warn: (code: WarningCode, message: st
   else if (operation !== 'Say') {
     warn('unknown-operation-type', `operationType is ${operation === null ? 'missing' : 'not recognized'}; read as a say message`);
   }
-  const data: MessageData = { text, channel, partial: rec.partial };
+  const data: MessageData = { text, channel, partial: rec.partial, turnId: str(get(rec.fields, 'turnId')) };
   return { kind: 'message', actor: 'agent', data };
 }
 

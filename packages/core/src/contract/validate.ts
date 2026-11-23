@@ -177,7 +177,7 @@ const toolRefOrNull = shape({ name: text, nameSource: oneOf(TOOL_NAME_SOURCES) }
 
 const DATA_SHAPES: Record<(typeof EVENT_KINDS)[number], Check> = {
   prompt: shape({ text }),
-  message: shape({ text, channel: oneOf(['say', 'reasoning']), partial: bool }),
+  message: shape({ text, channel: oneOf(['say', 'reasoning']), partial: bool, turnId: textOrNull }),
   tool_call: shape({
     toolCallId: textOrNull,
     tool: toolRefOrNull,

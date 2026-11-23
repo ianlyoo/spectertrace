@@ -46,3 +46,5 @@ export { parseAcpStream } from './adapters/acp-stream.js';
 export { createTimeline, reduceTimeline } from './reducer/timeline.js';
 export type { TimelineAction, TimelineState } from './reducer/timeline.js';
 export type { TrailEntry } from './reducer/trail.js';
+export { coalesceChunks } from './reducer/chunks.js';
+export type { DisplayItem } from './reducer/chunks.js';
