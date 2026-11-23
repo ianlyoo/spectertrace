@@ -1,6 +1,6 @@
 # Design: replay-core
 
-Requirement numbers (for example 5.4) refer to `requirements.md`. Items marked **⏳ pending** depend on the Conformance table and are not decided here. Items marked **Δ** propose a change to the requirements and need your approval (section 13).
+Requirement numbers (for example 5.4) refer to `requirements.md`. Items marked **⏳ pending** depend on the Conformance table and are not decided here. Items marked **Δ** are changes to the requirements. All were accepted on review and are applied to `requirements.md` (section 13).
 
 ## 1. Principles
 
@@ -333,7 +333,7 @@ A pure post-pass `link(events)` that returns new Events (inputs are not mutated)
 4. An outcome with no match keeps `requestOrder = null`, copies nothing it cannot prove, and adds warning `outcome-without-request` (2.6). A request with no outcome stays `resolved: false` (2.5).
 5. **Decision.** If `selectedOption` matches an option of the paired request, `optionKind` is that option's `kind` and `decision` is `accept` for `allow_*`, `reject` for `reject_*`. Otherwise fall back to the option id (`accept`, `always-accept`, `reject`, `always-reject`). If still unknown, `decision = 'unknown'`. `outcome = 'answered'` gives `decision = 'answered'`.
 6. **Decider.** `deciderBasis` is a code, from a small table:
-   - session JSONL, `selected` or `answered`: `decider = 'user'`, basis `ide-option-selected`. This is an inference from the record kind (an IDE prompt answered with a chosen option). The record has no explicit field. **Needs your confirmation** (Δ1); the alternative is `unknown` everywhere.
+   - session JSONL, `selected` or `answered`: `decider = 'user'`, basis `ide-option-selected`. This is an inference from the record kind (an IDE prompt answered with a chosen option). The record has no explicit field. Accepted (Δ1, requirement 2.14).
    - ACP: `unknown` (above).
 7. The pair `requestOrder` ↔ `resolved` is set in both directions so the reducer does not search.
 
@@ -432,7 +432,7 @@ interface RuleRef { scope: string; key: string; position: number }  // key = can
 
 `parsePermissions(text: string, scope: string): { ruleSet: RuleSet; errors: ParseError[] }` with `ParseError = { line: number; message: string }`.
 
-- Step 1, YAML to a tree with line numbers. **Decision for you:** use the `yaml` npm package (eemeli; no dependencies, runs in a browser, reports line positions, has no code-executing tags) as the one runtime dependency of core, or write a small subset parser. I recommend the package. Kiro reads real YAML, so a subset parser would silently disagree on any file that uses a YAML feature outside the subset, for example unquoted globs that start with `*` (an alias in YAML, an error in Kiro) or `yes`/`no` scalars. A subset parser would have to reject every such case itself. The cost is bundle size and one pinned dependency. The version and bundle size are to be checked when the task is done (I could not reach the web to verify them today). **⏳ pending** also on which YAML version Kiro assumes (P7); until recorded the parser uses YAML 1.2 core schema, unique keys, and no aliases.
+- Step 1, YAML to a tree with line numbers. **Decided:** use the `yaml` npm package (no dependencies, runs in a browser, reports line positions, has no code-executing tags), pinned to the exact version 2.9.1 (ISC licence, checked by the maintainer), as the one runtime dependency of core. The exception is recorded in `tech.md` (Δ8). Kiro reads real YAML, so a subset parser would silently disagree on any file that uses a YAML feature outside the subset, for example unquoted globs that start with `*` (an alias in YAML, an error in Kiro) or `yes`/`no` scalars. A subset parser would have to reject every such case itself. The cost is bundle size and one pinned dependency. The bundle size is recorded in the task that adds the package. **⏳ pending** also on which YAML version Kiro assumes (P7); until recorded the parser uses YAML 1.2 core schema, unique keys, and no aliases.
 - Step 2, tree to rules. Field names are `capability`, `match`, `exclude`, `effect`. Each is validated: `capability` non-empty string; `match` a non-empty string or list of strings; `exclude` optional, same type; `effect` one of the four. Anything else makes the rule an `InvalidRule` with its line and a reason. The top-level layout of `permissions.yaml` (a `rules:` list, scope sections, anything else) **⏳ pending** the file layout in the Conformance recording (P7); I will not guess it. The parser's top-level step is isolated in `parse.ts` so it can change without touching the evaluator.
 - A rule with an unparseable glob (empty pattern, unclosed bracket) is invalid (5.13). Invalid rules are never evaluated, and every Verdict has `invalidRulesPresent: true` when any exist.
 - Parsing never throws. Input size is capped (2 MiB) and alias expansion is off.
@@ -703,11 +703,11 @@ A test reads the text of every file under `src/` and fails on `Date.now`, `new D
 - **Globs.** No regex built from user globs; step budget so a hostile pattern cannot hang the page. Over budget gives `cannot-assess` (`bad-path` is not reused; reason names the budget).
 - **Cost.** Adapters, validator, link pass, sanitizer, trail creation are O(n). Reducer `moveCursor` is O(entries in trail). `diverge` is O(requests × rules). A 400-line stream (sample B) is well within these.
 - **Data safety.** Events keep `raw` (needed for the source-record drawer) and so may hold real paths and text when a user loads a real session in the browser. Nothing is sent anywhere (no network at runtime). Rejected-line excerpts are limited to 200 characters. No core function logs.
-- **Findings about `scripts/scan.mjs` (not changed now).** It does not flag a Windows home path written with JSON-escaped double backslashes, and it does not flag absolute paths under a mounted-volume prefix. Both appear in real sessions. I tested both against the current script. The sanitizer (9.2) handles them, so the scan would be the gap. Suggested follow-up outside this spec: add a rule for each, and move the rule list into an importable module so the sanitizer test (P-9) can compare patterns directly.
+- **Findings about `scripts/scan.mjs` (fixed in this spec: Requirement 11).** It does not flag a Windows home path written with JSON-escaped double backslashes, and it does not flag absolute paths under a mounted-volume prefix. Both appear in real sessions. I tested both against the current script. The sanitizer (9.2) handles them, so the scan would be the gap. Decided: add a rule for each in this spec (Requirement 11, task 2). A later follow-up could move the rule list into an importable module so the sanitizer test (P-9) compares patterns directly.
 
-## 13. Proposed changes to the requirements (need your approval)
+## 13. Changes to the requirements (all accepted and applied)
 
-None of these has been applied; `requirements.md` has only the 5.17 addition and a glossary line.
+All were accepted on review and are applied to `requirements.md`. Existing numbers are unchanged. Where a change added behaviour it has a new number at the end of its requirement. Mapping: Δ1 is 1.2, 1.8, 3.11, 4.5 (amended) and 1.11, 2.14 (new). Δ2 is 2.3, 2.6 (amended) and 2.13 (new). Δ3 is 2.12 and 3.13. Δ4 is 1.6 (amended) and 3.13, 3.14, 3.15. Δ5 is 5.1 (amended). Δ6 is 7.11. Δ7 is 4.10 and 10.1 (amended). Δ8 is in `tech.md`. The scan fixes are Requirement 11.
 
 | Δ | Change | Why | Touches |
 |---|---|---|---|
@@ -737,9 +737,12 @@ Also, a small clarification that needs no change: 2.8 rejects empty lines while 
 | 9 | 11 | all |
 | 10 | 3 | boundary and purity tests |
 
-## 15. Decisions I need from you
+## 15. Decisions
 
-1. Δ1 to Δ8 above (each can be accepted, changed or dropped).
-2. **YAML parser:** package or subset parser (7.2, Δ8). I recommend the package.
-3. **Fixtures:** I will write the synthetic set first. The sanitized-from-real set waits for the sanitizer and for you to run `tools/sanitize-file.mjs` and review the output.
-4. The Conformance results (P1 to P8), when ready.
+Made on review:
+
+1. Δ1 to Δ8 accepted as written.
+2. YAML parser: the `yaml` package, pinned to 2.9.1.
+3. Fixtures: synthetic first. The sanitized-from-real set comes after the sanitizer exists and the maintainer has reviewed its output.
+4. `scripts/scan.mjs` gaps: fixed in this spec (Requirement 11).
+5. Conformance results (P1 to P8): still being recorded. Tasks for them are blocked until the rows exist.

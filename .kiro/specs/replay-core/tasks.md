@@ -1,0 +1,275 @@
+# Tasks: replay-core
+
+Numbers like 4.8 are requirement criteria in `requirements.md`. Sections like "design 5.5" are in `design.md`. Property names like P-4 are the properties in design 11.2.
+
+## Rules that apply to every task
+
+1. **Gate.** When a task is finished, `npm test` and `npm run scan -- --all` both pass from the repository root. A task that cannot meet this is not finished.
+2. **Tests end every task.** Each task lists its tests. Where `testing.md` requires a property-based test for a core invariant, the task lists it and the test is written in the same task, not later.
+3. **Citations.** Test titles start with the requirement ids they check, in brackets, for example `[4.8] replaying twice gives equal state`. Property tests also start with their id: `P-1 [4.7, 4.8, 9.2] ...`. Task 31 checks this.
+4. **Synthetic data only.** Fixtures are hand-written and listed in `packages/core/fixtures/manifest.json` (task 7 creates it). No file from outside the repository is read or copied. Real sessions enter only through the sanitizer, run by the maintainer (task 28).
+5. **No forbidden literals in tests.** Tests that need a secret-shaped or path-shaped sample build it at run time from fragments, so `npm run scan -- --all` stays clean.
+6. **Public entry.** A task adds an export to `packages/core/src/index.ts` only when it says so. Anything else stays private (structure.md).
+7. **Purity.** The purity guard from task 1 stays green. `src/` has no clock, randomness, I/O, `localeCompare` or Node-only API.
+8. **Shrunk counterexamples.** When a property fails, the shrunk input is added as a fixed test in `packages/core/test/regressions/` in the same task (9.11).
+9. **No commits.** The maintainer reviews and commits. One task is a natural commit unit; cite its requirement numbers in the message.
+10. **Blocked tasks.** A task marked 🔒 waits for rows in the Conformance table. Do not start it, and do not fill its values from memory or from the sample files.
+
+## Order at a glance
+
+| Part | Tasks | Result |
+|---|---|---|
+| A. Setup | 1, 2 | core workspace, scan covers `/Volumes/<name>/` and JSON-escaped Windows paths |
+| B. Contract | 3, 4, 5 | event types, validator, test support |
+| C. Adapters | 6 to 11 | `parseSessionJsonl`, `parseAcpStream` |
+| D. Reducer | 12 to 15 | timeline, trail, determinism, chunk merging |
+| E. Permissions | 16 to 22 | rule identity, glob engine, YAML parser, evaluator on a synthetic profile, tool table, conformance harness |
+| F. Divergence | 23 | `diverge` |
+| G. Sanitizer | 24 to 28 | `sanitize` and the maintainer CLI |
+| H. Close-out | 29, 30, 31 | end-to-end, public entry, traceability |
+| I. Blocked | 32 to 40 🔒 | P1 to P8 and the final switch-over |
+
+Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess` with `conformance-pending` for `fs_read` and `fs_write`. That is intended (design 7.4 step 5, 8.3). Their logic is fully tested earlier on a synthetic profile that is labelled as not Kiro's.
+
+## Part A. Setup
+
+- [ ] 1. Scaffold the `packages/core` workspace
+  - Create `packages/core` with `package.json` (name `@spectertrace/core`, `"type": "module"`, `exports` pointing at `dist`, scripts `build` = `tsc -p tsconfig.json`, `test` = `npm run build && tsc -p tsconfig.test.json --noEmit && vitest run`), `tsconfig.json` (strict, `lib: ["ES2022"]`, `types: []`, `moduleResolution: NodeNext`), `tsconfig.test.json` (adds Node types), `vitest.config.ts`.
+  - Install dev dependencies in the workspace: `typescript`, `vitest`, `fast-check`, `@types/node`. Core has no runtime dependency yet.
+  - Add `src/index.ts` (empty export) and the folder layout from design 3.1 only where files exist (no empty placeholder folders except `test/regressions/`).
+  - Add a vitest setup file: fast-check default 100 runs, `FC_RUNS` env override, seed printed on failure.
+  - Add the purity guard test (design 11.4) and a boundary test that checks `packages/core` imports nothing from `apps/`.
+  - This task also fixes today's failure: root `npm test` reports "No workspaces found".
+  - _Requirements: 10.2, 10.3, 10.4, 9.11 (regressions folder), 9.12_
+  - Tests: public entry imports; a trivial fast-check property runs with the configured seed; purity guard passes on `src/` and fails on a temporary string fixture that contains `Date.now` (tested on a string, not on a file in `src/`); boundary test passes. Gate: root `npm test`, `npm run build` and the scan are green.
+
+- [ ] 2. Make the scan catch `/Volumes/<name>/` paths and JSON-escaped Windows home paths
+  - In `scripts/scan.mjs` add rule `mounted-volume-path` (absolute path under `/Volumes/<name>/`) and widen `home-path-windows` to accept one or two backslashes per separator. Keep the placeholder exemption for names that start with `<`, `$`, `{` or `*`. Keep output as file, line and rule name only.
+  - Add `scripts/scan.test.mjs` using `node:test` (built into Node 24, so the script stays dependency-free). Each test writes a temporary file built from fragments and runs `node scripts/scan.mjs <file>`.
+  - Change the root `test` script to `npm run test --workspaces --if-present && node --test scripts/*.test.mjs`. Check that the glob works in the npm shell.
+  - Add `/Volumes/<name>/` to the "Never commit" list in `.kiro/steering/data-safety.md`.
+  - Before changing the rules, confirm no tracked or untracked file in the repository matches them (checked once already: none do). After the change, `npm run scan -- --all` must stay clean.
+  - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5_
+  - Tests (fixed cases): `[11.1]` a mounted-volume path is flagged; `[11.2]` an escaped-backslash Windows path is flagged, and the single-backslash form still is; `[11.3]` `/Volumes/<name>/`, `C:\Users\$USER\` and `/Volumes/*/` are not flagged; `[11.4]` one case per existing rule (macOS home, Linux home, email, noreply email allowed, AWS key id, GitHub token, `sk-` key, private key block, high-entropy secret, account id); the printed output never contains the sample value; `--all` on the repository exits 0.
+
+## Part B. Log contract
+
+- [ ] 3. Contract types and strict timestamps
+  - Add `contract/json.ts` (`JsonValue`, `JsonObject`), `source.ts` (`SourcePointer`), `time.ts` (`Time`, `parseIsoTimestamp`) and `event.ts` (`Event` and its kind-specific data types, design 4.1). Export the types from `index.ts`.
+  - `parseIsoTimestamp` accepts only `YYYY-MM-DDTHH:MM:SS[.fraction]Z`, checks ranges with `Date.UTC`, and never uses `Date.parse`. Anything else is `{ known: false }`.
+  - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.10_
+  - Tests: unit tests for valid timestamps, leap day, month 13, hour 24, missing `Z`, offsets, fractions of 1 to 9 digits, empty string. `[1.5]` property: for any string, `parseIsoTimestamp` does not throw and returns `known: false` unless the string matches the strict shape. Property: for generated valid timestamps, `epochMs` equals an independent computation from the generated parts. Type tests (`expectTypeOf`) for the actor and kind sets.
+
+- [ ] 4. Log contract validator
+  - Add `contract/validate.ts` with `validateEvents(events: readonly unknown[]): Violation[]` as in design 4.4: shape, enum sets, `order` unique and increasing, source positions, finite times, link targets of the right kind, JSON purity, depth cap 64 with an iterative walk. Export `validateEvents` and `Violation`.
+  - _Requirements: 1.2, 1.3, 1.4, 1.7, 1.9, 1.10, 9.4_
+  - Tests: one unit test per violation code with the order and field name checked. `[1.9]` property: `validateEvents` never throws for any input from `fc.anything()` (including arrays of arbitrary values) and always returns an array. A cyclic object and a 10000-level nested object return violations and do not hang. `unknown` actor accepted for `unrecognized` events only (1.2).
+
+- [ ] 5. Test support: freezing, JSON arbitraries, event builders and event arbitraries
+  - Add `test/support/deepFreeze.ts`, `builders.ts` (event builders that assign `order` and `source` and link permission pairs), `arbitraries.ts` (`arbJson`, `arbJsonObject` with keys such as `__proto__` and `constructor`, `arbEvent`, `arbEventLog`, `arbAction` including `NaN`, `Infinity`, negative, huge and non-existent orders). Private to tests.
+  - _Requirements: 1.4, 1.7, 1.10, 9.2, 9.3 (generators for later tasks)_
+  - Tests: `[1.4, 1.7]` property: every `arbEventLog` passes `validateEvents`. `[1.10]` property: `JSON.parse(JSON.stringify(e))` deep-equals `e` for every generated event (P-11 at the type level). `deepFreeze` makes mutation throw in strict mode. Builders produce one event of every kind.
+
+## Part C. Adapters
+
+- [ ] 6. Shared line reader
+  - Add `adapters/lines.ts`: BOM removal, `\n` and `\r\n` handling, physical line numbering (blank lines count), classification into blank, too long (over 4 MiB), invalid JSON, truncated final line, not an object, too deep (iterative check), diagnostic (bracketed log level, ACP option), or a parsed object. Result types `Rejected`, `Warning`, `recordsRead`. Export the result types only.
+  - _Requirements: 2.8, 2.9, 2.11, 3.9, 3.12, 3.14_
+  - Tests: unit tests for each class, final line with and without newline, CRLF, BOM, whitespace-only line, a line of 100000 `[`, lone surrogates, NUL. `[2.8, 3.9]` property P-4 (reader level): for any text, every physical line is classified exactly once, so `parsed + rejected === recordsRead`, and positions are strictly increasing. `[2.9, 3.12]` property: no input makes the reader throw.
+
+- [ ] 7. Session JSONL: front end and record mapping (no linking yet)
+  - Add `adapters/normalize.ts` and `map.ts` (`NormalizedRecord`, the mapping table keyed by record type) and `adapters/session-jsonl.ts` with an internal `mapSessionLines`. Map `user`, `assistant` (channel from `operationType`), `tool_call`, `tool_result`, `usage_summary`, `turn_start`, `turn_end`, `session_start`, `session_metadata`. Map `pending_interaction` and `interaction_resolved` to unlinked request and outcome events. Everything else (`session_event`, `sub_agent_*`, `agent_note`, unknown) becomes `unrecognized` with the raw record kept. Strict `payload.type` envelope check. Source pointers use the caller's label and the 1-based line number.
+  - Create `fixtures/manifest.json` (each file: kind `synthetic` or `sanitized`, one-line description) and `fixtures/synthetic/session-basic.jsonl`, written by hand with invented values and the field names catalogued in design 2.1.
+  - _Requirements: 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.7, 2.10, 2.12_
+  - Tests: golden mapping test per record type. `[2.7]` an unknown type keeps its raw record and pointer. `[2.10]` pointers are 1-based lines with the given label. `[1.5]` a record without a timestamp has `time.known = false`. P-3 for the session adapter: for any generated text (`arbSessionText`, with corrupted, truncated and blank lines), no throw and `validateEvents` is empty. P-4: events plus rejected equals `recordsRead`, with disjoint positions. P-11: round trip of every event. A manifest test checks every fixture file is listed.
+
+- [ ] 8. Session JSONL: linking, decider and `parseSessionJsonl`
+  - Add `adapters/link.ts` (pure post-pass, design 5.5): request to tool call by `toolCallId`, then by `modelToolUseId`, in either file order; no link and no warning for user questions, turn approvals and other interactions; outcome to request by `askId`, then `(toolCallId, consentRound)`, then `toolCallId`, one outcome per request; unresolved requests marked; unmatched outcomes warned; decision and option kind from the paired request's options; decider `user` with basis `ide-option-selected` for a selected option or an answered question, otherwise `unknown`.
+  - Wire `parseSessionJsonl(text, label)` and export it, with `ParseResult`, `Rejected` and `Warning`. Add `fixtures/synthetic/session-approvals.jsonl` covering: request before its tool call, request after it, a `run_command_`-prefixed id linked by `modelToolUseId`, an unresolved request, an unmatched outcome, a user question, a turn approval, an always-accept option.
+  - _Requirements: 1.8, 1.11, 2.3, 2.4, 2.5, 2.6, 2.13, 2.14_
+  - Tests: golden link cases from the fixture, including the warnings and their source pointers. P-3 on `arbApprovalSession` (generated pairs in shuffled order): validator empty. Property: linking is independent of whether the request comes before or after the tool call. Property: `link` does not mutate its input (frozen), keeps event count and order, is idempotent (`link(link(x))` equals `link(x)`), and pairs each request with at most one outcome and the reverse. `[1.11]` property: decider is never `user` or `policy` unless the basis code is set.
+
+- [ ] 9. ACP stream: run envelope, status and unsupported schema
+  - Add `adapters/acp-stream.ts` front end for `runStarted`, `runFinished`, `runError` and unknown top-level types; the run status (`finished`, `error`, `incomplete`); the unsupported-schema path that rejects the run's updates and names the schema found; diagnostic lines rejected with class `diagnostic`. Stream-index pointers (0-based). `sessionUpdate` records are accepted here but mapped in task 10 (until then they become `unrecognized`).
+  - The real shape of `runError` has not been observed. The adapter takes an error message only from documented keys and keeps the whole record in `raw`. The fixture for it is marked as an assumed shape in the manifest. Task 39 revisits it.
+  - Add `fixtures/synthetic/acp-run-finished.jsonl`, `acp-run-error.jsonl`, `acp-incomplete.jsonl`, `acp-other-schema.jsonl`, `acp-diagnostics.jsonl`.
+  - _Requirements: 3.1, 3.2, 3.3, 3.6, 3.7, 3.8, 3.9, 3.10, 3.12, 3.14_
+  - Tests: one golden test per fixture (status, boundary events, rejection list, `unsupportedSchema.found`). `[3.8]` property: truncating a finished stream at any line gives `incomplete` or `finished`, never throws, and keeps all earlier events. P-3 and P-4 for the ACP adapter over `arbAcpText`.
+
+- [ ] 10. ACP stream: `sessionUpdate` mapping
+  - Map `agent_message_chunk` and `agent_thought_chunk` to partial `message` events; `tool_call` and in-progress `tool_call_update` to `tool_call` (start or progress; the title becomes the tool name with source `acp-title`; `rawInput` becomes the arguments); `completed` and `failed` updates to `tool_result`; `session_info_update` re-labelled by `_meta.kiro.kind` into the shared mapper (permission request, outcome, hook run, turn start and end, usage kinds); everything else `unrecognized` with `recordType` such as `session_info_update/focus_update`. Add `fixtures/synthetic/acp-tools.jsonl` (chunks, a tool call with partial then full `rawInput`, a failed call) and `acp-approvals.jsonl` (a request, an outcome, a hook run).
+  - _Requirements: 1.6, 3.4, 3.5, 3.13, 3.15_
+  - Tests: golden mapping per update type. `[3.13]` differential test: one logical approval written in the IDE shape and in the ACP `session_info_update` shape gives equal event data (apart from pointer and origin). `[3.5]` an unknown update type is `unrecognized` with its record. `[3.15]` the title is the tool name and `nameSource` is `acp-title`. P-3, P-4 and P-11 over `arbAcpText` now including all update types.
+
+- [ ] 11. ACP stream: linking, decider and `parseAcpStream`
+  - Run the shared `link` pass on ACP events. Set every outcome's decider to `unknown` with basis `acp-no-decider-field`. Export `parseAcpStream(text, label)` with `AcpParseResult`.
+  - _Requirements: 1.8, 1.11, 3.1, 3.11_
+  - Tests: golden link test on `acp-approvals.jsonl`. `[3.11]` property: for any generated stream, no outcome has decider `policy` or `user`. P-3, P-4 and P-11 re-run over the complete adapter. `[3.1]` run status test for each fixture through the public function.
+
+## Part D. Reducer
+
+- [ ] 12. Timeline state, cursor and selection
+  - Add `reducer/timeline.ts`: `createTimeline`, `reduceTimeline` with `moveCursor`, `step` and `select` (design 6.1). Clamp with `Math.trunc`; `NaN` returns the same state object; selecting a missing order returns the same state object; moving the cursor never changes the selection. `createTimeline` throws a `TypeError` naming the first violation if the events are invalid. Export `createTimeline`, `reduceTimeline` and the state and action types.
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.6, 4.7_
+  - Tests: unit tests for the initial state (cursor 0, or -1 when empty), clamping at both ends, `NaN`, `Infinity`, non-integer, select existing and missing, invalid events rejected. `[4.1]` property: for any log and any action list, the cursor is always within range and inputs (deep-frozen) are not mutated. `[4.6]` property: selecting a missing order returns the identical state object.
+
+- [ ] 13. Decision trail
+  - Add `reducer/trail.ts`: `trailAll` computed once at creation, `trailAt` per cursor (design 6.2). Each entry holds the request, the outcome (null while pending at the cursor), the gated tool call, the decision (or `pending`) and the decider. Outcomes without a request get their own entry.
+  - _Requirements: 4.2, 4.5_
+  - Tests: trail at every cursor of `session-approvals` and `acp-approvals` fixtures against hand-written expected trails (including a request that is still pending at the cursor). `[4.5]` property: for any valid log and any cursor, the trail contains exactly the requests (and outcomes) with order at or below the cursor, in order. Property: as the cursor moves forward, entries only get added or change from `pending` to resolved, never removed.
+
+- [ ] 14. Determinism and composition properties
+  - Add the cross-cutting reducer properties on top of tasks 12 and 13. No new source code is expected; a failure here is a bug in tasks 12 or 13 and is fixed there.
+  - _Requirements: 4.7, 4.8, 4.9, 9.2, 9.3_
+  - Tests: `P-1 [4.7, 4.8, 9.2]` for any log and action sequence, two runs give deeply equal states, on deep-frozen inputs. `P-2 [4.9, 9.3]` a sequence of `moveCursor` and `step` actions ends in the same state as one `moveCursor` to its final cursor (selection set outside the sequence). Property: state equality survives `JSON.parse(JSON.stringify(state))`.
+
+- [ ] 15. Chunk merging for display
+  - Add `reducer/chunks.ts` with `coalesceChunks(events): DisplayItem[]` (design 6.4): consecutive partial `message` events with the same channel and turn merge into one item that lists the orders it merged. Other events are single items. Export `coalesceChunks` and `DisplayItem`.
+  - _Requirements: 4.10, 10.1_
+  - Tests: unit tests on `acp-tools.jsonl` (many chunks become few items). `[4.10]` property: the events are unchanged (deep-frozen input), the merged orders partition the partial messages in order, the concatenated text equals the concatenated chunk text, and a non-message event is never merged.
+
+## Part E. Permissions (everything that does not need the Conformance table)
+
+- [ ] 16. Rule types, canonical identity and rule-set equality
+  - Add `permissions/rules.ts`: `Rule`, `InvalidRule`, `RuleSet`, `Effect`, `Mode`, `RuleRef`, and `ruleKey` (canonical JSON of scope, capability, sorted `match`, sorted `exclude`, effect; `position` excluded), plus `sameRuleSet` (sorted, de-duplicated keys). Export the types.
+  - _Requirements: 5.1, 5.9, 8.6_
+  - Tests: unit tests for key stability. Property: `ruleKey` does not change when `match` or `exclude` are reordered or when `position` changes, and does change when the effect, capability or scope changes. Property: `sameRuleSet` is reflexive, symmetric, unaffected by permutation and by duplicates.
+
+- [ ] 17. Glob matcher engine
+  - Add `permissions/glob.ts`: an options-driven matcher over path segments (no regular expression is built from a pattern), a `parseGlob` validity check (empty pattern, unclosed bracket), and a step budget that returns `budget-exceeded` instead of hanging. The dialect options (how `*`, `**`, `?`, `[...]`, `{a,b}` behave, dot-files, case, trailing slash, `~`) are fields of one options object. The engine makes no claim about Kiro: the real options come from the Conformance table (task 33).
+  - _Requirements: 5.2, 5.3, 5.13, 5.16_
+  - Tests: unit tests under explicit, named test options (labelled "engine semantics, not Kiro"). `[5.3]` property: a literal pattern (no wildcard characters) matches exactly itself. Property: for any hostile pattern and path (for example many `*` and `a` characters), the matcher returns within the budget and returns the same result when called again. Property: `parseGlob` never throws.
+
+- [ ] 18. `permissions.yaml` parser with the pinned `yaml` dependency
+  - Run `npm install -w packages/core --save-exact yaml@2.9.1`. Confirm the licence in `node_modules/yaml/package.json` is ISC and record the built bundle size in the task notes. Add `permissions/parse.ts`: `parsePermissions(text, scope)` returning `{ ruleSet, errors }`. Use YAML 1.2 core schema, unique keys, no aliases, no custom tags, a 2 MiB size cap. Read a flat list of rule objects (the layout is blocked on P7, task 32). Validate `capability`, `match`, `exclude`, `effect`; invalid rules become `InvalidRule` with line and reason; unparseable globs are invalid (task 17). Errors carry line numbers. Never throws. Use `yaml` only in this file. Export `parsePermissions` and the types.
+  - _Requirements: 5.13, 5.14, Δ8 (tech.md)_
+  - Tests: valid file; each invalid-rule case with its line number (unknown effect, missing capability, empty `match`, bad glob, wrong type); YAML syntax error; duplicate key; alias and anchor rejected; a small alias-expansion bomb returns an error quickly; oversize input rejected. A guard test fails if `packages/core/package.json` does not list `"yaml": "2.9.1"` exactly, and if any `src/` file other than `permissions/parse.ts` imports `yaml`. `[5.14]` property: for any text, `parsePermissions` does not throw, every returned rule is valid, and every error and invalid rule has a line of at least 1.
+
+- [ ] 19. Verdict types, conformance profile shape and the cannot-assess paths
+  - Add `permissions/profile.ts` (`ConformanceProfile` with every field's `rows` list and the value `PENDING`, design 8.1) and `permissions/evaluate.ts` with `evaluateWith(profile, ruleSet, request, mode)` and the public `evaluate` (which uses the default profile, all fields `PENDING`). Implement the steps of design 7.4 that need no Conformance value: shell deferred, unsupported capability named, missing path, unreadable path, invalid rules flagged on every verdict, and `conformance-pending` for anything that needs a pending value. Add a test-only `SYNTHETIC_TEST_PROFILE` in `test/support/` that is clearly labelled as not Kiro's behaviour. Export `evaluate`, `Verdict`, `Request`, `Rule`, `RuleSet`, `Effect`, `Mode`, `CannotAssessCode`.
+  - _Requirements: 5.1, 5.2, 5.10, 5.11, 5.12, 5.13, 5.16, 6.1_
+  - Tests: `[6.1]` every `shell` request is `cannot-assess` with code `shell-deferred` and a reason that cites Requirement 6. `[5.11]` an unmodelled capability is named in the reason. `[5.12]` no path and unreadable path. `[5.13]` `invalidRulesPresent` is true whenever the rule set has invalid rules. `[5.10]` with the default profile, `fs_read` and `fs_write` give `conformance-pending` and never an effect. Property: `evaluate` and `evaluateWith` never throw for any generated request-like object and always return a well-formed Verdict.
+
+- [ ] 20. Effect resolution: precedence, scope label, `evaluate` and headless
+  - In `evaluateWith`, add rule applicability (capability equal, a `match` glob matches, no `exclude` glob matches), the precedence deny, ask, allow, evaluate, the deciding rule chosen by smallest canonical key (so the choice does not depend on file order), `alsoMatched`, scope kept as a label, the `evaluate` reason "Kiro decides at run time" (not simulated, unchanged in headless mode until P5), and the headless conversion `ask` to `deny` with `headlessConverted` and the original effect in the reason. All of this runs on the synthetic test profile; the public default profile stays pending.
+  - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 9.6, 9.7, 9.8_
+  - Tests: a table-driven unit test for every pair of effects (the most restrictive wins). `[5.5]` scope appears in the deciding rule's reference and does not change the effect. `[5.6]` `evaluate` is returned with the fixed reason. `[5.7]` headless `ask` becomes `deny` and the reason names the original. Properties: `P-5 [5.9, 9.6]` permuting rules (also within a scope) gives the same effect, `decidedBy.key` and `alsoMatched` keys. `P-6 [5.7, 5.8, 9.7]` headless never returns `ask`, and equals the interactive result with `ask` mapped to `deny`. `P-7 [5.3, 9.8]` adding an `exclude` glob to a rule never makes it apply to more requests. `P-12 [5.4]` adding a rule never lowers the restrictiveness of the result in the order `allow`, `ask`, `deny` (for results that are not `evaluate` or `cannot-assess`).
+
+- [ ] 21. Tool table and request extraction
+  - Add `permissions/tools.ts` (`ToolRow`, the one table `TOOL_TABLE`, empty until task 38) and `permissions/requests.ts` with `extractRequests(events, table)` (design 7.6): group tool-call events by `toolCallId` (events with no id are their own groups), choose the last event with non-empty arguments, look up `(nameSource, toolName)`, read the path or command argument, and return a request or a `cannot-assess` row. A missing tool name gives `unknown-tool` with the name in the reason. Private to core; used by `diverge`.
+  - _Requirements: 5.17, 8.1, 8.5, 8.8_
+  - Tests: `[5.17]` an unknown tool name is `cannot-assess` and the reason contains the tool name. `[8.5]` a tool call whose arguments lack the path key. An ACP call whose first record has partial arguments and a later record the full ones uses the later one. `[8.8]` extraction ignores permission outcomes (same rows with outcome events removed). Property: for any generated log, extraction does not throw and yields exactly one row per tool-call group, in order of first appearance. Tests use a synthetic test table, not Kiro's.
+
+- [ ] 22. Conformance table scaffolding and replay harness
+  - Add `conformance/table.json` (empty array), the row types of design 8.2, a validator for `table.json`, a replay harness (for each `EffectRow`, `PathRow` and `CapMapRow`, run the evaluator or tool table and compare with `observed`), and the profile-citation check (design 8.1: every non-`PENDING` profile field cites existing row ids). Add a `cite('CT-AREA-NNN')` helper for test names.
+  - _Requirements: 5.15, 5.17_
+  - Tests: the validator accepts a valid synthetic row set and rejects each kind of malformed row (duplicate id, unknown area, missing evidence for a `session-consent` row, a path that fails the scan). A harness self-test with a deliberately wrong profile reports the mismatched row id. The replay and citation checks pass on the empty table and the all-`PENDING` profile. `table.json` passes `npm run scan -- --all`.
+
+## Part F. Divergence
+
+- [ ] 23. `diverge`
+  - Add `diverge/diverge.ts`: rows from `extractRequests` in tool-call order, both verdicts per row, `comparable`, `differs` (effects differ), `firstDifference`, `differingCount`, `notComparableCount`, and `notComparableReason`. `cannot-assess` on either side makes the row not comparable and not a difference. Internal `divergeWith(profile, …)` for tests; public `diverge` uses the default profile. Export `diverge`, `DivergenceResult`, `DivergenceRow`.
+  - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 9.10_
+  - Tests: golden test on `session-approvals` with two synthetic rule sets under the synthetic profile (first difference, counts, not-comparable rows listed separately). With the public function and default profile, every `fs_*` row is not comparable with `conformance-pending`. `P-10 [8.6, 8.7, 9.10]` swapping the rule sets gives the same `firstDifference` and counts, and equal rule sets (also reordered or with duplicates) give no difference. Property: `firstDifference` is the smallest row index with `differs`. Property: removing recorded `permission_outcome` events does not change the rows (8.8).
+
+## Part G. Sanitizer
+
+- [ ] 24. Sanitizer: placeholder allocator and secret-shaped categories
+  - Add `sanitize/patterns.ts` and the placeholder allocator: per category, the n-th distinct original value gets the n-th placeholder (`<REDACTED_GH_TOKEN_1>` and so on, design 9.2). Patterns for GitHub tokens, `sk-` keys, AWS access key ids, emails (GitHub noreply addresses left alone), AWS account ids and high-entropy values after `key`, `token` or `secret`. Plain-text replacement only in this task; paths and JSON come next. Bounded quantifiers, no nested repetition. Private.
+  - _Requirements: 7.2, 7.3, 7.6_
+  - Tests: one fixed case per category and per boundary (entropy just under and over, 31 versus 32 characters). `[7.3]` equal values get equal placeholders and different values get different ones. `[7.6]` every placeholder the allocator can produce matches none of the patterns (loop over all categories and several n). Samples are built at run time from fragments.
+
+- [ ] 25. Sanitizer: path categories
+  - Add the path replacement: macOS and Linux home paths (user folder replaced, rest kept), Windows home paths with single or JSON-escaped backslashes, workspace roots learned from `workspaceRoot` keys and from `options.knownRoots` (placeholder `/workspace/project`, then `/workspace/project-2`), and other absolute paths under `/Volumes/<name>/` (placeholder `<EXTERNAL_PATH_n>`). Longest root first.
+  - _Requirements: 7.2, 7.3, 7.6, 7.11_
+  - Tests: one fixed case for each path shape, including each Windows form and a root nested inside another. `[7.6]` path placeholders match none of the scan rules (run each placeholder through the scan's patterns by spawning the script on a temporary file). Property: replacing is stable, so the same root always gets the same placeholder in one run.
+
+- [ ] 26. Sanitizer: JSON-aware line processing, report and `sanitize`
+  - Add `sanitize/sanitize.ts`: per line, if the line is a JSON object, walk keys and string values iteratively and re-serialize only when something changed; otherwise treat the line as text (7.9); multi-line private key blocks replaced line by line so line count is unchanged; the report holds counts only (per category, distinct values, lines changed, lines total). Export `sanitize`, `SanitizeReport`, `SanitizeOptions`.
+  - _Requirements: 7.1, 7.4, 7.5, 7.7, 7.8, 7.9_
+  - Tests: golden test on a synthetic session and a synthetic ACP stream with secrets and paths in values and in keys. `[7.7]` every line that was JSON is still JSON and the line count is equal. `[7.9]` a non-JSON line is sanitized as text. `[7.8]` the report serialized to a string contains no part of any original value (checked for every replaced value of the golden test). `[7.5]` sanitizing the output again changes nothing.
+
+- [ ] 27. Sanitizer properties
+  - Add `arbitraries-secrets.ts` (every forbidden shape assembled from fragments at run time and embedded in JSON values, JSON keys, plain lines and multi-line key blocks) and the properties. No new source code is expected; failures are fixed in tasks 24 to 26.
+  - _Requirements: 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 9.9, 9.12_
+  - Tests: `P-8 [7.3 to 7.8, 9.9]` sanitizing is deterministic and idempotent, keeps line count, keeps JSON lines valid, leaves no pattern from design 9.2 in the output, gives equal values equal placeholders, and the report contains no substring (4 or more characters) of any replaced value. `P-9 [7.2, 7.6, 9.9, 9.12]` the sanitized output of a text with secrets in every position passes `node scripts/scan.mjs` (a temporary file; one process spawn per run over a combined text).
+
+- [ ] 28. Maintainer CLI for sanitizing a real session, and the fixture rules
+  - Add `packages/core/tools/sanitize-file.mjs`: reads one input path given on the command line, writes the sanitized text to a second path given on the command line, refuses to overwrite an existing output file, prints only the report counts, never defaults to any path in a home directory, and imports `dist` (so the `test` script's build step is needed; it is already part of it). It does I/O, so it lives outside `src/` and is not exported. Add `fixtures/README.md` stating that sanitizing is a safety net, that the maintainer reviews the sanitized output before it is added, how to add a file to `fixtures/sanitized/`, and which manifest fields to fill (tool version, report counts, reviewer note). Update `data-safety.md` to point to it. The agent does not run this tool on real files.
+  - _Requirements: 7.1, 7.8, 7.10_
+  - Tests: run the CLI on a synthetic input built from fragments; the output file passes the scan; the printed output contains counts only and no value; a second run onto the same output path fails and leaves the file unchanged; a missing argument prints usage and exits non-zero. A manifest test requires `sanitized` entries to carry a report and a reviewer note (no such entries exist yet, so the test uses a synthetic manifest for the check).
+
+## Part H. Close-out
+
+- [ ] 29. End-to-end test and fixture hygiene
+  - Add an integration test that, for every fixture in the manifest, parses it, validates the events, creates a timeline and scrubs through every cursor, and runs `diverge` on the session fixtures with two synthetic rule sets (expecting `conformance-pending` rows from the public function). A fixture test runs the scan on `packages/core/fixtures` and `conformance/`.
+  - _Requirements: 1.9, 2.1, 3.1, 4.5, 8.1, 9.12_
+  - Tests: the integration test above. Property: for any fixture and any prefix of its lines, the whole chain (adapter, validator, timeline) does not throw. Manifest completeness (every file listed, every listed file exists, kind is `synthetic` or `sanitized`).
+
+- [ ] 30. Public entry and package boundary
+  - Make `index.ts` export exactly the surface in design 3.2 plus `coalesceChunks`, and nothing else. Check `dist` for Node-only APIs.
+  - _Requirements: 10.1, 10.2, 10.3, 10.4_
+  - Tests: `[10.1]` the set of runtime exports equals the expected list, and a compile-only test file imports every exported type. `[10.2]` no file in `packages/core` imports from `apps/`. `[10.3]` root `npm test` and `npm run build` run the core scripts. `[10.4]` `dist/` contains no `node:` imports, `process.`, `Buffer`, `require(` or `fs` use, and the purity guard is green.
+
+- [ ] 31. Traceability and test hygiene checks
+  - Add a meta test that reads the test files and checks the citation rules.
+  - _Requirements: 9.1, 9.11, 9.12_
+  - Tests: every test whose title starts with `P-` cites at least one requirement id and the ten properties P-1 to P-10 plus P-11 and P-12 all exist (`[9.1]`); every file in `test/regressions/` has a header naming the property and the original seed (`[9.11]`); no test reads `~/.kiro`, the home directory or the network (searches for `homedir`, `.kiro/sessions`, `fetch(`, `http://`, `https://` in `test/`), and `npm run scan -- --all` exits 0 (`[9.12]`).
+
+## Part I. Blocked on the Conformance table 🔒
+
+None of these tasks starts until the named rows are in `conformance/table.json`. Each one turns a `PENDING` profile field into a cited value, adds the rows to the table with their evidence, and makes the replay harness (task 22) cover them. A replay mismatch is reported as a finding about Kiro's behaviour or my reading of it; the row is never edited to fit the code.
+
+- [ ] 32. 🔒 P7: `permissions.yaml` layout and YAML version
+  - **Blocked on:** `EFFECT` rows that show the file layout Kiro accepts (top-level keys, scope sections, whether `match` may be a string, YAML version).
+  - Change only the top-level reading in `permissions/parse.ts`.
+  - _Requirements: 5.14_
+  - Tests: one parser test per row, named with the row id; the flat-list-only error path from task 18 now reports layouts the rows show as invalid; `[5.14]` the never-throws property still passes.
+
+- [ ] 33. 🔒 P8: rejected rules and rule files
+  - **Blocked on:** `EFFECT` rows with `observed.result = 'error'`.
+  - Align the parser and `InvalidRule` handling with what Kiro rejects.
+  - _Requirements: 5.13_
+  - Tests: one test per row; `[5.13]` property: invalid rules are never used for a verdict.
+
+- [ ] 34. 🔒 P3: glob dialect and path normalisation
+  - **Blocked on:** `GLOB` and `PATH` rows (`*`, `**`, `?`, `[]`, `{}`, dot-files, case, trailing slash, `~`, relative against workspace root, `..`, separators).
+  - Fill `profile.glob` and `profile.path` with cited rows; implement path normalisation; `fs_*` requests stop returning `conformance-pending` for these questions.
+  - _Requirements: 5.2, 5.3, 5.12, 5.15_
+  - Tests: one test per row, named `CT-GLOB-…` or `CT-PATH-…`; the replay harness covers them; P-5, P-6 and P-7 re-run with the real profile.
+
+- [ ] 35. 🔒 P1: no matching rule
+  - **Blocked on:** `NOMATCH` rows, interactive and headless, for `fs_read` and `fs_write`.
+  - Fill `profile.noMatch`.
+  - _Requirements: 5.10_
+  - Tests: one test per row; `[5.10]` the reason says "no matching rule"; P-6 re-runs.
+
+- [ ] 36. 🔒 P2: scopes
+  - **Blocked on:** `SCOPE` and `PRECEDENCE` rows showing the scope names and whether one scope can override another.
+  - Fill `profile.scopes` with the scope list; if any scope overrides another, change the resolution step in design 7.4 (and amend requirement 5.5 first, with your approval).
+  - _Requirements: 5.4, 5.5_
+  - Tests: one test per row; P-5 re-runs with real scope names; the scope-label unit test uses them.
+
+- [ ] 37. 🔒 P5: `evaluate` in headless mode
+  - **Blocked on:** `HEADLESS` rows with effect `evaluate`.
+  - Set `profile.headlessEvaluate` (unchanged, or converted).
+  - _Requirements: 5.6, 5.7_
+  - Tests: one test per row; `[5.7, 5.8]` P-6 re-runs.
+
+- [ ] 38. 🔒 P4: tool table rows
+  - **Blocked on:** `CAPMAP` rows for the tool names that appear in the IDE session log and the ACP stream (`nameSource` and name, capability, argument key), including tools with more than one path-like argument.
+  - Fill `TOOL_TABLE` from the rows only.
+  - _Requirements: 5.17_
+  - Tests: one test per row; `[5.17]` a tool name that is not in the table is still `cannot-assess` with the name in the reason; `diverge` golden test re-run with real rows.
+
+- [ ] 39. 🔒 P6: headless denial shape and `runError`
+  - **Blocked on:** `HEADLESS` rows that include a recorded ACP stream with a headless denial, and a recorded `runError`.
+  - If a distinctive denial shape exists, set the decider to `policy` for it, citing the row; otherwise keep `unknown` and record that in the table. Replace the assumed `runError` fixture (task 9) with the recorded shape, sanitized by the maintainer.
+  - _Requirements: 3.7, 3.11_
+  - Tests: one test per row; `[3.11]` the "never `user` or `policy` without a documented basis" property is updated to allow `policy` only for the recorded shape.
+
+- [ ] 40. 🔒 Switch-over: the public evaluator and `diverge` use the real profile
+  - **Blocked on:** tasks 32 to 39.
+  - Check that no profile field is `PENDING` for `fs_read` and `fs_write`, remove the `conformance-pending` path for them (it stays for any later capability), and re-run the golden `diverge` test with real rows. Update the open-points section of `requirements.md` and the pending markers in `design.md`.
+  - _Requirements: 5.1 to 5.17, 8.1 to 8.8, 9.6, 9.7, 9.8, 9.10_
+  - Tests: the replay harness passes on every row; the profile-citation check passes with no `PENDING`; P-5 to P-7, P-10 and P-12 pass with the real profile at `FC_RUNS=1000`; end-to-end test (task 29) updated to expect real effects.

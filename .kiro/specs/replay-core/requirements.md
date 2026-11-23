@@ -2,7 +2,7 @@
 
 ## Introduction
 
-`replay-core` is the shared skeleton in `packages/core`. Both apps use it: `apps/autopsy` replays one session, `apps/wards` compares permission rules against recorded requests. This spec covers the log contract, two adapters, the reducer, the permission rule evaluator, the sanitizer, the divergence function and the property-based tests for the core invariants.
+`replay-core` is the shared skeleton in `packages/core`. Both apps use it: `apps/autopsy` replays one session, `apps/wards` compares permission rules against recorded requests. This spec covers the log contract, two adapters, the reducer, the permission rule evaluator, the sanitizer, the divergence function and the property-based tests for the core invariants. It also closes two gaps in the repository scan script that real sessions exposed (Requirement 11).
 
 This spec adds no UI. It adds no runtime dependency to core unless the design justifies one (for example a YAML parser). Any such dependency is a design decision for review.
 
@@ -19,6 +19,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 - **Request**: one recorded permission request: a capability plus a path or a command, with the Event it came from.
 - **Verdict**: the evaluator's result for one Request and one Rule set. It is an Effect, or `cannot-assess`, plus the deciding Rule and a reason.
 - **Mode**: `interactive` or `headless`.
+- **Decider**: who answered a permission request: `user`, `policy` or `unknown`. `unknown` means the source record does not show it.
 - **Tool table**: the one table that maps a Kiro tool name to a permission capability and to the argument that holds the path or the command (Requirement 5.17).
 - **Conformance table**: the recorded results of running rules in real Kiro. It will be added to the design and is the reference for evaluator behaviour.
 
@@ -32,7 +33,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 1.1 THE Core SHALL define one Event type with these fields: actor, kind, time, order, tool name, tool arguments, and source pointer.
 
-1.2 THE Core SHALL restrict actor to `user`, `agent`, `hook` or `policy`.
+1.2 THE Core SHALL restrict actor to `user`, `agent`, `hook` or `policy`, and SHALL allow the additional value `unknown` for `unrecognized` Events only.
 
 1.3 THE Core SHALL restrict kind to `prompt`, `message`, `tool_call`, `tool_result`, `permission_request`, `permission_outcome`, `hook_run`, `usage`, `turn_boundary` or `unrecognized`.
 
@@ -40,15 +41,17 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 1.5 WHEN a source record carries no timestamp, THE Core SHALL set the Event time to an explicit "unknown" value and SHALL NOT infer or invent a time.
 
-1.6 WHERE an Event is a tool call, a tool result or a permission request, THE Core SHALL carry the tool name and the tool arguments as recorded.
+1.6 WHERE an Event is a tool call, a tool result or a permission request, THE Core SHALL carry the tool name and the tool arguments as recorded. WHEN the source record has no tool name field and gives only a title, as the ACP stream does, THE Core SHALL record the title as the tool name and SHALL record which source the name came from.
 
 1.7 THE Core SHALL give every Event a source pointer that identifies the exact source record it came from.
 
-1.8 WHEN a permission outcome Event exists, THE Core SHALL link it to the tool call Event it gates and SHALL record who decided (`user` or `policy`).
+1.8 WHEN a permission outcome Event exists, THE Core SHALL link it to the permission request Event it answers, SHALL link it to the tool call Event it gates when the request gates one, and SHALL record who decided (`user`, `policy` or `unknown`) with a short basis code that says why.
 
 1.9 THE Core SHALL export a validator for the log contract that returns each violation with the Event order and the field name.
 
 1.10 THE Core SHALL keep Events as plain serializable data, so that serializing and parsing an Event returns an equal Event.
+
+1.11 THE Core SHALL set the decider to `unknown` whenever the source record does not show who decided, and SHALL NOT infer `user` or `policy` without a documented basis.
 
 ### Requirement 2: Session JSONL adapter
 
@@ -60,13 +63,13 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 2.2 THE Core SHALL map `user` to a `prompt` Event, `assistant` to a `message` Event, `tool_call` to a `tool_call` Event, `tool_result` to a `tool_result` Event, and `usage_summary` to a `usage` Event.
 
-2.3 WHEN a record has type `pending_interaction`, THE Core SHALL produce a `permission_request` Event linked to the tool call it gates.
+2.3 WHEN a record has type `pending_interaction`, THE Core SHALL produce a `permission_request` Event and, WHEN the interaction is a tool approval, SHALL link it to the tool call it gates.
 
 2.4 WHEN a record has type `interaction_resolved`, THE Core SHALL produce a `permission_outcome` Event that records accept or reject, records the option chosen, and links to the matching `permission_request` Event and the tool call it gates.
 
 2.5 IF a `pending_interaction` has no `interaction_resolved` in the file, THEN THE Core SHALL keep the `permission_request` Event and mark it unresolved.
 
-2.6 IF an `interaction_resolved` cannot be matched to a `pending_interaction` or tool call, THEN THE Core SHALL keep the `permission_outcome` Event, leave the link empty and add a warning that names the source pointer.
+2.6 IF an `interaction_resolved` cannot be matched to a `pending_interaction`, or answers a tool approval and cannot be matched to its tool call, THEN THE Core SHALL keep the `permission_outcome` Event, leave the link empty and add a warning that names the source pointer.
 
 2.7 WHEN a record has a type that the adapter does not recognize, THE Core SHALL produce an `unrecognized` Event that keeps the raw record and its source pointer, and SHALL NOT drop the record.
 
@@ -77,6 +80,12 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 2.10 THE Core SHALL set each Event's source pointer to the file label passed by the caller and the 1-based line number of the record.
 
 2.11 WHEN a line has no trailing newline, such as the last line of a file that is still being written, THE Core SHALL read it as a normal record if it parses and SHALL reject it with a reason if it does not.
+
+2.12 THE Core SHALL map `turn_start`, `turn_end` and `session_start` records to `turn_boundary` Events, and `session_metadata` records to `usage` Events.
+
+2.13 WHEN a `pending_interaction` is a user question, a turn approval or any other interaction that gates no tool call, THE Core SHALL keep the `permission_request` Event with no gated tool call and SHALL NOT add a warning for the missing link.
+
+2.14 WHEN an `interaction_resolved` record shows that an option was selected or a question was answered, THE Core SHALL set the decider to `user` with the basis `ide-option-selected`, and otherwise THE Core SHALL set it to `unknown`.
 
 ### Requirement 3: ACP stream adapter
 
@@ -104,9 +113,15 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 3.10 THE Core SHALL set each Event's source pointer to the stream label passed by the caller and the 0-based stream index of the record.
 
-3.11 WHILE the run is headless, THE Core SHALL mark each permission outcome that came from the headless rule that turns `ask` into `deny` as decided by `policy`.
+3.11 THE Core SHALL set the decider of every permission outcome read from an ACP stream to `unknown`, because the stream has no decider field, EXCEPT WHERE the Conformance table records a distinctive shape for a headless denial, in which case THE Core SHALL set the decider to `policy` for outcomes of that shape and SHALL cite the Conformance row.
 
 3.12 THE Core SHALL NOT throw for any text input.
+
+3.13 THE Core SHALL read permission requests, permission outcomes, hook runs, turn boundaries and usage records that arrive inside `session_info_update` records, selected by the kind recorded in the update's `_meta.kiro.kind`, and SHALL map them to the matching Event kinds: `pending_interaction` to `permission_request`, `interaction_resolved` to `permission_outcome`, `hook_update` to `hook_run`, `turn_start` and `turn_end` to `turn_boundary`, and `turn_completion`, `session_usage` and `context_usage` to `usage`.
+
+3.14 IF a line of the stream is not JSON and starts with a bracketed log level such as `[INFO]`, THEN THE Core SHALL reject it with the class `diagnostic` and SHALL continue with the next line.
+
+3.15 WHEN a tool call update has no tool name field, THE Core SHALL use its title as the tool name and SHALL mark the name source as `acp-title`.
 
 ### Requirement 4: Deterministic reducer
 
@@ -122,7 +137,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 4.4 WHEN the cursor-move action targets a position outside the Events, THE Core SHALL clamp the cursor to the nearest valid position.
 
-4.5 WHEN the cursor moves, THE Core SHALL recompute the decision trail so that it contains, in order, exactly the permission requests and permission outcomes at or before the cursor, each paired with the tool call it gates and who decided.
+4.5 WHEN the cursor moves, THE Core SHALL recompute the decision trail so that it contains, in order, exactly the permission requests and permission outcomes at or before the cursor, each paired with the tool call it gates and who decided (`user`, `policy` or `unknown`).
 
 4.6 WHEN the select action targets an Event, THE Core SHALL set it as the selected Event, and WHEN the target does not exist, THE Core SHALL leave the state unchanged.
 
@@ -132,13 +147,15 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 4.9 WHEN a sequence of cursor-move actions ends at position P, THE Core SHALL return the same state as a single cursor-move to P, except for selection set between the moves.
 
+4.10 THE Core SHALL provide a pure function that merges consecutive partial `message` Events of the same channel and turn into display items that list the orders of the Events they merge, WITHOUT changing, removing or reordering the Events.
+
 ### Requirement 5: Permission rule evaluator (launch scope)
 
 **User story:** As a user of Wards, I want to know what Kiro would do with a recorded request under a given rule set, so that I can trust a rule before I use it.
 
 #### Acceptance Criteria
 
-5.1 WHEN given a Rule set, a Request and a Mode, THE Core SHALL return a Verdict that contains an Effect or `cannot-assess`, the deciding Rule (with its scope and its position in the file), and a reason.
+5.1 WHEN given a Rule set, a Request and a Mode, THE Core SHALL return a Verdict that contains an Effect or `cannot-assess`, the deciding Rule (with its scope and its identity, which is its canonical content, and with its position in the file as information only), and a reason.
 
 5.2 THE Core SHALL support the capabilities `fs_read` and `fs_write` at launch, with `match` and `exclude` written as path globs.
 
@@ -210,6 +227,8 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 7.10 THE Core SHALL document in its test fixtures that sanitizing is a safety net and that the maintainer reviews sanitized output before it is added to the repository.
 
+7.11 THE Core SHALL also replace workspace root paths recorded in the input (values of keys named `workspaceRoot`, and roots given by the caller), absolute paths under a mounted-volume prefix (`/Volumes/<name>/`), and Windows home paths whose backslashes are JSON-escaped, with stable placeholders, and SHALL count each under its own category.
+
 ### Requirement 8: Divergence
 
 **User story:** As a user of Wards, I want to see where two rule sets first give different results on the same run, so that I can find the request that matters.
@@ -268,7 +287,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 #### Acceptance Criteria
 
-10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, and SHALL export nothing else.
+10.1 THE Core SHALL export the log contract types and validator, both adapters, the reducer and the chunk-merging function, the evaluator and `permissions.yaml` parser, the sanitizer and the divergence function from `packages/core/src/index.ts`, and SHALL export nothing else.
 
 10.2 THE Core SHALL import nothing from `apps/autopsy` or `apps/wards`.
 
@@ -276,14 +295,37 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 10.4 THE Core SHALL run in a browser without Node-only APIs, so that both apps can bundle it for a static site with no network access at runtime.
 
-## Open points for review
+### Requirement 11: Scan coverage for paths seen in real sessions
 
-These need your decision, or the Conformance table, before design.
+**User story:** As a maintainer, I want the repository scan to catch the path shapes that real sessions contain, so that a leak is caught before commit even when the sanitizer is not used.
 
-1. **No matching rule (5.10).** The default result when no Rule applies is not defined here. I have not assumed one. The Conformance table must record it.
-2. **Scopes (5.5).** The spec says "scope" without listing them. The design needs the list of scopes and how a scope is labelled in the input, taken from the Conformance table.
-3. **Path and glob semantics (5.3, 5.15).** Relative versus absolute paths, `~` expansion, `**`, case sensitivity and symlinks all affect the result. The Conformance table must fix these. Until then, the evaluator cannot be designed.
-4. **Rows that cannot be assessed (8.3).** I chose not to count them as differences. The alternative is to count `cannot-assess` against a concrete Effect as a difference. Say which you prefer.
-5. **`evaluate` in headless Mode (5.6, 5.7).** I kept `evaluate` unchanged in headless Mode, because only `ask` is documented as becoming `deny`. Confirm after the Conformance table is in.
-6. **Headless attribution (3.11).** This assumes the ACP stream shows enough to tell a policy denial from a user denial. If it does not, the criterion changes to "unknown decider".
-7. **YAML parser (5.14).** A parser is the likeliest runtime dependency for Core. The design must justify it or propose a small in-house parser for the subset that `permissions.yaml` uses.
+#### Acceptance Criteria
+
+11.1 THE scan script SHALL fail on absolute paths under a mounted-volume prefix (`/Volumes/<name>/`) and SHALL print only the file, the line and the rule name.
+
+11.2 THE scan script SHALL fail on Windows home paths whose backslashes are JSON-escaped (two backslashes per separator), as well as on those with single backslashes.
+
+11.3 WHEN the name segment of a path is a placeholder (starts with `<`, `$`, `{` or `*`), THE scan script SHALL NOT flag the path.
+
+11.4 THE scan script SHALL keep every existing detection unchanged, and the repository SHALL still pass `npm run scan -- --all` after the change.
+
+11.5 THE scan script SHALL have a fixed test case for each of 11.1, 11.2 and 11.3, and each test SHALL build its forbidden sample at run time from fragments, so that no test file contains a literal that the scan flags.
+
+## Open points (status after design review)
+
+Resolved on review:
+
+- **Not comparable rows (8.3).** Accepted as written: a `cannot-assess` row is not counted as a difference.
+- **Headless attribution (3.11).** Resolved: the decider is `unknown` for the ACP stream unless the Conformance table records a distinctive headless-denial shape.
+- **YAML parser (5.14).** Resolved: the `yaml` package, pinned to 2.9.1 (ISC licence), recorded as an exception in `tech.md`.
+
+Waiting for the Conformance table (tasks for these are blocked):
+
+1. **No matching rule (5.10).** The default result when no Rule applies. (P1)
+2. **Scopes (5.5).** The list of scopes and whether one can override another. (P2)
+3. **Path and glob semantics (5.3, 5.15).** Relative versus absolute paths, `~`, `**`, case sensitivity, symlinks. (P3)
+4. **Tool table rows (5.17).** Tool names, capabilities and argument keys. (P4)
+5. **`evaluate` in headless Mode (5.6, 5.7).** Left unchanged until recorded. (P5)
+6. **Headless denial shape (3.11).** (P6)
+7. **`permissions.yaml` layout (5.14).** Top-level keys, scope sections, YAML version. (P7)
+8. **Rejected rules (5.13).** What Kiro does with an invalid rule or rule file. (P8)
