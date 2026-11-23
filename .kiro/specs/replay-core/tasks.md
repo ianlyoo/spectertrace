@@ -132,7 +132,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part E. Permissions (everything that does not need the Conformance table)
 
-- [ ] 16. Rule types, canonical identity and rule-set equality
+- [x] 16. Rule types, canonical identity and rule-set equality
   - Add `permissions/rules.ts`: `Effect`, `Mode`, `Rule` (with `match: readonly string[] | null`, null meaning the field is absent), `InvalidRule`, `UnmodelledItem`, `RuleSet` (rules, invalid, unmodelled), `RuleRef`, and `ruleKey` (`JSON.stringify([scope, capability, match, exclude, effect])` with `match` null or sorted and de-duplicated, `exclude` sorted and de-duplicated, `position` excluded; design 7.3), `ruleRef`, and `sameRuleSet` (sorted, de-duplicated keys of the valid rules only). Export the types, `ruleKey` and `sameRuleSet` (requirement 10.9: Wards compares rules by key).
   - Add `test/support/arbitraries-rules.ts` with `arbRule`, `arbRuleSet` and `permute` (more generators arrive with the tasks that need them).
   - _Requirements: 5.1, 5.9, 8.6, 10.9_

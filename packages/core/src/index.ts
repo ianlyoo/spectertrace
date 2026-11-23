@@ -48,3 +48,6 @@ export type { TimelineAction, TimelineState } from './reducer/timeline.js';
 export type { TrailEntry } from './reducer/trail.js';
 export { coalesceChunks } from './reducer/chunks.js';
 export type { DisplayItem } from './reducer/chunks.js';
+
+export { ruleKey, sameRuleSet } from './permissions/rules.js';
+export type { Effect, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';

@@ -11,7 +11,7 @@ const srcDir = join(root, 'src');
 
 describe('scaffold', () => {
   it('[10.1] the public entry exports only what the finished tasks add', () => {
-    expect(Object.keys(core).sort()).toEqual(['coalesceChunks', 'createTimeline', 'parseAcpStream', 'parseSessionJsonl', 'reduceTimeline', 'validateEvents']);
+    expect(Object.keys(core).sort()).toEqual(['coalesceChunks', 'createTimeline', 'parseAcpStream', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'validateEvents']);
   });
 
   it('[9.2] fast-check runs a trivial property with the configured run count', () => {
