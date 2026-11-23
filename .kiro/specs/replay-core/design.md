@@ -104,6 +104,8 @@ export type { DisplayItem } from './reducer/chunks.js';                    // 10
 
 export { lineAt, detectFormat } from './adapters/source.js';               // 10.5, 10.6 (section 5.6)
 export type { Format } from './adapters/source.js';
+export { loadLog } from './adapters/load.js';                              // 10.11 (section 5.7)
+export type { LoadedLog, LoadFormat } from './adapters/load.js';
 // DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
 
 export { parsePermissions, formatRules, evaluate, ruleKey, sameRuleSet } from './permissions/index.js';   // formatRules: 5.23
@@ -403,6 +405,28 @@ Both apps need to show the exact source line behind an Event and to pick an adap
 **`lineAt(text, pointer): string | null`.** The line splitting of `readLines` is one function, `splitLines(text)`, that both use, so they cannot drift apart (a leading byte order mark removed; lines end at `\n`; one `\r` before it removed; no empty segment after a final newline). `lineAt` takes the 1-based line for the unit `line` and the 0-based index for `stream-index`, and returns the full line, not the 200-character excerpt. It returns `null` for a position that is not a safe integer in range and for a pointer that is not an object of the right shape (a `label` string, a `unit` of `line` or `stream-index`, a numeric `position`). The caller passes the text that the pointer's label names; the label is not checked, because the text is all that `lineAt` sees. The result is the line the adapters read: `JSON.parse(lineAt(text, event.source))` equals `event.raw`, apart from negative zero, which the reader reads as 0 (5.1).
 
 **`detectFormat(text): 'session-jsonl' | 'acp-stream' | 'unknown'`.** It splits at most the first 200 physical lines, skips blank lines, bracketed log lines (the ACP diagnostics) and lines that are not JSON objects, and looks at the first 20 objects. A **session-shaped** record has an own `payload` that is an object with an own string `type`. An **ACP-shaped** record has an own string `type` of `runStarted`, `runFinished`, `runError` or `sessionUpdate` and no own `payload`. Only session-shaped records give `session-jsonl`, only ACP-shaped records give `acp-stream`, and none or both give `unknown`. Content decides, never a file name. A stream cut after its first line is still recognised; an empty text, or a text with no usable record, is `unknown`.
+
+### 5.7 `loadLog` (10.11)
+
+Both apps load a file the same way: look at the content, pick the adapter, and fall back to the session reader when the content matches neither format (so the user sees the rejected records and can retry with the other format). That logic lives in `adapters/load.ts`, once.
+
+```ts
+type LoadFormat = 'session-jsonl' | 'acp-stream';           // the formats that an adapter reads (Format without 'unknown')
+interface LoadedLog {
+  events: Event[]; format: LoadFormat; fellBack: boolean;
+  rejected: Rejected[]; warnings: Warning[]; recordsRead: number;
+  runStatus: RunStatus | null;                              // ACP only; null for a session file
+  unsupportedSchema: UnsupportedSchema | null;              // ACP only; null for a session file
+}
+loadLog(text: string, label: string, format?: Format): LoadedLog
+```
+
+- `format` is the user's choice. Only the two adapter formats count as a choice: `undefined`, `'unknown'` and any other value (a caller that is not type-checked) mean "detect". A choice is never a fallback, even when the content looks like the other format; the app shows what the user asked for.
+- Without a choice, `detectFormat(text)` decides. `unknown` (an empty text, no usable record, records of both shapes, records of neither) reads as `session-jsonl` with `fellBack: true`. The rejected records of that read are what the app shows.
+- The result is the adapter's own result with the format fields added, so `loadLog(text, label, f)` and the adapter called directly give equal `events`, `rejected`, `warnings` and `recordsRead`. Nothing is merged, filtered or re-sorted.
+- A `text` or `label` that is not a string is read as an empty string, so the function never throws. `detectFormat` shares `splitLines` with `readLines` (5.6), so the sniffing and the adapters split a text the same way.
+
+**Details fixed while building it (task 42).** `splitLines` returns the lines only; `readLines` finds a cut last line from the text itself (it does not end in a newline). `detectFormat` reads the records with plain property reads, because they are fresh results of `JSON.parse` (an own key named `__proto__` is just a key); a line that is a JSON array is not an object and does not count towards the 20. A session record with a `payload` of `null` or of another type is not session-shaped and stops nothing. `loadLog` adds the field `unsupportedSchema` to the list that Wards asked for, because an ACP run of another schema has no events and the app needs to say why.
 
 ## 6. Reducer (Requirement 4)
 

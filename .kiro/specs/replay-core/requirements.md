@@ -326,6 +326,10 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 10.9 THE Core SHALL export the rule identity functions `ruleKey` and `sameRuleSet`, the conformance profile information of 5.21, the checked-shape lookup of 5.22, the Rule formatter of 5.23, and the types that these and the parser and the evaluator use, so that an app can compare Rules, say which Kiro behaviour its Verdicts follow, and decide which Rules were checked in Kiro, without a list of its own.
 
+10.10 THE Core SHALL export a function `formatRules` that satisfies 5.23.
+
+10.11 THE Core SHALL export a function `loadLog(text, label, format?)` that reads a text into a log in one call, so that no app has its own format detection, adapter choice or fallback. It SHALL return the Events, the format it used (`session-jsonl` or `acp-stream`), whether it fell back, the rejected records, the warnings, the number of records read, the run status and the unsupported schema. WHEN `format` is `session-jsonl` or `acp-stream`, THE function SHALL use that adapter and report that it did not fall back. OTHERWISE it SHALL use the result of `detectFormat`, and WHEN that is `unknown` it SHALL read the text with the session JSONL adapter and report that it fell back. THE run status and the unsupported schema SHALL be those of the ACP adapter, and `null` for the session JSONL adapter, which has neither. THE result SHALL equal that of the chosen adapter on the same text and label, and THE function SHALL NOT throw for any input.
+
 ### Requirement 11: Scan coverage for paths seen in real sessions
 
 **User story:** As a maintainer, I want the repository scan to catch the path shapes that real sessions contain, so that a leak is caught before commit even when the sanitizer is not used.
