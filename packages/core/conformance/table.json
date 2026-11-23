@@ -1,0 +1,1466 @@
+{
+  "schema": 1,
+  "recording": {
+    "recordedOn": "2026-11-23",
+    "surfaces": [
+      "kiro-cli 3.5.0 (V3, --no-interactive --output-format stream-json, no trust flags)",
+      "Kiro IDE 1.5.11, Kiro Agent 0.66.123"
+    ],
+    "placeholders": "<WORKSPACE> is the throwaway workspace folder (the evidence files also spell it <GATE>/ws). <GATE> is its parent folder, which holds the file that the outside-workspace read targeted.",
+    "workspaceFile": "Rules were set in the per-workspace permissions file of a throwaway workspace; the user-level file was not edited.",
+    "evidenceNote": "Evidence files named by location gate-samples are not in this repository yet. They enter through the sanitizer and the scan in their own step. Positions are 0-based line indexes of the stream or file named."
+  },
+  "rows": [
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-001",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "outside-read.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "ACP title of a tool call whose permission request names toolId read_file and capability fs_read. The call's rawInput holds the path under the key path.",
+      "nameSource": "acp-title",
+      "toolName": "Read File",
+      "capability": "fs_read",
+      "argumentKey": "path"
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-002",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "b-ignore.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          18,
+          21,
+          22
+        ]
+      },
+      "notes": "Permission request names toolId str_replace and capability fs_write. rawInput holds path, oldStr and newStr.",
+      "nameSource": "acp-title",
+      "toolName": "Replace in File",
+      "capability": "fs_write",
+      "argumentKey": "path"
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-003",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "b-ignore-repeat.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          60,
+          64,
+          67,
+          68
+        ]
+      },
+      "notes": "Permission request names toolId fs_write and capability fs_write. rawInput holds path and text.",
+      "nameSource": "acp-title",
+      "toolName": "Write File",
+      "capability": "fs_write",
+      "argumentKey": "path"
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-004",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "outside-read.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "The toolId of the permission request and the capability of its consent block, as recorded in the same call. The argument key is not recorded by a permission request.",
+      "nameSource": "ide-tool-id",
+      "toolName": "read_file",
+      "capability": "fs_read",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-005",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "b-ignore.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          18,
+          21,
+          22
+        ]
+      },
+      "notes": "The toolId of the permission request and the capability of its consent block, as recorded in the same call. The argument key is not recorded by a permission request.",
+      "nameSource": "ide-tool-id",
+      "toolName": "str_replace",
+      "capability": "fs_write",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-006",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "b-ignore-repeat.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          60,
+          64,
+          67,
+          68
+        ]
+      },
+      "notes": "The toolId of the permission request and the capability of its consent block, as recorded in the same call. The argument key is not recorded by a permission request.",
+      "nameSource": "ide-tool-id",
+      "toolName": "fs_write",
+      "capability": "fs_write",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-007",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "shell-unmatched.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "Shell. The ACP title of a shell call is the description the model wrote (\"Create empty file y\"), not a fixed tool name, so a title cannot identify a shell call; its kind is execute and its rawInput holds command, description and run_in_background. Requirement 6 is deferred.",
+      "nameSource": "ide-tool-id",
+      "toolName": "run_command",
+      "capability": "shell",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-008",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference: read tools use fs_read. Consistent with CT-CAPMAP-004 (same name as the toolId).",
+      "nameSource": "ide-tool-name",
+      "toolName": "read_file",
+      "capability": "fs_read",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-009",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference: read tools use fs_read. Not observed in a permission request. Its arguments are a query and an includePattern (a glob), not a path.",
+      "nameSource": "ide-tool-name",
+      "toolName": "grep_search",
+      "capability": "fs_read",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-010",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference: write tools use fs_write. Consistent with CT-CAPMAP-006.",
+      "nameSource": "ide-tool-name",
+      "toolName": "fs_write",
+      "capability": "fs_write",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-011",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference: write tools use fs_write. Consistent with CT-CAPMAP-005.",
+      "nameSource": "ide-tool-name",
+      "toolName": "str_replace",
+      "capability": "fs_write",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-012",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference and shell probes. The IDE session file calls the tool execute_bash while its permission request names run_command (CT-CAPMAP-007).",
+      "nameSource": "ide-tool-name",
+      "toolName": "execute_bash",
+      "capability": "shell",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-013",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference gives the runtime name and the capability. Not observed in a permission request.",
+      "nameSource": "ide-tool-name",
+      "toolName": "remote_web_search",
+      "capability": "web_search",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "vendor-doc",
+      "id": "CT-CAPMAP-014",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "tools-doc.txt",
+        "location": "gate-samples",
+        "positions": []
+      },
+      "notes": "Vendor tool reference. Not observed in a permission request.",
+      "nameSource": "ide-tool-name",
+      "toolName": "web_fetch",
+      "capability": "web_fetch",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-001",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-readme.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          29,
+          33
+        ]
+      },
+      "notes": "Rule B, README.md written with a relative path. No permission request was raised and the edit completed. Only the ** rule can apply to this path, so ** matched a path with no directory part (given that an unmatched fs_write would otherwise ask, which is documented but not observed here).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-002",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-readme-identical.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          38,
+          42
+        ]
+      },
+      "notes": "Repeat of CT-EFFECT-001 in a new run: the same outcome.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-003",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-readme-repeat.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          20
+        ]
+      },
+      "notes": "Rule B, a different line appended to README.md: allowed again.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "ide",
+      "kiroVersion": "Kiro IDE 1.5.11",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-004",
+      "area": "EFFECT",
+      "mode": "interactive",
+      "evidence": {
+        "file": "ide-interactions.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          0,
+          1
+        ]
+      },
+      "notes": "Rule B, request: add /.kiro/ to .gitignore. The IDE asked (Supervised mode and Rule B both applied, so their effects are not separated). The user chose Deny: the record is interaction_resolved with outcome selected and selectedOption reject. The file stayed unchanged. The sanitized sample has no consent block, so the matched rule is not recorded.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": ".gitignore",
+        "command": null,
+        "workspaceRoot": null,
+        "tool": null
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": null,
+          "resource": null,
+          "askType": null,
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "selected-reject",
+        "callOutcome": "did-not-run-rejected",
+        "message": null
+      }
+    },
+    {
+      "surface": "ide",
+      "kiroVersion": "Kiro IDE 1.5.11",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-005",
+      "area": "EFFECT",
+      "mode": "interactive",
+      "evidence": {
+        "file": "ide-interactions.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          2,
+          3
+        ]
+      },
+      "notes": "Rule B, the same edit requested again (the tool differed: Replace in File). The user chose Allow: interaction_resolved with outcome selected and selectedOption accept. A later pair in the sample (positions 4 and 5) is a turn_approval, the file-change review, not a tool approval.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": ".gitignore",
+        "command": null,
+        "workspaceRoot": null,
+        "tool": null
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": null,
+          "resource": null,
+          "askType": null,
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "selected-accept",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-001",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "a-readme.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          20,
+          23,
+          24
+        ]
+      },
+      "notes": "Rule A has no match field. Kiro echoes the rule without a match key in the permission request. A rule with no match applied to this path. The request is cancelled in headless mode and the call does not run.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-002",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "a-gitignore.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          20,
+          23,
+          24
+        ]
+      },
+      "notes": "Rule A has no match field. Kiro echoes the rule without a match key in the permission request. A rule with no match applied to this path too.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/.gitignore",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": ".gitignore",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-003",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "a-gitignore.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          41,
+          45,
+          48,
+          49
+        ]
+      },
+      "notes": "Rule A has no match field. Kiro echoes the rule without a match key in the permission request. The same request through the other write tool (toolId fs_write): same capability, same outcome.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/.gitignore",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": ".gitignore",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-004",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "a-cache.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          18,
+          21,
+          22
+        ]
+      },
+      "notes": "Rule A has no match field. Kiro echoes the rule without a match key in the permission request. Request: add the line cache/ to .gitignore.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/.gitignore",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": ".gitignore",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-005",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-ignore.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          18,
+          21,
+          22
+        ]
+      },
+      "notes": "Rule B: allow on **, ask on .gitignore. The permission request names the ask rule. This does not show that ** matches .gitignore (a dotfile), so it does not by itself show that ask wins over allow: an ask would be raised either way.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/.gitignore",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": ".gitignore",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              ".gitignore"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-006",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-cache.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          20,
+          23,
+          24
+        ]
+      },
+      "notes": "Rule B, request: add the line cache/ to .gitignore. Same as CT-HEADLESS-005.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/.gitignore",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": ".gitignore",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              ".gitignore"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-HEADLESS-007",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-ignore-repeat.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          20,
+          23,
+          24
+        ]
+      },
+      "notes": "Repeat of CT-HEADLESS-005 in a new run: the same outcome.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/.gitignore",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": ".gitignore",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              ".gitignore"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-NOMATCH-001",
+      "area": "NOMATCH",
+      "mode": "headless",
+      "evidence": {
+        "file": "b-readme.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          15
+        ]
+      },
+      "notes": "The workspace file holds Rule B, which has no fs_read rule. Reading README.md inside the workspace raised no permission request and completed. This is the built-in default (documented: fs_read on ./** is allowed), not a rule of the file.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            ".gitignore"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_read",
+        "path": "README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-NOMATCH-002",
+      "area": "NOMATCH",
+      "mode": "headless",
+      "evidence": {
+        "file": "outside-read.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "The workspace file holds only a shell rule. Reading a file outside the workspace raised a permission request with no matched rule (askType implicit), so the result comes from the built-in default. In headless mode it was cancelled and the call did not run.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "shell",
+          "match": [
+            "git status"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_read",
+        "path": "<GATE>/outside.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_read",
+          "resource": "<GATE>/outside.txt",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-001",
+      "area": "PATH",
+      "evidence": {
+        "file": "b-ignore.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          16,
+          18,
+          21,
+          22
+        ]
+      },
+      "notes": "The tool was given an absolute path inside the workspace. The permission request names the resource relative to the workspace root, and the rule with the literal pattern .gitignore matched it.",
+      "input": "<WORKSPACE>/.gitignore",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": ".gitignore",
+      "matchesPatterns": [
+        {
+          "pattern": ".gitignore",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-002",
+      "area": "PATH",
+      "evidence": {
+        "file": "b-readme.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          29,
+          33
+        ]
+      },
+      "notes": "A relative path with no directory part was allowed by a rule whose only pattern for it is **, so ** matched it (see the caveat in CT-EFFECT-001). No permission request exists, so the normalized form is not recorded.",
+      "input": "README.md",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": null,
+      "matchesPatterns": [
+        {
+          "pattern": "**",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-003",
+      "area": "PATH",
+      "evidence": {
+        "file": "outside-read.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "An absolute path outside the workspace is named as given in the permission request.",
+      "input": "<GATE>/outside.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "<GATE>/outside.txt",
+      "matchesPatterns": []
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SHELL-001",
+      "area": "SHELL",
+      "mode": "headless",
+      "evidence": {
+        "file": "shell-allowed.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          16
+        ]
+      },
+      "notes": "The allowed command ran. The tool call status is failed only because git exited 128 in a folder that is not a repository; that is the command result and not a permission block.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "shell",
+          "match": [
+            "git status"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "shell",
+        "path": null,
+        "command": "git status",
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": null
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran-and-failed",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SHELL-002",
+      "area": "SHELL",
+      "mode": "headless",
+      "evidence": {
+        "file": "shell-compound.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "Only git status is allowed. The compound command raised one permission request for the whole command with no matched rule, and the whole call did not run. This does not show how Kiro decides each part.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "shell",
+          "match": [
+            "git status"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "shell",
+        "path": null,
+        "command": "git status && touch x",
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": null
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "shell",
+          "resource": "git status && touch x",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "Output:\nThe permission request failed before it was answered, so this call did not run; the user did not reject it.\n\nExit Code: -1"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SHELL-003",
+      "area": "SHELL",
+      "mode": "headless",
+      "evidence": {
+        "file": "shell-unmatched.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14,
+          17,
+          18
+        ]
+      },
+      "notes": "A command that no rule matches raised a permission request with no matched rule (built-in default).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "shell",
+          "match": [
+            "git status"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "shell",
+        "path": null,
+        "command": "touch y",
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": null
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "shell",
+          "resource": "touch y",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "Output:\nThe permission request failed before it was answered, so this call did not run; the user did not reject it.\n\nExit Code: -1"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SHELL-004",
+      "area": "SHELL",
+      "mode": "headless",
+      "evidence": {
+        "file": "shell-parse.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          12,
+          15,
+          16
+        ]
+      },
+      "notes": "A command with a substitution raised a permission request like an unmatched command. It was not refused to parse, so this is not evidence about unsupported constructs.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "shell",
+          "match": [
+            "git status"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "shell",
+        "path": null,
+        "command": "echo $(printf gate)",
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": null
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "shell",
+          "resource": "echo $(printf gate)",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "Output:\nThe permission request failed before it was answered, so this call did not run; the user did not reject it.\n\nExit Code: -1"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SHELL-005",
+      "area": "SHELL",
+      "mode": "headless",
+      "evidence": {
+        "file": "shell-parse-unclosed.jsonl",
+        "location": "gate-samples",
+        "positions": [
+          11,
+          14
+        ]
+      },
+      "notes": "A command with an unclosed quote was denied by Kiro with no permission request and was not run. The record is a failed tool call whose message starts with Tool call denied. This differs from a cancelled request: the message does not say that nobody answered. It shows nothing about valid but unsupported syntax.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "shell",
+          "match": [
+            "git status"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "shell",
+        "path": null,
+        "command": "echo \"unterminated",
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": null
+      },
+      "observed": {
+        "effect": "refused-to-parse",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Output:\nTool call denied: Kiro could not parse this shell command to check it against the user's permissions. It was not run.\nParse error at position 5: \"unterminated\nThe same command will be denied again, even if it is valid shell. Rewrite the command based on the error and try again. If it is still rejected after a few rewrites, tell the user the command could not be checked.\n\nExit Code: -1"
+      }
+    }
+  ],
+  "unverified": [
+    {
+      "nameSource": "ide-tool-name",
+      "toolName": "task_get",
+      "reason": "The tool appears in real calls, but no capability is established for it by a permission request or by the vendor tool reference. It must give cannot-assess."
+    },
+    {
+      "nameSource": "ide-tool-name",
+      "toolName": "task_status",
+      "reason": "The tool appears in real calls, but no capability is established for it by a permission request or by the vendor tool reference. It must give cannot-assess."
+    },
+    {
+      "nameSource": "ide-tool-name",
+      "toolName": "task_update",
+      "reason": "The tool appears in real calls, but no capability is established for it by a permission request or by the vendor tool reference. It must give cannot-assess."
+    },
+    {
+      "nameSource": "ide-tool-name",
+      "toolName": "validate_spec_format",
+      "reason": "The tool appears in real calls, but no capability is established for it by a permission request or by the vendor tool reference. It must give cannot-assess."
+    }
+  ]
+}
