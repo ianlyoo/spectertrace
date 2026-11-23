@@ -204,11 +204,13 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.20 WHEN a Rule set holds Unmodelled content, THE Core SHALL mark every Verdict made with it, including `cannot-assess` Verdicts, as made with unmodelled content present, so that no Verdict is read as the behaviour of the whole file.
 
-5.21 THE Core SHALL provide read-only information about the conformance profile: the Kiro versions named by the Conformance rows that the profile cites, the number of checked shapes, and the decisions that are still pending, so that an app can say which behaviour its Verdicts follow.
+5.21 THE Core SHALL provide read-only information about the conformance profile: the Kiro versions named by the Conformance rows that the profile cites, the number of checked shapes, the decisions that are still pending, and the pattern features that no row covers, so that an app can say which behaviour its Verdicts follow.
 
 5.22 THE Core SHALL provide a lookup that takes a valid Rule and returns whether its Rule shape is a Checked shape. WHEN it is, THE lookup SHALL return the Kiro versions and the Conformance row ids that check it. WHEN it is not, THE lookup SHALL return that it is not, with a reason. THE lookup SHALL depend on the Rule's shape only, never on a Request, a Mode or a Verdict, and SHALL NOT throw for any input.
 
 5.23 THE Core SHALL provide a function `formatRules(rules)` that takes a list of Rules and returns the text of a `permissions.yaml` in the layout that the parser reads: a top-level `rules` list in block style, each Rule written with `capability`, then `match` (only WHEN the Rule has one), then `exclude` (only WHEN it is not empty), then `effect`. THE text SHALL hold no anchor, alias, tag or comment. WHEN the text of a list of valid Rules for modelled capabilities is parsed, THE parser SHALL return no errors, no invalid Rules and no Unmodelled content, and Rules whose canonical keys equal those of the input once the scope is the same (the scope and the line of a Rule are not written). An empty list gives a file with an empty `rules` list.
+
+5.24 WHEN a Request needs a decision that no Conformance row records, THE Core SHALL return `cannot-assess` with the code `conformance-pending` and a reason that names the case and the decision, and SHALL NOT guess. The cases are: a Rule of the Request's capability that has a pattern with a feature that no row covers (a backslash escape, a leading `/` or `~`, an empty segment, a `..` segment); a Rule of the Request's capability when the path is outside the workspace; and a path that ends in a slash. THE profile information of 5.21 SHALL list the pattern features that no row covers.
 
 ### Requirement 6: Shell capability (deferred)
 

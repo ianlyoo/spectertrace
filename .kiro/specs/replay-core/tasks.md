@@ -253,7 +253,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.13_
   - Tests: one test per row; `[5.13]` property: invalid rules are never used for a verdict, and a refused file has no rules.
 
-- [ ] 34. P3: glob dialect and path normalisation
+- [x] 34. P3: glob dialect and path normalisation
   - **Unblocked by:** CT-GLOB-001 to 026, CT-PATH-001 to 010.
   - Add the glob option `unanchored` (a pattern with no slash matches at any depth), fill `profile.glob` (case-insensitive, dotfiles matched, braces, classes, `?`, implicit children, trailing slash as children) and `profile.path` (relative to the root, `./`, `..` and `//` resolved, a path above the root named absolute, `~` as given and outside). What no row covers is not guessed: a pattern that uses a backslash escape, `~`, a leading `/` or an empty segment, a request path that ends in a slash, and any rule that could apply to a path outside the workspace give `conformance-pending` naming it. Requests for `fs_*` stop returning `conformance-pending` for the rest. `ConformanceInfo` lists the unverified pattern features.
   - **Stays open:** the list in 8.6.2 (P3), with the probes that would settle it.

@@ -26,6 +26,11 @@ export interface GlobOptions {
   // `children`: a pattern that ends in `/` matches what is below the directory and not the directory itself.
   // `literal`: the slash is an empty last segment.
   readonly trailingSlash: 'children' | 'literal';
+  // Whether a pattern with no slash (after braces are expanded) matches at any depth, as if it began with `**/`
+  // (`*.json` matches `sub/h.json`: CT-GLOB-008). A pattern with a slash is anchored at the start of the path.
+  readonly unanchored: boolean;
+  // Whether a `.` segment of a pattern is dropped, as it is in a path (`./tmp/**` is `tmp/**`: CT-GLOB-026).
+  readonly dropDotSegments: boolean;
 }
 
 export const MAX_PATTERN_LENGTH = 4096;
@@ -56,6 +61,8 @@ interface Alternative {
   readonly implicit: boolean;
   // The pattern ended in `/` and trailing slashes mean children: only what is below the directory matches.
   readonly childrenOnly: boolean;
+  // The source holds no slash: with `unanchored` on, it can start at any segment of the path.
+  readonly slashless: boolean;
 }
 
 export interface Glob {
@@ -226,6 +233,7 @@ function parseAlternative(source: string, options: GlobOptions): Alternative | F
   const segments: Segment[] = [];
   let wildcard = false;
   for (const r of raw) {
+    if (r === '.' && options.dropDotSegments) continue;
     if (r === '**') {
       segments.push({ kind: 'globstar' });
       wildcard = true;
@@ -236,7 +244,7 @@ function parseAlternative(source: string, options: GlobOptions): Alternative | F
     if (tokens.some((t) => t.t !== 'lit')) wildcard = true;
     segments.push({ kind: 'tokens', tokens });
   }
-  return { segments, implicit: options.implicitChildren && !wildcard && !childrenOnly, childrenOnly };
+  return { segments, implicit: options.implicitChildren && !wildcard && !childrenOnly, childrenOnly, slashless: !source.includes('/') };
 }
 
 // Checks a pattern for syntax errors and parses it. Never throws.
@@ -327,6 +335,8 @@ function matchAlternative(alt: Alternative, path: readonly string[], options: Gl
   // reach[t] is 1 when the pattern segments so far can end exactly before path segment t.
   let reach = new Uint8Array(n + 1);
   reach[0] = 1;
+  // A pattern with no slash can start at any segment (it is as if it began with `**/`).
+  if (options.unanchored && alt.slashless) reach.fill(1);
   for (const segment of alt.segments) {
     spend(budget, n + 1);
     const next = new Uint8Array(n + 1);
@@ -392,6 +402,7 @@ export const PATTERN_FEATURES = [
   'escape',
   'globstar',
   'literal',
+  'parent-segment',
   'question',
   'star',
   'tilde',
@@ -411,7 +422,8 @@ export function patternFeatures(pattern: string): PatternFeature[] {
   for (const segment of pattern.split('/')) {
     if (segment === '**') found.add('globstar');
     else if (segment.includes('*')) found.add('star');
-    if (segment === '.' || segment === '..') found.add('dot-segment');
+    if (segment === '.') found.add('dot-segment');
+    else if (segment === '..') found.add('parent-segment');
     else if (segment.startsWith('.')) found.add('dotfile');
   }
   if (pattern.includes('?')) found.add('question');

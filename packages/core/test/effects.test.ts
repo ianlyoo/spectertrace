@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import type { Effect, Mode, Request, Rule, RuleSet, Verdict } from '../src/index.js';
 import { evaluateWith } from '../src/permissions/evaluate.js';
 import { PENDING } from '../src/permissions/profile.js';
+import type { ConformanceProfile } from '../src/permissions/profile.js';
+import { RECORDED_PROFILE } from '../src/permissions/recorded.js';
 import { ruleKey } from '../src/permissions/rules.js';
 import { EFFECTS } from '../src/permissions/rules.js';
 import { arbMode, arbPermutationOf, arbRequest, arbRuleSetWithExtras, ruleSetOf } from './support/arbitraries-rules.js';
@@ -15,7 +17,11 @@ const P = SYNTHETIC_TEST_PROFILE;
 const NO_ORIGIN = { toolName: null, toolCallId: null, eventOrder: null } as const;
 const req = (over: Partial<Request> = {}): Request => ({ capability: 'fs_write', path: 'README.md', command: null, workspaceRoot: '/workspace/project', origin: NO_ORIGIN, ...over });
 const rule = (over: Partial<Rule> = {}): Rule => ({ scope: 'workspace', capability: 'fs_write', match: null, exclude: [], effect: 'allow', position: { line: 1 }, ...over });
-const run = (rules: Rule[], r: Request = req(), mode: Mode = 'interactive', profile = P): Verdict => evaluateWith(profile, ruleSetOf(rules), r, mode);
+// The profile of the tests that follow. The properties at the end run twice: under the synthetic profile, and under the
+// recorded path and glob (task 34) with the synthetic remainder, so that the verdicts that wait for a case that no row covers
+// are part of what they check.
+let current: ConformanceProfile = P;
+const run = (rules: Rule[], r: Request = req(), mode: Mode = 'interactive', profile = current): Verdict => evaluateWith(profile, ruleSetOf(rules), r, mode);
 
 function effect(v: Verdict): Extract<Verdict, { status: 'effect' }> {
   if (v.status !== 'effect') throw new Error(`expected an effect, got cannot-assess ${v.code}: ${v.reason}`);
@@ -409,7 +415,19 @@ const arbPoolRequest: fc.Arbitrary<Request> = fc.record({
   origin: fc.constant(NO_ORIGIN),
 });
 
-describe('properties', () => {
+const RECORDED_PATH_AND_GLOB = profileWith({ path: RECORDED_PROFILE.path, glob: RECORDED_PROFILE.glob, unverifiedFeatures: RECORDED_PROFILE.unverifiedFeatures });
+
+describe.each([
+  ['synthetic', P],
+  ['recorded path and glob', RECORDED_PATH_AND_GLOB],
+] as const)('properties under the %s profile', (_name, profile) => {
+  beforeEach(() => {
+    current = profile;
+  });
+  afterAll(() => {
+    current = P;
+  });
+
   it('P-5 [5.9, 9.6] permuting the rules gives the same verdict, whole', () => {
     fc.assert(
       fc.property(fc.array(arbPoolRule, { maxLength: 6 }).chain((rules) => fc.tuple(fc.constant(rules), arbPermutationOf(rules))), arbPoolRequest, arbMode, ([rules, permuted], r, mode) => {
@@ -458,7 +476,7 @@ describe('properties', () => {
   it('P-6 [5.8] with any rule set, request and mode the effect is one of allow, deny, evaluate, unanswered, or ask in interactive mode only', () => {
     fc.assert(
       fc.property(arbRuleSetWithExtras, arbRequest, arbMode, (rs, r, mode) => {
-        const v = evaluateWith(P, rs, r, mode);
+        const v = evaluateWith(current, rs, r, mode);
         if (v.status === 'effect') {
           expect(['allow', 'deny', 'evaluate', 'unanswered', 'ask']).toContain(v.effect);
           if (mode === 'headless') expect(v.effect).not.toBe('ask');

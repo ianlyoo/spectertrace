@@ -7,7 +7,7 @@
 
 import { evaluateWith } from '../../src/permissions/evaluate.js';
 import type { Request, Verdict } from '../../src/permissions/evaluate.js';
-import { matchGlob, parseGlob } from '../../src/permissions/glob.js';
+import { matchGlob, parseGlob, patternFeatures } from '../../src/permissions/glob.js';
 import { normalisePath } from '../../src/permissions/path.js';
 import { DECISIONS, PENDING } from '../../src/permissions/profile.js';
 import type { ConformanceProfile } from '../../src/permissions/profile.js';
@@ -114,6 +114,9 @@ function replayPath(profile: ConformanceProfile, row: PathRow): ReplayResult {
   }
   if (row.matchesPatterns.length > 0) {
     if (profile.glob === PENDING) return result(row.id, 'pending', 'the glob dialect is PENDING');
+    // A pattern that uses a feature that no row explains is not replayed: the evaluator does not assess it either.
+    const unexplained = row.matchesPatterns.find((m) => patternFeatures(m.pattern).some((f) => profile.unverifiedFeatures.includes(f)));
+    if (unexplained !== undefined) return result(row.id, 'deferred', `the pattern ${unexplained.pattern} uses a feature that no row explains (the profile lists it as unverified)`);
     const subject = normalised.ok ? normalised.path : input;
     for (const { pattern, matched } of row.matchesPatterns) {
       const parsed = parseGlob(pattern, profile.glob.value);

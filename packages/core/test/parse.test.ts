@@ -533,7 +533,7 @@ describe('parser properties', () => {
           expect(['fs_read', 'fs_write']).toContain(rule.capability);
           expect(['allow', 'ask', 'deny', 'evaluate']).toContain(rule.effect);
           expect(rule.match === null || Array.isArray(rule.match)).toBe(true);
-          for (const p of [...(rule.match ?? []), ...rule.exclude]) expect(parseGlob(p, { caseSensitive: true, dot: false, braces: true, classes: true, question: true, escapes: false, implicitChildren: false, trailingSlash: 'children' }).ok).toBe(true);
+          for (const p of [...(rule.match ?? []), ...rule.exclude]) expect(parseGlob(p, { caseSensitive: true, dot: false, braces: true, classes: true, question: true, escapes: false, implicitChildren: false, trailingSlash: 'children', unanchored: false, dropDotSegments: false }).ok).toBe(true);
           expect(rule.position.line).toBeGreaterThanOrEqual(2);
           expect(rule.position.line).toBeLessThanOrEqual(lineCount);
         }

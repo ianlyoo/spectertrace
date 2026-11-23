@@ -25,7 +25,7 @@ const versionsOf = (...rowIds: string[]): string[] => [...new Set(rowIds.map((id
 const TOOLS: ToolRow[] = table.rows
   .filter((r): r is CapMapRow => r.area === 'CAPMAP')
   .map((r) => ({ id: r.id, nameSource: r.nameSource, toolName: r.toolName, capability: r.capability, argument: r.argumentKey === null ? null : { kind: 'path', key: r.argumentKey } }));
-const PATH_POLICY: PathPolicy = { relativeToRoot: true, dropDotSegments: true, resolveDotDot: true, collapseSeparators: true, stripTrailingSlash: true, tilde: 'unsupported' };
+const PATH_POLICY: PathPolicy = { relativeToRoot: true, dropDotSegments: true, resolveDotDot: true, collapseSeparators: true, stripTrailingSlash: true, tilde: 'unsupported', outsideMatching: 'as-given' };
 const FITTING: ConformanceProfile = profileWith({
   noMatch: filled({ fs_read: { inside: 'allow' as const, outside: 'ask' as const } }),
   path: filled(PATH_POLICY),

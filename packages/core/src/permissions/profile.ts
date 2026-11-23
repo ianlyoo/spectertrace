@@ -10,6 +10,7 @@
 
 import type { GlobOptions } from './glob.js';
 import { readShapeInput, shapeKey, shapeOf } from './shape.js';
+import type { PatternFeature } from './glob.js';
 import type { CheckedShapeEntry, RuleShape, ShapeInput } from './shape.js';
 import type { ToolRow } from './tools.js';
 import type { Effect } from './rules.js';
@@ -43,10 +44,15 @@ export interface PathPolicy {
   readonly resolveDotDot: boolean;
   // `a//b` becomes `a/b`.
   readonly collapseSeparators: boolean;
-  readonly stripTrailingSlash: boolean;
+  // null: no row shows it, so a path that ends in a slash cannot be assessed.
+  readonly stripTrailingSlash: boolean | null;
   // `literal`: a `~` is an ordinary character. `unsupported`: expanding it needs a home folder, which a Request does
-  // not carry, so a path that starts with `~` cannot be assessed.
-  readonly tilde: 'literal' | 'unsupported';
+  // not carry, so a path that starts with `~` cannot be assessed. `as-given-outside`: the path is kept as given and is
+  // outside the workspace (CT-PATH-009).
+  readonly tilde: 'literal' | 'unsupported' | 'as-given-outside';
+  // Whether a pattern is matched against a path outside the workspace, as the absolute path. `unrecorded`: no row shows
+  // it, so a Request outside the workspace cannot be assessed when a rule of its capability could apply to it.
+  readonly outsideMatching: 'as-given' | 'unrecorded';
 }
 
 // The built-in default when no rule applies (decision P1), for each capability, inside and outside the workspace.
@@ -78,6 +84,9 @@ export interface ConformanceProfile {
   readonly invalidRules: Recorded;
   // The shapes that Kiro was seen to treat as recorded (7.7).
   readonly checkedShapes: readonly CheckedShapeEntry[];
+  // The pattern features that no Conformance row covers. A rule of the Request's capability that has a pattern with one of
+  // them cannot be assessed (`conformance-pending`). Not an observation: a list of what the rows leave out.
+  readonly unverifiedFeatures: readonly PatternFeature[];
 }
 
 export const DEFAULT_PROFILE: ConformanceProfile = {
@@ -92,6 +101,7 @@ export const DEFAULT_PROFILE: ConformanceProfile = {
   layout: PENDING,
   invalidRules: PENDING,
   checkedShapes: [],
+  unverifiedFeatures: [],
 };
 
 // One entry for each decision field, in the order that the information lists them.
@@ -131,6 +141,8 @@ export interface ConformanceInfo {
   readonly versions: readonly string[];
   readonly checkedShapes: number;
   readonly pending: readonly PendingDecision[];
+  // The pattern features that no row covers: a rule that uses one cannot be assessed.
+  readonly unverifiedFeatures: readonly PatternFeature[];
 }
 
 export function infoOf(profile: ConformanceProfile): ConformanceInfo {
@@ -142,7 +154,7 @@ export function infoOf(profile: ConformanceProfile): ConformanceInfo {
     else for (const v of field.versions) versions.add(v);
   }
   for (const entry of profile.checkedShapes) for (const v of entry.versions) versions.add(v);
-  return { versions: [...versions].sort(), checkedShapes: profile.checkedShapes.length, pending };
+  return { versions: [...versions].sort(), checkedShapes: profile.checkedShapes.length, pending, unverifiedFeatures: [...profile.unverifiedFeatures].sort() };
 }
 
 // Read-only information about the profile of this build: which Kiro versions its behaviour comes from, how many

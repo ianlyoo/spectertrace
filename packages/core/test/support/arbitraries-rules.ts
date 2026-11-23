@@ -48,6 +48,8 @@ export const arbGlobOptions: fc.Arbitrary<GlobOptions> = fc.record({
   escapes: fc.boolean(),
   implicitChildren: fc.boolean(),
   trailingSlash: fc.constantFrom<'children' | 'literal'>('children', 'literal'),
+  unanchored: fc.boolean(),
+  dropDotSegments: fc.boolean(),
 });
 
 // Text that is hard on a glob parser and matcher: every special character, doubled slashes, dots, escapes.

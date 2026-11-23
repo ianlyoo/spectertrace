@@ -54,6 +54,8 @@ const VALIDITY: GlobOptions = {
   escapes: false,
   implicitChildren: false,
   trailingSlash: 'children',
+  unanchored: false,
+  dropDotSegments: false,
 };
 
 const RULE_KEYS: ReadonlySet<string> = new Set(['capability', 'match', 'exclude', 'effect']);
