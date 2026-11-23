@@ -65,7 +65,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.2, 1.3, 1.4, 1.7, 1.9, 1.10, 9.4_
   - Tests: one unit test per violation code with the order and field name checked. `[1.9]` property: `validateEvents` never throws for any input from `fc.anything()` (including arrays of arbitrary values) and always returns an array. A cyclic object and a 10000-level nested object return violations and do not hang. `unknown` actor accepted for `unrecognized` events only (1.2).
 
-- [ ] 5. Test support: freezing, JSON arbitraries, event builders and event arbitraries
+- [x] 5. Test support: freezing, JSON arbitraries, event builders and event arbitraries
   - Add `test/support/deepFreeze.ts`, `builders.ts` (event builders that assign `order` and `source` and link permission pairs), `arbitraries.ts` (`arbJson`, `arbJsonObject` with keys such as `__proto__` and `constructor`, `arbEvent`, `arbEventLog`, `arbAction` including `NaN`, `Infinity`, negative, huge and non-existent orders). Private to tests.
   - _Requirements: 1.4, 1.7, 1.10, 9.2, 9.3 (generators for later tasks)_
   - Tests: `[1.4, 1.7]` property: every `arbEventLog` passes `validateEvents`. `[1.10]` property: `JSON.parse(JSON.stringify(e))` deep-equals `e` for every generated event (P-11 at the type level). `deepFreeze` makes mutation throw in strict mode. Builders produce one event of every kind.
