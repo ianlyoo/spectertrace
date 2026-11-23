@@ -7,10 +7,10 @@ import type { Allocator } from './patterns.js';
 // A name segment that holds a placeholder character (<name>, $USER, {user}, *) is not a real name (as in the scan).
 const NAME = String.raw`[^/\\\s<$\{*"'` + '`' + String.raw`]+`;
 
-const HOME_MACOS = new RegExp(String.raw`/Users/(${NAME})/`, 'g');
-const HOME_LINUX = new RegExp(String.raw`/home/(${NAME})/`, 'g');
-// One or two backslashes per separator: plain paths and paths inside JSON strings. Groups: drive, name, last separator.
-const HOME_WINDOWS = new RegExp(String.raw`([A-Za-z]):\\{1,2}Users\\{1,2}(${NAME})(\\{1,2})`, 'g');
+// The three home path shapes are one regular expression, so that the n-th user folder is the n-th that appears in the
+// text, whatever its shape (7.3). Windows: one or two backslashes per separator, as plain paths and paths inside JSON
+// strings have them.
+const HOME = new RegExp(String.raw`/Users/(?<mac>${NAME})/|/home/(?<linux>${NAME})/|(?<drive>[A-Za-z]):\\{1,2}Users\\{1,2}(?<win>${NAME})(?<sep>\\{1,2})`, 'g');
 // A mounted volume and everything after it, up to a character that cannot be part of a path in running text.
 const EXTERNAL = new RegExp(String.raw`/Volumes/${NAME}/[^\s"'` + '`' + String.raw`<>\\,;()\[\]]*`, 'g');
 
@@ -81,11 +81,13 @@ export function redactExternalPaths(text: string, alloc: Allocator): string {
 }
 
 export function redactHomePaths(text: string, alloc: Allocator): string {
-  let out = text;
-  if (out.includes('/Users/')) out = out.replace(HOME_MACOS, (_m, name: string) => `${alloc.take('home-path', `/Users/${name}`)}/`);
-  if (out.includes('/home/')) out = out.replace(HOME_LINUX, (_m, name: string) => `${alloc.take('home-path', `/home/${name}`)}/`);
-  if (out.includes('\\') && /Users/.test(out)) out = out.replace(HOME_WINDOWS, (_m, drive: string, name: string, separator: string) => `${alloc.take('home-path', `${drive.toUpperCase()}:\\Users\\${name}`)}${separator}`);
-  return out;
+  if (!text.includes('Users') && !text.includes('/home/')) return text;
+  return text.replace(HOME, (...args: unknown[]) => {
+    const g = args[args.length - 1] as { mac?: string; linux?: string; drive?: string; win?: string; sep?: string };
+    if (g.mac !== undefined) return `${alloc.take('home-path', `/Users/${g.mac}`)}/`;
+    if (g.linux !== undefined) return `${alloc.take('home-path', `/home/${g.linux}`)}/`;
+    return `${alloc.take('home-path', `${(g.drive as string).toUpperCase()}:\\Users\\${g.win as string}`)}${g.sep as string}`;
+  });
 }
 
 // Roots, then mounted volumes, then home folders, repeated while the text changes (at most 16 rounds) so that the result

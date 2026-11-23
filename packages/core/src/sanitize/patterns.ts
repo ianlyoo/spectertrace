@@ -207,9 +207,23 @@ export function redactAccountIds(line: string, alloc: Allocator): string {
   return out + line.slice(position);
 }
 
+// An object member whose key ends in key, token or secret (and word characters after it) has its string value taken as
+// the value after that key: the scan sees `"apiKey": "..."` as one match across the key and the value (design 9.5).
+const SECRET_KEY_NAME = /(?:key|token|secret)\w{0,200}$/i;
+const LEADING_SECRET_RUN = /^[A-Za-z0-9+/_=-]{32,}/;
+
+export function redactValueOfSecretKey(key: string, value: string, alloc: Allocator): string {
+  if (!SECRET_KEY_NAME.test(key)) return value;
+  const run = LEADING_SECRET_RUN.exec(value);
+  if (run === null || entropy(run[0]) < SECRET_MIN_ENTROPY) return value;
+  return alloc.take('secret-value', run[0]) + value.slice(run[0].length);
+}
+
 // Every secret-shaped replacement, in the fixed order of design 9.1, repeated while the text still changes (at most 16
-// rounds), so that the result is a fixed point (7.5). Account ids are included: use it for a whole line of plain text.
-export function redactSecrets(text: string, alloc: Allocator): string {
+// rounds), so that the result is a fixed point (7.5). Account ids are included unless `accountIds` is false: a JSON
+// line looks for them in the finished line, across keys and values.
+export function redactSecrets(text: string, alloc: Allocator, options: { readonly accountIds?: boolean } = {}): string {
+  const accountIds = options.accountIds !== false;
   let current = text;
   for (let round = 0; round < 16; round++) {
     let next = redactPrivateKeys(current, alloc);
@@ -217,7 +231,7 @@ export function redactSecrets(text: string, alloc: Allocator): string {
     next = redactApiKeys(next, alloc);
     next = redactAwsAccessKeys(next, alloc);
     next = redactEmails(next, alloc);
-    next = redactAccountIds(next, alloc);
+    if (accountIds) next = redactAccountIds(next, alloc);
     next = redactSecretValues(next, alloc);
     if (next === current) return next;
     current = next;

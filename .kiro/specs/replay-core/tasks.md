@@ -188,7 +188,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 7.2, 7.3, 7.6, 7.11_
   - Tests: one fixed case for each path shape, including each Windows form and a root nested inside another. `[7.6]` path placeholders match none of the scan rules (run each placeholder through the scan's patterns by spawning the script on a temporary file). Property: replacing is stable, so the same root always gets the same placeholder in one run.
 
-- [ ] 26. Sanitizer: JSON-aware line processing, report and `sanitize`
+- [x] 26. Sanitizer: JSON-aware line processing, report and `sanitize`
   - Add `sanitize/sanitize.ts`: per line, if the line is a JSON object, walk keys and string values iteratively and re-serialize only when something changed; otherwise treat the line as text (7.9); multi-line private key blocks replaced line by line so line count is unchanged; the report holds counts only (per category, distinct values, lines changed, lines total). Export `sanitize`, `SanitizeReport`, `SanitizeOptions`.
   - _Requirements: 7.1, 7.4, 7.5, 7.7, 7.8, 7.9_
   - Tests: golden test on a synthetic session and a synthetic ACP stream with secrets and paths in values and in keys. `[7.7]` every line that was JSON is still JSON and the line count is equal. `[7.9]` a non-JSON line is sanitized as text. `[7.8]` the report serialized to a string contains no part of any original value (checked for every replaced value of the golden test). `[7.5]` sanitizing the output again changes nothing.

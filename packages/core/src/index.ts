@@ -69,3 +69,6 @@ export type { PatternFeature, RuleShape } from './permissions/shape.js';
 
 export { diverge } from './diverge/diverge.js';
 export type { DivergeInput, DivergenceResult, DivergenceRow } from './diverge/diverge.js';
+
+export { sanitize } from './sanitize/sanitize.js';
+export type { SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult } from './sanitize/sanitize.js';
