@@ -177,6 +177,37 @@
         "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
         "timestamp": 1795418152080
       }
+    ],
+    "6.1 Manifest types and synthetic samples": [
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418249384
+      },
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418786056
+      }
+    ],
+    "6.2 Sample loader and Core-free manifest checks": [
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418786681
+      },
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418993186
+      }
+    ],
+    "6. Samples and fixtures (START NOW for files; checks that need Core are in task 20)": [
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418993289
+      }
     ]
   }
 }

@@ -78,12 +78,12 @@ Rules for every task:
     - `[11.2]` no `outline: none` without a replacement and a `:focus-visible` rule exists; `[11.8]` `transition` and `animation` appear only inside the reduced-motion block; `[10.5]` the `.target` rule has 44 px sizes; `[10.8]` the raw view rule wraps; `[11.6]` contrast test computes WCAG ratios from the token pair list (4.5:1 text, 3:1 indicators); shell test: landmarks, one `h1`, skip links, no rule editor, results table or divergence strip (10.2).
     - _Requirements: 10.2, 10.5, 10.8, 11.1, 11.2, 11.6, 11.8_
 
-- [ ] 6. Samples and fixtures (START NOW for files; checks that need Core are in task 20)
-  - [ ] 6.1 Manifest types and synthetic samples
+- [x] 6. Samples and fixtures (START NOW for files; checks that need Core are in task 20)
+  - [x] 6.1 Manifest types and synthetic samples
     - Add `fixtures/manifest.json` with the `SampleEntry` shape from the design (id, name, file, format, provenance, description, `covers` tags). Hand-write synthetic fixtures with invented ids, text and `/workspace/project` paths, using the record shapes catalogued in replay-core design section 2: a session JSONL (user-answered request, unresolved request, a `user_input` interaction, an outcome without request, one rejected record, a run of three blank lines, one single blank line, one `unrecognized` record) and an ACP stream (text chunks, a hook run, a request with Decider `unknown`, diagnostic lines, `runFinished`); short extra entries for `run-incomplete`, `run-error` and `unsupported-schema`; a `long-line` entry. All entries are `synthetic`. Sanitized-from-real samples are added later by the maintainer through the replay-core sanitizer, and the agent never reads real files.
     - _Requirements: 3.1, 3.2, 3.3, 3.6, 3.7_
     - _Design: Provenance labels and the sample manifest_
-  - [ ] 6.2 Sample loader and Core-free manifest checks
+  - [x] 6.2 Sample loader and Core-free manifest checks
     - Add `src/load/samples.ts` (typed manifest, lazy text loaders from `import.meta.glob('../../fixtures/*.jsonl', { query: '?raw', import: 'default' })`, provenance helper).
     - Add `test/repo-checks/manifest.test.ts`: every fixture file other than the manifest has one entry and every entry's file exists (3.7, 3.8); every provenance is one of the two allowed strings (3.8); every sanitized entry has a `sanitize` block; both formats present (3.1); the union of `covers` tags includes the 3.2 list; the checker functions fail on defective temporary directories; `node scripts/scan.mjs fixtures` exits 0 (3.9).
     - _Requirements: 3.1, 3.3, 3.7, 3.8, 3.9, 13.9_

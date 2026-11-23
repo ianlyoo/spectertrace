@@ -1,0 +1,80 @@
+[
+  {
+    "id": "session-tour",
+    "name": "Session tour",
+    "file": "session-tour.jsonl",
+    "format": "session-jsonl",
+    "provenance": "synthetic",
+    "description": "IDE session with answered and unanswered requests, a question, a stray outcome, a rejected line, blank lines and an unknown record type.",
+    "covers": [
+      "user-answered-request",
+      "unresolved-request",
+      "user-input-interaction",
+      "outcome-without-request",
+      "rejected-record",
+      "blank-line-run",
+      "single-blank-line",
+      "unrecognized-event"
+    ]
+  },
+  {
+    "id": "acp-tour",
+    "name": "ACP stream tour",
+    "file": "acp-tour.jsonl",
+    "format": "acp-stream",
+    "provenance": "synthetic",
+    "description": "Headless run with text chunks, an approval with no recorded decider, a hook run, diagnostic lines and a finished run.",
+    "covers": [
+      "merged-chunks",
+      "decider-unknown",
+      "hook-run",
+      "rejected-record"
+    ]
+  },
+  {
+    "id": "acp-incomplete",
+    "name": "ACP run without an end",
+    "file": "acp-incomplete.jsonl",
+    "format": "acp-stream",
+    "provenance": "synthetic",
+    "description": "A stream that stops before any end record.",
+    "covers": [
+      "run-incomplete"
+    ]
+  },
+  {
+    "id": "acp-run-error",
+    "name": "ACP run that failed",
+    "file": "acp-run-error.jsonl",
+    "format": "acp-stream",
+    "provenance": "synthetic",
+    "description": "A stream that ends with a recorded run error.",
+    "covers": [
+      "run-error"
+    ]
+  },
+  {
+    "id": "acp-unsupported-schema",
+    "name": "ACP unsupported schema",
+    "file": "acp-unsupported-schema.jsonl",
+    "format": "acp-stream",
+    "provenance": "synthetic",
+    "description": "A stream whose run declares a payload schema the reader does not support.",
+    "covers": [
+      "unsupported-schema",
+      "rejected-record"
+    ]
+  },
+  {
+    "id": "session-long-line",
+    "name": "Session with long lines",
+    "file": "session-long-line.jsonl",
+    "format": "session-jsonl",
+    "provenance": "synthetic",
+    "description": "A valid record and a rejected line that are each over 20,000 characters.",
+    "covers": [
+      "long-line",
+      "rejected-record"
+    ]
+  }
+]
