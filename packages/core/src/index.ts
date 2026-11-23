@@ -52,7 +52,7 @@ export type { DisplayItem } from './reducer/chunks.js';
 export { ruleKey, sameRuleSet } from './permissions/rules.js';
 export type { Effect, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';
 
-export { parsePermissions } from './permissions/parse.js';
+export { formatRules, parsePermissions } from './permissions/parse.js';
 export type { ParseError, PermissionsParse } from './permissions/parse.js';
 
 export { evaluate } from './permissions/evaluate.js';

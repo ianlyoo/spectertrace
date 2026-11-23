@@ -208,6 +208,8 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.22 THE Core SHALL provide a lookup that takes a valid Rule and returns whether its Rule shape is a Checked shape. WHEN it is, THE lookup SHALL return the Kiro versions and the Conformance row ids that check it. WHEN it is not, THE lookup SHALL return that it is not, with a reason. THE lookup SHALL depend on the Rule's shape only, never on a Request, a Mode or a Verdict, and SHALL NOT throw for any input.
 
+5.23 THE Core SHALL provide a function `formatRules(rules)` that takes a list of Rules and returns the text of a `permissions.yaml` in the layout that the parser reads: a top-level `rules` list in block style, each Rule written with `capability`, then `match` (only WHEN the Rule has one), then `exclude` (only WHEN it is not empty), then `effect`. THE text SHALL hold no anchor, alias, tag or comment. WHEN the text of a list of valid Rules for modelled capabilities is parsed, THE parser SHALL return no errors, no invalid Rules and no Unmodelled content, and Rules whose canonical keys equal those of the input once the scope is the same (the scope and the line of a Rule are not written). An empty list gives a file with an empty `rules` list.
+
 ### Requirement 6: Shell capability (deferred)
 
 **User story:** As a user of Wards, I want shell commands checked against rules too, so that I can test the rules that matter most for risk.
@@ -322,7 +324,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 10.8 THE Core SHALL export the `DeciderBasis` type, the union of the codes that say why an outcome's decider has its value, and the log contract SHALL use it as the type of `deciderBasis`.
 
-10.9 THE Core SHALL export the rule identity functions `ruleKey` and `sameRuleSet`, the conformance profile information of 5.21, the checked-shape lookup of 5.22, and the types that these and the parser and the evaluator use, so that an app can compare Rules, say which Kiro behaviour its Verdicts follow, and decide which Rules were checked in Kiro, without a list of its own.
+10.9 THE Core SHALL export the rule identity functions `ruleKey` and `sameRuleSet`, the conformance profile information of 5.21, the checked-shape lookup of 5.22, the Rule formatter of 5.23, and the types that these and the parser and the evaluator use, so that an app can compare Rules, say which Kiro behaviour its Verdicts follow, and decide which Rules were checked in Kiro, without a list of its own.
 
 ### Requirement 11: Scan coverage for paths seen in real sessions
 

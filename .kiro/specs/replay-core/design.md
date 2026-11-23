@@ -106,7 +106,7 @@ export { lineAt, detectFormat } from './adapters/source.js';               // 10
 export type { Format } from './adapters/source.js';
 // DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
 
-export { parsePermissions, evaluate, ruleKey, sameRuleSet } from './permissions/index.js';
+export { parsePermissions, formatRules, evaluate, ruleKey, sameRuleSet } from './permissions/index.js';   // formatRules: 5.23
 export { conformanceInfo, lookupCheckedShape } from './permissions/index.js';          // 5.21, 5.22, 10.9 (section 7.7)
 export type { Rule, RuleSet, Request, Mode, Effect, VerdictEffect, Verdict, CannotAssessCode, RuleRef,
               InvalidRule, UnmodelledItem, PermissionsParse, ParseError,
@@ -560,6 +560,8 @@ Changes since the first draft, each from an accepted decision or a recorded fact
 - **One line per problem, and the first problem names the line.** A rule that has several problems is one invalid rule whose reason joins them, and whose line is that of the first (the order is: unknown keys, capability, effect, match, exclude). Invalid rules and unmodelled items are returned in file order; valid rules keep the order of the file.
 - **Rules of an unmodelled capability are not read further.** An unknown key or a bad effect in a `shell` rule is not reported, because the rule is not Core's to check yet; it is one unmodelled item.
 - **The top-level `rules` key.** `rules:` with no value is an empty list; `rules` that is not a list is a document error and gives no rules; a duplicate `rules` key is a duplicate-key error. A top-level key that is not plain text (a number, or a complex key) is an unmodelled `unknown-key` and has no name when it is not a number or text.
+
+**The formatter (5.23, task 41).** `formatRules(rules): string` is in `parse.ts`, because the steering rule allows the `yaml` import in that file only and the formatter is the other half of the same layout. It builds plain objects (`capability`, `match` when not null, `exclude` when not empty, `effect`, in that order), wraps them in a `Document` and writes it with `indent: 2`, `indentSeq: true` (so the list sits under `rules:` as in the recorded files) and `lineWidth: 0` (no folding of long patterns); the library's defaults, YAML 1.2 and the core schema, are those of the parser. Each rule gets copies of its lists, so a list that two rules share is written twice and never becomes an anchor, which the parser refuses. The library quotes a string only when plain style would read back as something else (`**`, a pattern that starts with `*`, `true`, `null`, `123`, text with `#` or `: `); the formatter also quotes a text that only YAML 1.1 reads as another type (`yes`, `on`, `y`, `n`, a date, `1:30`, a leading digit), because the YAML version that Kiro reads is not recorded (P7) and a quoted text reads as text in every version. Everything else is written plain. The scope and the line of a rule are not written (a copied snippet has neither). The round trip is a property (P-15): for generated valid rules, `parsePermissions(formatRules(rules), scope)` has no errors, no invalid rules and no unmodelled content, and the same sorted keys. A rule that is not valid (an empty pattern, an unclosed class, an empty `match` list) is written as given and is read back as invalid; the round trip is promised for valid rules only.
 
 ### 7.3 Identity and ordering
 
@@ -1071,3 +1073,5 @@ Made on review:
 6. 5.7: a headless `ask` is the Verdict effect `unanswered`; the four consequences are applied.
 7. A `Request` carries `workspaceRoot`; a file with `policies:` (or any unmodelled content) is evaluated as incomplete and every Verdict says so; CT-HEADLESS-005 does not prove ask over allow (the profile claims no precedence until a row does).
 8. Wards' two needs: the parser reports unmodelled content (5.19, 5.20) and core exports a checked-shape lookup and a view of the profile (5.21, 5.22). Decided here, so open to change: the profile itself stays private and its public view is `conformanceInfo`; a shape is exact (a rule is checked only when its whole shape is listed); meta-capabilities are reported, not expanded; a malformed YAML document gives no rules while an invalid rule leaves the others; `match: []` and a single-string `match` are invalid until a probe shows what Kiro does.
+
+9. `formatRules` is in `parse.ts` (the one file that may import `yaml`) and is public (Wards' copy button, 5.23). Root `engines` is `^22.12.0 || >=24.0.0`: the floor is the one vitest 5 declares, and nothing in `src/` or `scripts/` uses an API newer than Node 22 (checked by search; `src/` targets ES2022).

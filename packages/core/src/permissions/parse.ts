@@ -5,7 +5,7 @@
 // rule, an invalid rule, unmodelled content, or part of an error), nothing is guessed (a form that no recording shows
 // Kiro accepting is reported as invalid, with the probe that would settle it), and a malformed document gives no rules.
 
-import { LineCounter, isMap, isScalar, isSeq, parseDocument, visit } from 'yaml';
+import { Document, LineCounter, isMap, isScalar, isSeq, parseDocument, visit } from 'yaml';
 import { parseGlob } from './glob.js';
 import type { GlobOptions } from './glob.js';
 import { EFFECTS } from './rules.js';
@@ -250,4 +250,32 @@ export function parsePermissions(text: string, scope: string): PermissionsParse 
   } catch {
     return { ruleSet: EMPTY, errors: [{ line: 1, message: 'the text could not be read' }] };
   }
+}
+
+// A text that a YAML reader may take for something else than text. The library quotes what YAML 1.2 would read as a
+// number, boolean or null; this adds what only YAML 1.1 reads that way (`yes`, `on`, `y`, `2026-11-23`, `1:30`, a
+// leading zero), because the version that Kiro reads is not recorded (decision P7), and a quoted text is read as text
+// by every version.
+const AMBIGUOUS = /^(?:[-+.]?[0-9].*|y|n|yes|no|on|off|true|false|null|~|<<)$/i;
+
+// Writes rules as the text of a `permissions.yaml` in the layout that `parsePermissions` reads (design 7.2, 5.23): a
+// top-level `rules` list in block style. A rule is written as capability, match (when it has one), exclude (when not
+// empty) and effect. The scope and the line of a rule are not written. A pattern is written plain unless plain style
+// could be read as something else (the library's own check, and AMBIGUOUS). Each rule gets copies of its lists, so a
+// list that two rules share is written twice and never as an anchor.
+export function formatRules(rules: readonly Rule[]): string {
+  const items = rules.map((rule) => {
+    const item: Record<string, unknown> = { capability: rule.capability };
+    if (rule.match !== null) item['match'] = [...rule.match];
+    if (rule.exclude.length > 0) item['exclude'] = [...rule.exclude];
+    item['effect'] = rule.effect;
+    return item;
+  });
+  const doc = new Document({ rules: items });
+  visit(doc, {
+    Scalar(_key, node) {
+      if (typeof node.value === 'string' && AMBIGUOUS.test(node.value)) node.type = 'QUOTE_DOUBLE';
+    },
+  });
+  return doc.toString({ indent: 2, indentSeq: true, lineWidth: 0 });
 }

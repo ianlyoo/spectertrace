@@ -47,7 +47,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 - [x] 2. Make the scan catch `/Volumes/<name>/` paths and JSON-escaped Windows home paths
   - In `scripts/scan.mjs` add rule `mounted-volume-path` (absolute path under `/Volumes/<name>/`) and widen `home-path-windows` to accept one or two backslashes per separator. Keep the placeholder exemption for names that start with `<`, `$`, `{` or `*`. Keep output as file, line and rule name only.
-  - Add `scripts/scan.test.mjs` using `node:test` (built into Node 24, so the script stays dependency-free). Each test writes a temporary file built from fragments and runs `node scripts/scan.mjs <file>`.
+  - Add `scripts/scan.test.mjs` using `node:test` (built into Node 22 and later, so the script stays dependency-free). Each test writes a temporary file built from fragments and runs `node scripts/scan.mjs <file>`.
   - Change the root `test` script to `npm run test --workspaces --if-present && node --test scripts/*.test.mjs`. Check that the glob works in the npm shell.
   - Add `/Volumes/<name>/` to the "Never commit" list in `.kiro/steering/data-safety.md`.
   - Before changing the rules, confirm no tracked or untracked file in the repository matches them (checked once already: none do). After the change, `npm run scan -- --all` must stay clean.
@@ -292,3 +292,10 @@ None of these tasks starts until the named rows are in `conformance/table.json`.
   - Fill `checkedShapes` from the rows (each entry with its versions and rows, design 7.7), so that `conformanceInfo` and `lookupCheckedShape` answer from recorded behaviour. Check that no profile field is `PENDING` for `fs_read` and `fs_write`, remove the `conformance-pending` path for them (it stays for any later capability), and re-run the golden `diverge` test with real rows. Update the open-points section of `requirements.md` and the pending markers in `design.md`.
   - _Requirements: 5.1 to 5.17, 8.1 to 8.8, 9.6, 9.7, 9.8, 9.10_
   - Tests: the replay harness passes on every row; the profile-citation check passes with no `PENDING` and every checked shape is the shape of a rule in a row it cites; P-5 to P-7, P-10 and P-12 pass with the real profile at `FC_RUNS=1000`; end-to-end test (task 29) updated to expect real effects.
+
+## Part J. Added after the review of tasks 16 to 21
+
+- [x] 41. `formatRules` and the Node engines range
+  - Add `formatRules(rules)` to `permissions/parse.ts` (design 7.2, 5.23) and export it. Change the root `engines` to `^22.12.0 || >=24.0.0` and the steering line in `tech.md`: the floor is vitest 5's own, and a search of `src/` and `scripts/` found no API newer than Node 22.
+  - _Requirements: 5.23, 10.9_
+  - Tests: fixed outputs (one rule with and without `match` and `exclude`, an empty list, patterns that need quotes: `**`, `*.md`, `true`, `null`, `123`, `#x`, `a: b`, leading space, non-ASCII), the output holds no anchor, alias, tag or comment, a shared pattern list does not become an anchor. `P-15 [5.23]` property: for generated valid rules, parsing the formatted text gives no errors, no invalid rules, no unmodelled content and the same sorted keys; formatting is deterministic; formatting what was parsed from formatted text gives the same text. The package test lists the new export.
