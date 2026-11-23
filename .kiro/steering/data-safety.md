@@ -19,6 +19,10 @@ The repository is public. Nothing personal is ever committed.
 - Our own sessions, only after a sanitizer removes paths, emails, keys and account ids. Review the sanitized output before adding it.
 - Use placeholders such as `/workspace/project` and `user@noreply` style stand-ins in fixtures and docs. Do not write real-looking examples of the forbidden shapes.
 
+## Sanitizing a real session
+- The maintainer, not the agent, runs `packages/core/tools/sanitize-file.mjs` on a real file outside the repository, reads the output, and adds it under `packages/core/fixtures/sanitized/` with a manifest entry. The steps and the manifest fields are in `packages/core/fixtures/README.md`.
+- Sanitizing is a safety net. It does not replace reading the output.
+
 ## How the scan enforces it
 - `scripts/scan.mjs` is dependency-free. It reports `file:line: rule` and never prints the matched value.
 - `.githooks/pre-commit` runs it on staged files. Enable it with `npm run hooks`.
