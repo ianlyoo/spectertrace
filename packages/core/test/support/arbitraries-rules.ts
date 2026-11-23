@@ -2,6 +2,7 @@
 
 import fc from 'fast-check';
 import { EFFECTS } from '../../src/permissions/rules.js';
+import type { GlobOptions } from '../../src/permissions/glob.js';
 import type { Rule, RuleSet } from '../../src/permissions/rules.js';
 
 // Patterns are drawn from a small alphabet that includes glob characters, so that generated rules collide often.
@@ -34,3 +35,20 @@ export const arbRuleSet: fc.Arbitrary<RuleSet> = arbRules.map(ruleSetOf);
 export function arbPermutationOf<T>(items: readonly T[]): fc.Arbitrary<T[]> {
   return fc.shuffledSubarray([...items], { minLength: items.length, maxLength: items.length });
 }
+
+// --- globs and paths ---
+
+export const arbGlobOptions: fc.Arbitrary<GlobOptions> = fc.record({
+  caseSensitive: fc.boolean(),
+  dot: fc.boolean(),
+  braces: fc.boolean(),
+  classes: fc.boolean(),
+  question: fc.boolean(),
+  escapes: fc.boolean(),
+  implicitChildren: fc.boolean(),
+  trailingSlash: fc.constantFrom<'children' | 'literal'>('children', 'literal'),
+});
+
+// Text that is hard on a glob parser and matcher: every special character, doubled slashes, dots, escapes.
+const GLOB_CHARS = ['a', 'b', 'A', '.', '/', '/', '*', '*', '?', '[', ']', '{', '}', ',', '!', '^', '-', '\\', '~', ' '] as const;
+export const arbHostileText: fc.Arbitrary<string> = fc.array(fc.constantFrom(...GLOB_CHARS), { maxLength: 24 }).map((cs) => cs.join(''));

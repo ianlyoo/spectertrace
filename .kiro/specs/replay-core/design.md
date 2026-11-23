@@ -598,6 +598,14 @@ Paths are matched as given. Rewriting a path (`./`, `..`, `//`, a trailing slash
 
 `patternFeatures(pattern)` is in the same file because it reads the same syntax (7.7).
 
+**Details fixed while building it (task 17).**
+- A path longer than 100000 characters is not matched at all: the result is `budget-exceeded`, so a hostile path cannot make the segment arrays huge. Over-budget results are never read as "no match".
+- A pattern is invalid (`parseGlob`) when it is empty, longer than 4096 characters, holds a NUL, has an unclosed class or a reversed range (only where classes are on), ends in a backslash (only where escapes are on), or expands to more than 128 alternatives. Nothing else is invalid: a `{` with no matching `}` or no comma is literal text, as in a shell.
+- A class cannot hold a `/`: the pattern is split into segments first, so `[/]` is two broken segments. Inside a class a `]` first, and a `-` first or last, are members; a range includes both ends; a range of one character (`[a-a]`) is allowed.
+- Implicit children are not held back by the dot rule: with `docs` named in a pattern, `docs/.hidden` matches, because the pattern names the directory and everything below it. A wildcard such as `docs/*` does not match `docs/.hidden` with the dot rule on.
+- Both ends of a case-insensitive comparison are lower-cased with the locale-free `toLowerCase`, and a class matches a letter when the letter, its lower-case form or its upper-case form is a member.
+- `patternFeatures` is exported by the module (private to core until the shape lookup of task 19 uses it) and its vocabulary is a sorted constant, `PATTERN_FEATURES`.
+
 ### 7.6 Tool table and request extraction (5.17, 5.18)
 
 ```ts
