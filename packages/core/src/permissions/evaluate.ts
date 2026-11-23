@@ -4,9 +4,14 @@
 // file, no clock and no network, and it never throws, whatever it is given. When it cannot say, it says so with a code
 // and a reason, and never with a guess.
 
+import { matchGlob, parseGlob } from './glob.js';
+import type { Glob, GlobOptions } from './glob.js';
+import { normalisePath } from './path.js';
 import { DEFAULT_PROFILE, PENDING, pendingReason } from './profile.js';
 import type { ConformanceProfile, DecisionField } from './profile.js';
-import type { Effect, Mode, RuleRef, RuleSet } from './rules.js';
+import { ruleKey } from './rules.js';
+import type { Effect, Mode, Rule, RuleRef, RuleSet } from './rules.js';
+import { readShapeInput } from './shape.js';
 
 // What a Verdict says: the effect of a rule, or `unanswered` (5.7): a headless run raised a permission request and
 // cancelled it because nobody can answer, so the call does not run.
@@ -47,7 +52,7 @@ export type Verdict =
       readonly status: 'effect';
       readonly effect: VerdictEffect;
       readonly mode: Mode;
-      // The effect that won, before the Mode was applied. It differs from `effect` only when a headless `ask` became `unanswered`.
+      // The effect that won, before the Mode was applied. It differs from `effect` only when the Mode turned it into `unanswered`.
       readonly ruleEffect: Effect;
       // null when the built-in default decided and no rule did.
       readonly decidedBy: RuleRef | null;
@@ -147,11 +152,129 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   const needed: DecisionField[] = [];
   if (profile.path === PENDING) needed.push('path');
   if (profile.glob === PENDING) needed.push('glob');
-  if (needed.length > 0) return cannot('conformance-pending', pendingReason(needed), flags);
+  if (profile.path === PENDING || profile.glob === PENDING) return cannot('conformance-pending', pendingReason(needed), flags);
 
-  // Effect resolution (design 7.4 steps 5 to 10) is the next task. Only a test profile gets here: the default profile
-  // has these fields pending.
-  return cannot('conformance-pending', 'the effect resolution is not part of this build yet', flags);
+  // Step 5: the path to match, and whether it is inside the workspace.
+  const normalised = normalisePath(profile.path.value, read.path, read.workspaceRoot);
+  if (!normalised.ok) return cannot(normalised.code, normalised.reason, flags);
+
+  // Step 6: the rules that apply.
+  const rules = readRules(ruleSet);
+  if (typeof rules === 'string') return cannot('bad-request', rules, flags);
+  const applicable: Applicable[] = [];
+  for (const entry of rules) {
+    if (entry.rule.capability !== read.capability) continue;
+    const applies = ruleApplies(entry.rule, normalised.path, profile.glob.value);
+    if (typeof applies !== 'boolean') return cannot(applies.code, applies.reason, flags);
+    if (applies) applicable.push(entry);
+  }
+
+  // Step 7: no rule applies, so the built-in default decides.
+  if (applicable.length === 0) {
+    if (profile.noMatch === PENDING) return cannot('conformance-pending', pendingReason(['noMatch']), flags);
+    const policy = Object.hasOwn(profile.noMatch.value, read.capability) ? profile.noMatch.value[read.capability] : undefined;
+    if (policy === undefined) {
+      return cannot('conformance-pending', `the profile records no default for the capability "${read.capability}" when no rule applies (decision P1)`, flags);
+    }
+    const effect = normalised.inside ? policy.inside : policy.outside;
+    const where = normalised.inside ? 'inside' : 'outside';
+    return finish(profile, mode, flags, effect, null, [], `no matching rule: Kiro's built-in default for ${read.capability} ${where} the workspace is ${effect}`);
+  }
+
+  // Step 8: the most restrictive effect wins. The deciding rule is the smallest key among the rules with that effect.
+  let winning: Effect = 'evaluate';
+  for (const e of applicable) if (RANK[e.rule.effect] > RANK[winning]) winning = e.rule.effect;
+  const decider = applicable.find((e) => e.rule.effect === winning) as Applicable;
+  const alsoMatched = applicable.filter((e) => e !== decider).map((e) => e.ref);
+  const count = applicable.length;
+  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? '' : 's'} that apply is ${winning}`;
+  return finish(profile, mode, flags, winning, decider.ref, alsoMatched, reason);
+}
+
+// --- steps 6 to 10 ---
+
+// Restrictiveness (5.4): deny, then ask, then allow, then evaluate.
+const RANK: Readonly<Record<Effect, number>> = { evaluate: 0, allow: 1, ask: 2, deny: 3 };
+
+interface Applicable {
+  readonly rule: Rule;
+  readonly ref: RuleRef;
+}
+
+// The valid rules, once for each key (a repeated rule is the same rule), sorted by key; or the reason that the rules
+// cannot be read. The reference of a repeated rule carries its smallest line, so that the order of the file does not
+// show in it (5.9).
+function readRules(ruleSet: RuleSet): Applicable[] | string {
+  const byKey = new Map<string, Applicable>();
+  const list: unknown = (ruleSet as { rules: unknown }).rules;
+  if (!Array.isArray(list)) return 'the rule set has no list of rules';
+  for (const item of list as unknown[]) {
+    const shape = readShapeInput(item);
+    const o = item as Record<string, unknown>;
+    const position = shape === null ? null : Object.hasOwn(o, 'position') ? o['position'] : null;
+    const line = typeof position === 'object' && position !== null && Object.hasOwn(position, 'line') ? (position as { line: unknown }).line : null;
+    if (shape === null || typeof o['scope'] !== 'string' || typeof line !== 'number' || !Number.isFinite(line)) {
+      return 'a rule of the rule set is not a rule';
+    }
+    const rule: Rule = { scope: o['scope'], capability: shape.capability, match: shape.match, exclude: shape.exclude, effect: shape.effect, position: { line } };
+    const key = ruleKey(rule);
+    const known = byKey.get(key);
+    if (known === undefined || line < known.ref.position) byKey.set(key, { rule, ref: { scope: rule.scope, key, position: line } });
+  }
+  return [...byKey.values()].sort((x, y) => (x.ref.key < y.ref.key ? -1 : x.ref.key > y.ref.key ? 1 : 0));
+}
+
+type Undecided = { readonly code: 'glob-budget' | 'bad-request'; readonly reason: string };
+
+// One pattern against the path: true, false, or why the answer cannot be given. An over-budget match is never "no match".
+function patternMatches(pattern: string, path: string, options: GlobOptions): boolean | Undecided {
+  const parsed = parseGlob(pattern, options);
+  if (!parsed.ok) return { code: 'bad-request', reason: `a pattern of a rule cannot be read under the glob dialect of the profile: ${parsed.reason}` };
+  const result = matchGlob(parsed.glob as Glob, path, options);
+  if (result === 'budget-exceeded') return { code: 'glob-budget', reason: 'matching a pattern against the path ran over the step budget, so the result is not known' };
+  return result === 'match';
+}
+
+// Whether any of the patterns matches. Every pattern is tried, in sorted order, so that the answer and the reason for
+// not having one do not depend on the order of the patterns (5.9).
+function anyMatches(patterns: readonly string[], path: string, options: GlobOptions): boolean | Undecided {
+  let found = false;
+  for (const pattern of [...new Set(patterns)].sort()) {
+    const r = patternMatches(pattern, path, options);
+    if (typeof r !== 'boolean') return r;
+    if (r) found = true;
+  }
+  return found;
+}
+
+// 5.3: the capability is already equal. The rule applies when its match is absent or some match glob matches, and no
+// exclude glob matches.
+function ruleApplies(rule: Rule, path: string, options: GlobOptions): boolean | Undecided {
+  if (rule.match !== null) {
+    const m = anyMatches(rule.match, path, options);
+    if (m !== true) return m;
+  }
+  const x = anyMatches(rule.exclude, path, options);
+  return typeof x === 'boolean' ? !x : x;
+}
+
+const UNANSWERED_REASON =
+  "the winning effect is ask. In a headless run Kiro raises the permission request and cancels it because no interactive channel can answer it, so the tool call does not run. This is neither a deny by a rule nor a rejection by a person";
+
+// Steps 9 and 10: the effect that won becomes the Verdict, by the Mode.
+function finish(profile: ConformanceProfile, mode: Mode, flags: Flags, winning: Effect, decidedBy: RuleRef | null, alsoMatched: readonly RuleRef[], reason: string): Verdict {
+  const done = (effect: VerdictEffect, why: string): Verdict => ({
+    status: 'effect', effect, mode, ruleEffect: winning, decidedBy, alsoMatched, reason: why,
+    invalidRulesPresent: flags.invalidRulesPresent, unmodelledPresent: flags.unmodelledPresent,
+  });
+  if (winning === 'evaluate') {
+    const why = `${reason}. Kiro decides at run time`;
+    if (mode === 'interactive') return done('evaluate', why);
+    if (profile.headlessEvaluate === PENDING) return cannot('conformance-pending', pendingReason(['headlessEvaluate']), flags);
+    return done(profile.headlessEvaluate.value, why);
+  }
+  if (winning === 'ask' && mode === 'headless') return done('unanswered', `${reason}; in headless mode ${UNANSWERED_REASON}`);
+  return done(winning, reason);
 }
 
 // Evaluates one request against a rule set under a profile. Never throws.

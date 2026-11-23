@@ -67,7 +67,8 @@ describe('evaluate: capabilities that are not modelled', () => {
   it('[5.11] the modelled capabilities are the ones of the profile', () => {
     const profile = profileWith({ capabilities: ['fs_read'] });
     expect(cannotAssess(evaluateWith(profile, empty, req({ capability: 'fs_write' }), 'interactive')).code).toBe('unsupported-capability');
-    expect(cannotAssess(evaluateWith(profile, empty, req({ capability: 'fs_read' }), 'interactive')).code).not.toBe('unsupported-capability');
+    const read = evaluateWith(profile, empty, req({ capability: 'fs_read' }), 'interactive');
+    expect(read.status === 'cannot-assess' && read.code === 'unsupported-capability').toBe(false);
   });
 });
 
@@ -122,7 +123,8 @@ describe('evaluate: behaviour that is not recorded yet', () => {
 
   it('[5.10] a field that does not gate the evaluation does not make it pending: scopes, layout, rules, the deny shape', () => {
     const profile = profileWith({ scopes: PENDING, layout: PENDING, invalidRules: PENDING, headlessDeny: PENDING });
-    const v = cannotAssess(evaluateWith(profile, empty, req(), 'interactive'));
+    const v = evaluateWith(profile, empty, req(), 'interactive');
+    expect(v.status).toBe('effect');
     expect(v.reason).not.toMatch(/decision P[2678]/);
   });
 
