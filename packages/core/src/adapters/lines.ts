@@ -144,6 +144,19 @@ function isPlainRecord(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+const stripBom = (text: string): string => (text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
+
+// The physical lines of a text, as the readers see them (design 5.6): a leading byte order mark removed, lines end at
+// `\n`, one `\r` before the `\n` removed, and the empty segment after a final newline is not a line. Empty text has no
+// lines. Blank lines count.
+export function splitLines(text: string): string[] {
+  const body = stripBom(text);
+  if (body === '') return [];
+  const segments = body.split('\n');
+  if (body.endsWith('\n')) segments.pop();
+  return segments.map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
+}
+
 // Reads text as one JSON object per line.
 //  - A leading byte order mark is removed. Lines end at \n; one \r before it is removed.
 //  - The empty segment after a final newline is not a line. Empty text has no lines.
@@ -151,18 +164,15 @@ function isPlainRecord(value: unknown): value is JsonObject {
 //    otherwise rejected as `truncated-final-line`.
 //  - Lines are numbered by physical position, and blank lines count.
 export function readLines(text: string, label: string, options: ReadLinesOptions): LineRead {
-  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const segments = body.split('\n');
-  const endsWithNewline = body.endsWith('\n');
-  const count = body === '' ? 0 : endsWithNewline ? segments.length - 1 : segments.length;
-  const unterminatedLast = count > 0 && !endsWithNewline;
+  const lines = splitLines(text);
+  const count = lines.length;
+  const unterminatedLast = count > 0 && !stripBom(text).endsWith('\n');
 
   const parsed: ParsedLine[] = [];
   const rejected: Rejected[] = [];
 
   for (let i = 0; i < count; i++) {
-    let line = segments[i] ?? '';
-    if (line.endsWith('\r')) line = line.slice(0, -1);
+    const line = lines[i] ?? '';
     const position = options.unit === 'line' ? i + 1 : i;
     const source: SourcePointer = { label, unit: options.unit, position };
     const excerpt = excerptOf(line);

@@ -42,6 +42,12 @@ export type { AcpParseResult, ParseResult, Rejected, RunStatus, UnsupportedSchem
 
 export { parseSessionJsonl } from './adapters/session-jsonl.js';
 export { parseAcpStream } from './adapters/acp-stream.js';
+export { detectFormat } from './adapters/source.js';
+export type { Format } from './adapters/source.js';
+export { loadLog } from './adapters/load.js';
+export type { LoadedLog, LoadFormat } from './adapters/load.js';
+export { bundledSamples } from './samples/index.js';
+export type { BundledSample, SampleMoment } from './samples/index.js';
 
 export { createTimeline, reduceTimeline } from './reducer/timeline.js';
 export type { TimelineAction, TimelineState } from './reducer/timeline.js';
@@ -52,7 +58,7 @@ export type { DisplayItem } from './reducer/chunks.js';
 export { ruleKey, sameRuleSet } from './permissions/rules.js';
 export type { Effect, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';
 
-export { parsePermissions } from './permissions/parse.js';
+export { formatRules, parsePermissions } from './permissions/parse.js';
 export type { ParseError, PermissionsParse } from './permissions/parse.js';
 
 export { evaluate } from './permissions/evaluate.js';
@@ -60,3 +66,9 @@ export type { CannotAssessCode, Request, RequestOrigin, Verdict, VerdictEffect }
 export { conformanceInfo, lookupCheckedShape } from './permissions/profile.js';
 export type { ConformanceInfo, DecisionId, PendingDecision, ShapeLookup } from './permissions/profile.js';
 export type { PatternFeature, RuleShape } from './permissions/shape.js';
+
+export { diverge } from './diverge/diverge.js';
+export type { DivergeInput, DivergenceResult, DivergenceRow } from './diverge/diverge.js';
+
+export { sanitize } from './sanitize/sanitize.js';
+export type { SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult } from './sanitize/sanitize.js';

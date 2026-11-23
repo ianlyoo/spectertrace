@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { manifestProblems } from './support/fixtureManifest.js';
 import { listFiles, readText, rel } from './support/files.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -35,8 +36,8 @@ describe('fixtures manifest', () => {
     expect(new Set(manifest.files.map((f) => f.path)).size).toBe(manifest.files.length);
   });
 
-  it('[9.12] fixtures are synthetic for now: the sanitized set comes after the sanitizer exists', () => {
-    expect(manifest.files.filter((f) => f.kind === 'sanitized')).toEqual([]);
+  it('[7.10] the manifest passes the manifest check: synthetic entries have no sanitizer fields, sanitized ones have the report and a reviewer note', () => {
+    expect(manifestProblems(manifest)).toEqual([]);
   });
 
   it('[9.12] fixture paths stay inside the fixtures folder and are in sorted order', () => {

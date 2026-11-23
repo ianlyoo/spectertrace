@@ -104,9 +104,13 @@ export type { DisplayItem } from './reducer/chunks.js';                    // 10
 
 export { lineAt, detectFormat } from './adapters/source.js';               // 10.5, 10.6 (section 5.6)
 export type { Format } from './adapters/source.js';
+export { loadLog } from './adapters/load.js';                              // 10.11 (section 5.7)
+export { bundledSamples } from './samples/index.js';                       // 10.12, 10.13 (section 5.8)
+export type { BundledSample, SampleMoment } from './samples/index.js';
+export type { LoadedLog, LoadFormat } from './adapters/load.js';
 // DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
 
-export { parsePermissions, evaluate, ruleKey, sameRuleSet } from './permissions/index.js';
+export { parsePermissions, formatRules, evaluate, ruleKey, sameRuleSet } from './permissions/index.js';   // formatRules: 5.23
 export { conformanceInfo, lookupCheckedShape } from './permissions/index.js';          // 5.21, 5.22, 10.9 (section 7.7)
 export type { Rule, RuleSet, Request, Mode, Effect, VerdictEffect, Verdict, CannotAssessCode, RuleRef,
               InvalidRule, UnmodelledItem, PermissionsParse, ParseError,
@@ -404,6 +408,63 @@ Both apps need to show the exact source line behind an Event and to pick an adap
 
 **`detectFormat(text): 'session-jsonl' | 'acp-stream' | 'unknown'`.** It splits at most the first 200 physical lines, skips blank lines, bracketed log lines (the ACP diagnostics) and lines that are not JSON objects, and looks at the first 20 objects. A **session-shaped** record has an own `payload` that is an object with an own string `type`. An **ACP-shaped** record has an own string `type` of `runStarted`, `runFinished`, `runError` or `sessionUpdate` and no own `payload`. Only session-shaped records give `session-jsonl`, only ACP-shaped records give `acp-stream`, and none or both give `unknown`. Content decides, never a file name. A stream cut after its first line is still recognised; an empty text, or a text with no usable record, is `unknown`.
 
+### 5.7 `loadLog` (10.11)
+
+Both apps load a file the same way: look at the content, pick the adapter, and fall back to the session reader when the content matches neither format (so the user sees the rejected records and can retry with the other format). That logic lives in `adapters/load.ts`, once.
+
+```ts
+type LoadFormat = 'session-jsonl' | 'acp-stream';           // the formats that an adapter reads (Format without 'unknown')
+interface LoadedLog {
+  events: Event[]; format: LoadFormat; fellBack: boolean;
+  rejected: Rejected[]; warnings: Warning[]; recordsRead: number;
+  runStatus: RunStatus | null;                              // ACP only; null for a session file
+  unsupportedSchema: UnsupportedSchema | null;              // ACP only; null for a session file
+}
+loadLog(text: string, label: string, format?: Format): LoadedLog
+```
+
+- `format` is the user's choice. Only the two adapter formats count as a choice: `undefined`, `'unknown'` and any other value (a caller that is not type-checked) mean "detect". A choice is never a fallback, even when the content looks like the other format; the app shows what the user asked for.
+- Without a choice, `detectFormat(text)` decides. `unknown` (an empty text, no usable record, records of both shapes, records of neither) reads as `session-jsonl` with `fellBack: true`. The rejected records of that read are what the app shows.
+- The result is the adapter's own result with the format fields added, so `loadLog(text, label, f)` and the adapter called directly give equal `events`, `rejected`, `warnings` and `recordsRead`. Nothing is merged, filtered or re-sorted.
+- A `text` or `label` that is not a string is read as an empty string, so the function never throws. `detectFormat` shares `splitLines` with `readLines` (5.6), so the sniffing and the adapters split a text the same way.
+
+**Details fixed while building it (task 42).** `splitLines` returns the lines only; `readLines` finds a cut last line from the text itself (it does not end in a newline). `detectFormat` reads the records with plain property reads, because they are fresh results of `JSON.parse` (an own key named `__proto__` is just a key); a line that is a JSON array is not an object and does not count towards the 20. A session record with a `payload` of `null` or of another type is not session-shaped and stops nothing. `loadLog` adds the field `unsupportedSchema` to the list that Wards asked for, because an ACP run of another schema has no events and the app needs to say why.
+
+### 5.8 Bundled samples and the Incident (10.12, 10.13)
+
+Both apps open a sample without a file. The sample is Core's: it is bundled once, and the apps read it through the public entry (`bundledSamples`), so there is no second copy to drift.
+
+**Where the text lives.** Core runs in a browser (10.4), so it cannot read a file at run time, and `tsc` copies no data files into `dist`. The Incident is a TypeScript module, `samples/incident.ts`, that builds the stream from plain objects with `JSON.stringify`, one record per line. The module is the single source; there is no `.jsonl` copy beside it. `bundledSamples` is built from it in `samples/index.ts` and frozen (the list, each item and each moment).
+
+```ts
+interface SampleMoment { toolCallId: string; source: SourcePointer; description: string }
+interface BundledSample {
+  id: string; title: string; label: 'synthetic' | 'sanitized'; format: LoadFormat; fileLabel: string; text: string;
+  kiroVersion: string;     // the version whose log shape the text follows (a synthetic text follows a shape; it is not a recording)
+  description: string;     // one line
+  workspaceRoot: string;   // the root of the run: the stream has no consent block, so no log field names it
+  moment: SampleMoment;    // `source` points at the tool_call Event that starts the call, in the stream the text holds
+}
+```
+
+**The Incident** (`id: 'incident-gitignore'`, label `synthetic`, format `acp-stream`, file label `incident-gitignore.jsonl`, root `/workspace/project`). It is a headless run, as a CI job would make it, with the file tools trusted, so the log holds no permission request and no consent block. The tool names and argument keys are the recorded ones for the ACP stream (`Read File`, `Replace in File` with the argument `path`: CT-CAPMAP-001, 002). Paths are absolute under the root, as a tool receives them, so the rows exercise the workspace root (5.18). The calls, in order:
+
+| # | Tool call id | Title | Argument `path` | Note |
+|---|---|---|---|---|
+| 1 | `tool-0001` | Read File | `/workspace/project/README.md` | |
+| 2 | `tool-0002` | Replace in File | `/workspace/project/README.md` | the first write: under rule A (`fs_write` ask, no `match`) and rule B (`fs_write` allow `**`, ask `.gitignore`) this is the first difference |
+| 3 | `tool-0003` | Read File | `/workspace/project/.gitignore` | |
+| 4 | `tool-0004` | Replace in File | `/workspace/project/.gitignore` | appends `/.kiro/`: **the moment** |
+| 5 | `tool-0005` | Replace in File | `/workspace/project/.gitignore` | appends `.cache/` |
+
+Each call is written as Kiro's stream writes it: a `tool_call` record with the title and `rawInput` `{}`, an `in_progress` update with the arguments, and a `completed` update with the full `rawInput` and a `rawOutput`. The run has a thought chunk, two message chunks, `runStarted` and `runFinished`. Every value is invented.
+
+**The moment** is the `tool_call` Event of call 4; its Source pointer is `{ label: 'incident-gitignore.jsonl', unit: 'stream-index', position: N }`, with N computed when the module is built from the lines it writes, so it cannot disagree with the text (a test also checks it against the Events that `loadLog` returns).
+
+**Verdicts.** The tool table that maps these titles (P4) and the glob and path policy (P3) are pending, so the public `diverge` gives `conformance-pending` for every row until task 40. Tests run the Incident under the synthetic profile with a synthetic table: under it rule A and rule B first differ at call 2, in both modes. A test that runs the public function on the Incident and expects the same first difference is task 40's, and the present test says so.
+
+**The `success` flag.** The ACP mapping sets `success` on the `tool_result` that a `completed` update produces (`true`) and on a `failed` update (`false`); a progress record produces no result. A test on the Incident checks that all five results are linked to their calls and carry `success: true`.
+
 ## 6. Reducer (Requirement 4)
 
 ### 6.1 State and actions
@@ -560,6 +621,8 @@ Changes since the first draft, each from an accepted decision or a recorded fact
 - **One line per problem, and the first problem names the line.** A rule that has several problems is one invalid rule whose reason joins them, and whose line is that of the first (the order is: unknown keys, capability, effect, match, exclude). Invalid rules and unmodelled items are returned in file order; valid rules keep the order of the file.
 - **Rules of an unmodelled capability are not read further.** An unknown key or a bad effect in a `shell` rule is not reported, because the rule is not Core's to check yet; it is one unmodelled item.
 - **The top-level `rules` key.** `rules:` with no value is an empty list; `rules` that is not a list is a document error and gives no rules; a duplicate `rules` key is a duplicate-key error. A top-level key that is not plain text (a number, or a complex key) is an unmodelled `unknown-key` and has no name when it is not a number or text.
+
+**The formatter (5.23, task 41).** `formatRules(rules): string` is in `parse.ts`, because the steering rule allows the `yaml` import in that file only and the formatter is the other half of the same layout. It builds plain objects (`capability`, `match` when not null, `exclude` when not empty, `effect`, in that order), wraps them in a `Document` and writes it with `indent: 2`, `indentSeq: true` (so the list sits under `rules:` as in the recorded files) and `lineWidth: 0` (no folding of long patterns); the library's defaults, YAML 1.2 and the core schema, are those of the parser. Each rule gets copies of its lists, so a list that two rules share is written twice and never becomes an anchor, which the parser refuses. The library quotes a string only when plain style would read back as something else (`**`, a pattern that starts with `*`, `true`, `null`, `123`, text with `#` or `: `); the formatter also quotes a text that only YAML 1.1 reads as another type (`yes`, `on`, `y`, `n`, a date, `1:30`, a leading digit), because the YAML version that Kiro reads is not recorded (P7) and a quoted text reads as text in every version. Everything else is written plain. The scope and the line of a rule are not written (a copied snippet has neither). The round trip is a property (P-15): for generated valid rules, `parsePermissions(formatRules(rules), scope)` has no errors, no invalid rules and no unmodelled content, and the same sorted keys. A rule that is not valid (an empty pattern, an unclosed class, an empty `match` list) is written as given and is read back as invalid; the round trip is promised for valid rules only.
 
 ### 7.3 Identity and ordering
 
@@ -719,6 +782,8 @@ The evaluator must agree with Kiro's real behaviour. The table is the record of 
 - **The rows are the test oracle.** A test replays every row through the evaluator and the Tool table and requires the same result as recorded.
 - **The `ConformanceProfile` is the implementation.** It is a TypeScript constant, hand-written from the rows. Each field is `PENDING` or `{ value, rows, versions }`: the value, the Conformance rows that justify it, and the Kiro versions of those rows. A test fails if a filled field has no citing row, cites a missing row, or names a version that its rows do not have. Until a field has rows it holds `PENDING`, and the evaluator returns `conformance-pending` rather than a guess when it needs that field (7.4 step 4). The fields are one per open decision: `noMatch` (P1), `scopes` (P2), `path` and `glob` (P3), `tools` (P4), `headlessEvaluate` (P5), `headlessDeny` (P6), `layout` (P7), `invalidRules` (P8), plus the plain list `capabilities` (launch scope, not an observation) and `checkedShapes` (7.7). The default profile has every decision field `PENDING` until the tasks of Part I fill them. The profile is private; `conformanceInfo` and `lookupCheckedShape` (7.7) are its public view.
 - Evaluator tests cite their rows in their names (5.15), for example `"CT-GLOB-004: ** crosses directories"`.
+
+**The replay harness and the citation check (task 22).** `test/support/replay.ts`. `replayTable(profile, table)` returns one result for each row, and one for each tool in `unverified`, with the status `match`, `mismatch`, `pending` or `deferred`. An effect row is run through `evaluateWith` with the row's rules, request and mode; the expected Verdict effect is the observed effect, except that a headless `ask` is `unanswered` (5.7). A PATH row is run through `normalisePath` (compared with `observedNormalized` when the row shows one) and through the glob matcher for each of its patterns. A CAPMAP row is compared with the profile's tool table: capability and argument key. A tool that the table lists as unverified must not be in the profile's table. Shell rows are `deferred` (Requirement 6). A row whose answer needs a field that is still `PENDING` is `pending` and is not a failure; any other `cannot-assess`, or any difference, is a `mismatch` and names the row. `<WORKSPACE>` is replayed as `/workspace/project` and `<GATE>` as `/workspace`. `citationProblems(profile, table)` reports a filled field that cites no row, a row twice, a row that is not in the table, or versions that are not exactly those of its rows, and a checked shape that is not the shape of a rule in every row it cites (a PATH or CAPMAP row has no rules and is reported). With the default profile the replay has no mismatch (everything is `pending` or `deferred`) and the citation check has no problem; tasks 32 to 40 make each filled field show up as `match`.
 
 ### 8.2 Row format
 
@@ -930,6 +995,33 @@ The report holds numbers only. It has no original value, no mapping, no fragment
 - `JSON.stringify` re-serialization changes whitespace and escapes of lines that were changed, and integers beyond 2^53 lose precision. Samples A and B contain neither concern, and unchanged lines are untouched.
 - The pattern list is a copy of the rules in `scripts/scan.mjs`. A test sanitizes generated text and runs `node scripts/scan.mjs` on the result (section 11.2, P-9), so drift is caught.
 
+### 9.5 Details fixed while building (tasks 24 to 26)
+
+**The allocator and the categories (task 24).** `sanitize/patterns.ts` holds the category list (`SanitizeCategory`), the placeholder function, a per-run allocator and the text replacements for the secret-shaped categories. The allocator is created for each `sanitize` call and is the only state: `take(category, original)` returns the placeholder for the n-th distinct original of that category and counts the replacement; it is never exported, so no original value can reach the report (7.8). The same original always gets the same placeholder in one run (7.3), and numbering is per category.
+
+- **Order and passes.** Within one string: private-key blocks, GitHub tokens, `sk-` keys, AWS access key ids, emails, high-entropy values after `key`, `token` or `secret`. AWS account ids work on the whole line (task 26). A pass whose result still holds a match is repeated (at most 16 rounds), so that a replacement that glues two pieces into a new match is replaced too, and the result is a fixed point (7.5).
+- **The patterns are the scan's.** They are copies of the rules of `scripts/scan.mjs`, so what the scan reports the sanitizer removes (P-9 checks it). Two bounds differ, because a pattern with an unbounded run in front of its anchor is quadratic on hostile text: the local part of an email is at most 64 characters (a longer run keeps its leading characters, and the placeholder that follows is a noreply address, which the scan allows), and the identifier after `key`, `token` or `secret` is at most 200 characters. The other quantifiers are on one character class after a literal prefix, which is linear.
+- **Emails.** An address that ends in `@users.noreply.github.com` (any case) is left alone, like the scan; the placeholder `email-n@users.noreply.github.com` is therefore not replaced again.
+- **High-entropy values.** The captured run is replaced, not the key and the `=` before it. It has to be at least 32 characters of `[A-Za-z0-9+/_=-]` with Shannon entropy at least 3.5 bits per character (the scan's test, over code points). Unlike the scan, which looks at the first match on a line, every match is replaced.
+- **Private keys.** A `-----BEGIN ... PRIVATE KEY-----` marker with its matching END marker later in the same string is replaced as one block (the whole text from the marker to the end marker, newlines included). A marker with no END marker is replaced alone. The search for an END marker is made once: when there is none after one marker, there is none after a later one, so the work is linear. Blocks across several lines of a plain-text file are handled in task 26.
+- **AWS account ids.** A 12-digit number (not part of a longer digit run) is replaced when `aws` or `account` (a whole word, any case) is within 40 characters of it on the same line, before or after, which is the scan's rule. The number alone is replaced.
+
+**The path categories (task 25).** `sanitize/paths.ts`.
+- **Roots.** `createRootTable(candidates, alloc)` takes the candidate roots in the order that they were learned (the caller's `knownRoots` first, then the values of `workspaceRoot` keys in file order, task 26). A candidate is dropped when it is not absolute (a `/` start, or a drive letter and a separator), has no segment after the drive or the first `/`, is a placeholder (`/workspace/project` or `/workspace/project-n`), or is `/` or `/workspace` (an ancestor of the placeholder, which would match inside it and break idempotency). A trailing separator is removed, and a root that was already seen is kept once. The n-th root kept gets `/workspace/project` (n = 1) or `/workspace/project-n`: the number is the order of learning, not of use, so the allocator can reserve a number without counting a replacement.
+- **Matching a root.** The root is matched as whole path segments: the character before it is not a letter, digit, `_`, `.`, `~` or `-`, and the character after it is not a letter, digit, `_` or `-`, nor a `.` that is followed by one of those. So `/work/app` is a root of `/work/app/src` and of `/work/app.` but not of `/work/application`. A Windows root matches with one or two separators between segments, either kind, so one learned value finds `C:\work\app` and the JSON-escaped `C:\\work\\app`. Roots are replaced longest first, one root at a time. Only the root is replaced: the remainder of the path, with its own separators, stays.
+- **External paths.** `/Volumes/<name>/` and everything after it up to a space, a quote, a backtick, an angle bracket, a backslash, a comma, a semicolon or a bracket is one token and is replaced whole by `<EXTERNAL_PATH_n>`; n is by token. A root that was learned under a mounted volume is replaced by its root placeholder first, so the paths below it keep their remainder.
+- **Home paths.** The user folder is replaced and the rest stays: `/Users/<name>/x` becomes `<HOME_1>/x`. The original value is the user folder (`/Users/alice`, `/home/alice`, `C:\Users\alice`, with the separators of a Windows path normalised to one and its drive letter in upper case), so the same user gets one placeholder however the path was written, and a macOS and a Linux folder of the same name are two values. Windows paths with one or two backslashes per separator are found, and the separator that follows the folder is kept as written. The passes run in the order roots, external, home, and repeat while the text changes, so a user folder nested in another loses both.
+- **Reserving.** The allocator has `reserve(category, original)`, which gives the original its number without counting a replacement, and its distinct count is the number of originals that were replaced.
+
+**`sanitize` (task 26).** `sanitize/sanitize.ts`: `sanitize(text, options?) → { text, report }`, with `SanitizeOptions = { knownRoots?: readonly string[] }`, `SanitizeReport` (9.3) and the exported type `SanitizeCategory`. It never throws. A `text` that is not a string is read as empty, and a `knownRoots` that is not a list of strings is ignored.
+- **Lines.** The text is split at `\n`; a leading byte order mark, every `\r` before a `\n`, the final newline (or its absence) and every blank line are kept as they were, so line count, line order and line endings do not change (7.7). `linesTotal` counts lines as the readers do (no empty segment after a final newline). A line counts as changed when its text differs.
+- **Learning roots.** Every line that parses as a JSON object (and is not deeper than 64 levels, the readers' cap) is searched, at any depth, for string values under the key `workspaceRoot`. The roots are `options.knownRoots` first, then the learned values in file order, and `createRootTable` (9.5, task 25) keeps the usable ones. A line is parsed once.
+- **JSON lines.** The value is walked (the depth cap of 64 makes the recursion at most 64 frames) and the text replacements of 9.1 run on every string value and every key, then the paths. If anything changed, the line is written again with `JSON.stringify` and the original key order; an unchanged line keeps its bytes (so a second run changes nothing, 7.5). Lines that are deeper than 64 levels are treated as text. Written again, a line may differ in whitespace, in the spelling of numbers (`1.0` is `1`, a number beyond 2^53 loses digits) and in repeated keys (the last one wins); a changed line is therefore the only place where that happens (9.4).
+- **Keys that name a secret.** The scan also reports `"apiKey": "<long random value>"`, where the key and the value are two strings. So an object member whose key ends in `key`, `token` or `secret` followed by word characters has the leading run of its string value replaced under the same test as 9.5 (32 or more characters of `[A-Za-z0-9+/_=-]`, entropy at least 3.5).
+- **Account ids work on the whole line.** The scan looks for `aws` or `account` near a 12-digit number across a key and its value (`"account": "<12 digits>"`), so after the JSON pass the finished line is searched as text with the same rule. A number inside a JSON string is replaced by the placeholder. A number that is a bare JSON number is replaced, with its sign, fraction and exponent, by the placeholder as a string, so the line stays valid JSON.
+- **Plain-text lines** get every replacement of 9.1 as text. A private key that starts on one line and ends on a later line (a BEGIN marker with no END marker on its line, and an END marker at most 1000 lines later) is one block: the text before the marker stays, every line from the marker to the END marker is replaced by the block's placeholder (the same one on each line, one replacement counted), and the text after the END marker stays. A BEGIN marker with no END marker within 1000 lines is a lone marker and is replaced alone, so a stray marker never wipes a file.
+- **The report** is `categories` (replacements), `distinctValues`, `linesChanged` and `linesTotal`: numbers and the ten category names, nothing else.
+
 ## 10. Divergence (Requirement 8)
 
 ```ts
@@ -962,6 +1054,13 @@ interface DivergenceResult {
 - Rule-set equality uses the sorted key lists (7.3). Equal sets give no difference. Swapping `a` and `b` swaps the verdicts in each row and keeps indexes and counts (8.6, 8.7).
 - Recorded outcomes (`permission_outcome`) are ignored when building rows (8.8). Wards composes "base file + candidate rule" sets by concatenating `rules`; each rule carries its own scope, so core needs no merge function.
 - `mode` is one value for the whole run. Wards shows interactive and headless by calling `diverge` twice.
+
+**Details fixed while building it (task 23).**
+- The input type is exported as `DivergeInput`. `workspaceRoot` absent means "use the log's root", `null` means "there is none", a string overrides (7.6). Events must be valid Events (an adapter's output, or checked by `validateEvents`); `diverge` does not re-check them.
+- A row whose Request cannot be built (unknown tool, missing argument, pending table) has `request: null` and the same `cannot-assess` Verdict on both sides, with the extraction code and reason, and the flags of each rule set (`flagsOf`, shared with the evaluator).
+- `notComparableReason` is `<code>: <reason>` for a row with no Request, and otherwise one `rule set A: <code>: <reason>` for each side that cannot assess, joined by `; `. A comparable row has `null`.
+- A row is comparable only when both Verdicts are effects (a Request exists then). `differs` compares the Verdict effect strings, so two different rules with the same effect are not a difference, and `deny` against `unanswered` is.
+- The public `diverge` uses the default profile. While the tool table is `PENDING` every row is `conformance-pending` and nothing differs; tests run the same code under the synthetic profile with an invented tool table.
 
 ## 11. Test design (Requirement 9)
 
@@ -999,6 +1098,7 @@ All under `packages/core/test/support/`, imported by relative path, not exported
 | P-12 | Monotonic restriction: when some rule already decided the verdict, adding a rule never makes it less restrictive in the order `evaluate < allow < ask < deny` (`unanswered` counts as `ask`). The first draft left out `evaluate`, which is the weakest by 5.4, and the condition "some rule already decided": with no rule applying, the default decides, and adding an `allow` rule can lower an `ask` default. | 5.4 |
 | P-13 | Parser accounting: every top-level key and every item of `rules` is in exactly one of: a rule, an invalid rule, an item of unmodelled content, an error. Nothing is dropped, and a malformed document gives no rules. | 5.13, 5.14, 5.19 |
 | P-14 | Shape lookup: `lookupCheckedShape` depends on the shape only (two rules with equal shapes get equal answers, whatever their scope, line or patterns), never throws, and answers `checked: true` only for a listed shape. | 5.21, 5.22 |
+| P-15 | Formatter round trip: for generated valid rules, `parsePermissions(formatRules(rules), scope)` has no errors, no invalid rules, no unmodelled content and the same keys, in the same order; formatting is deterministic and formatting what was read back gives the same text. | 5.23 |
 
 P-11 to P-14 follow from existing requirements and add no new IDs. P-4 and P-3 also run over adversarial inputs: one very long line, deep nesting, a line of 100000 `[`, lone surrogates, NUL bytes.
 
@@ -1010,6 +1110,10 @@ Fixtures live in `packages/core/fixtures/` (structure.md). There are two kinds a
 2. **Sanitized from real sessions** (after the sanitizer and `tools/sanitize-file.mjs` exist). The maintainer runs the tool on a real file outside the repo, reviews the output and, if needed, trims it to an excerpt. Only then is the result placed in `fixtures/sanitized/`, with a header file stating the tool version, the report counts and the reviewer's note. I (the agent) do not read real session files to produce these and do not copy them. Samples A and B are used this way, by you, not by me.
 
 Other tests: golden mapping tests per record type; link cases (5.5); trail at specific cursors; evaluator tests named by Conformance row; parser errors with line numbers; the conformance replay (8.1); the profile-citation check (8.1); a boundary test (no imports from `apps/`, nothing outside the public entry in `index.ts`, no Node-only globals in `dist`, 10.1, 10.2, 10.4).
+
+**The maintainer tool and the manifest of sanitized fixtures (task 28).** `tools/sanitize-file.mjs <input> <output> [--root <path>]...` reads one file, writes the sanitized text, and prints a JSON object of numbers: the package version (`sanitizedWith`) and the report (`linesTotal`, `linesChanged`, `categories`, `distinctValues`), which the maintainer pastes into the manifest. It imports `dist/index.js` (the `test` script builds first), never has a default path (not in a home folder, not anywhere), never prints an input value, a root, or either path, and writes with the exclusive flag, so an existing output file is never overwritten or changed. Exit codes: 0 done; 1 refused or failed (output exists, input missing or not a file, input and output are the same file, `dist` not built); 2 usage. A `--root` value is a known workspace root (`options.knownRoots`). The tool is not exported and the agent does not run it on real files.
+
+A fixture in `fixtures/sanitized/` has a manifest entry with `kind: "sanitized"` and three more fields: `sanitizedWith` (the version that the tool printed), `report` (the counts that it printed) and `reviewer` (`note`, a sentence about what was checked, and `reviewedOn`, an ISO date). `fixtures/README.md` says that sanitizing is a safety net and that a person reads the output before it is added (7.10). The check is `manifestProblems` in `test/support/fixtureManifest.ts`; a synthetic entry must not have the three fields.
 
 ### 11.4 Purity guard
 
@@ -1071,3 +1175,5 @@ Made on review:
 6. 5.7: a headless `ask` is the Verdict effect `unanswered`; the four consequences are applied.
 7. A `Request` carries `workspaceRoot`; a file with `policies:` (or any unmodelled content) is evaluated as incomplete and every Verdict says so; CT-HEADLESS-005 does not prove ask over allow (the profile claims no precedence until a row does).
 8. Wards' two needs: the parser reports unmodelled content (5.19, 5.20) and core exports a checked-shape lookup and a view of the profile (5.21, 5.22). Decided here, so open to change: the profile itself stays private and its public view is `conformanceInfo`; a shape is exact (a rule is checked only when its whole shape is listed); meta-capabilities are reported, not expanded; a malformed YAML document gives no rules while an invalid rule leaves the others; `match: []` and a single-string `match` are invalid until a probe shows what Kiro does.
+
+9. `formatRules` is in `parse.ts` (the one file that may import `yaml`) and is public (Wards' copy button, 5.23). Root `engines` is `^22.12.0 || >=24.0.0`: the floor is the one vitest 5 declares, and nothing in `src/` or `scripts/` uses an API newer than Node 22 (checked by search; `src/` targets ES2022).

@@ -7,7 +7,7 @@
   "author": "Youngin Lyoo",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": "^22.12.0 || >=24.0.0"
   },
   "workspaces": [
     "packages/*",

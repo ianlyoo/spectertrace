@@ -71,7 +71,7 @@ export type Verdict =
       readonly unmodelledPresent: boolean;
     };
 
-interface Flags {
+export interface Flags {
   readonly invalidRulesPresent: boolean;
   readonly unmodelledPresent: boolean;
 }
@@ -82,8 +82,9 @@ function cannot(code: CannotAssessCode, reason: string, flags: Flags): Verdict {
   return { status: 'cannot-assess', code, reason, invalidRulesPresent: flags.invalidRulesPresent, unmodelledPresent: flags.unmodelledPresent };
 }
 
-// The flags of a rule set, or null when the value is not a rule set.
-function flagsOf(ruleSet: unknown): Flags | null {
+// The flags of a rule set, or null when the value is not a rule set. Also used by `diverge`, for the rows that have no
+// Request to evaluate.
+export function flagsOf(ruleSet: unknown): Flags | null {
   if (typeof ruleSet !== 'object' || ruleSet === null) return null;
   const own = (key: string): unknown => (Object.hasOwn(ruleSet, key) ? (ruleSet as Record<string, unknown>)[key] : undefined);
   if (!Array.isArray(own('rules'))) return null;
