@@ -66,3 +66,6 @@ export type { CannotAssessCode, Request, RequestOrigin, Verdict, VerdictEffect }
 export { conformanceInfo, lookupCheckedShape } from './permissions/profile.js';
 export type { ConformanceInfo, DecisionId, PendingDecision, ShapeLookup } from './permissions/profile.js';
 export type { PatternFeature, RuleShape } from './permissions/shape.js';
+
+export { diverge } from './diverge/diverge.js';
+export type { DivergeInput, DivergenceResult, DivergenceRow } from './diverge/diverge.js';

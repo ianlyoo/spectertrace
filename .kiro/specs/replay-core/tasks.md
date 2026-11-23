@@ -171,7 +171,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part F. Divergence
 
-- [ ] 23. `diverge`
+- [x] 23. `diverge`
   - Add `diverge/diverge.ts`: rows from `extractRequests` in tool-call order, both verdicts per row, `comparable`, `differs` (Verdict effects differ; `deny` and `unanswered` differ), `firstDifference`, `differingCount`, `notComparableCount`, and `notComparableReason`. `cannot-assess` on either side makes the row not comparable and not a difference. Internal `divergeWith(profile, …)` for tests; public `diverge` uses the default profile and takes an optional `workspaceRoot` override (design 10). Export `diverge`, `DivergenceResult`, `DivergenceRow`.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 9.10_
   - Tests: golden test on `session-approvals` with two synthetic rule sets under the synthetic profile (first difference, counts, not-comparable rows listed separately). With the public function and default profile, every `fs_*` row is not comparable with `conformance-pending`. `P-10 [8.6, 8.7, 9.10]` swapping the rule sets gives the same `firstDifference` and counts, and equal rule sets (also reordered or with duplicates) give no difference. Property: `firstDifference` is the smallest row index with `differs`. Property: removing recorded `permission_outcome` events does not change the rows (8.8).

@@ -1028,6 +1028,13 @@ interface DivergenceResult {
 - Recorded outcomes (`permission_outcome`) are ignored when building rows (8.8). Wards composes "base file + candidate rule" sets by concatenating `rules`; each rule carries its own scope, so core needs no merge function.
 - `mode` is one value for the whole run. Wards shows interactive and headless by calling `diverge` twice.
 
+**Details fixed while building it (task 23).**
+- The input type is exported as `DivergeInput`. `workspaceRoot` absent means "use the log's root", `null` means "there is none", a string overrides (7.6). Events must be valid Events (an adapter's output, or checked by `validateEvents`); `diverge` does not re-check them.
+- A row whose Request cannot be built (unknown tool, missing argument, pending table) has `request: null` and the same `cannot-assess` Verdict on both sides, with the extraction code and reason, and the flags of each rule set (`flagsOf`, shared with the evaluator).
+- `notComparableReason` is `<code>: <reason>` for a row with no Request, and otherwise one `rule set A: <code>: <reason>` for each side that cannot assess, joined by `; `. A comparable row has `null`.
+- A row is comparable only when both Verdicts are effects (a Request exists then). `differs` compares the Verdict effect strings, so two different rules with the same effect are not a difference, and `deny` against `unanswered` is.
+- The public `diverge` uses the default profile. While the tool table is `PENDING` every row is `conformance-pending` and nothing differs; tests run the same code under the synthetic profile with an invented tool table.
+
 ## 11. Test design (Requirement 9)
 
 ### 11.1 Utilities and generators
