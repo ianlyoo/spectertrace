@@ -178,7 +178,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part G. Sanitizer
 
-- [ ] 24. Sanitizer: placeholder allocator and secret-shaped categories
+- [x] 24. Sanitizer: placeholder allocator and secret-shaped categories
   - Add `sanitize/patterns.ts` and the placeholder allocator: per category, the n-th distinct original value gets the n-th placeholder (`<REDACTED_GH_TOKEN_1>` and so on, design 9.2). Patterns for GitHub tokens, `sk-` keys, AWS access key ids, emails (GitHub noreply addresses left alone), AWS account ids and high-entropy values after `key`, `token` or `secret`. Plain-text replacement only in this task; paths and JSON come next. Bounded quantifiers, no nested repetition. Private.
   - _Requirements: 7.2, 7.3, 7.6_
   - Tests: one fixed case per category and per boundary (entropy just under and over, 31 versus 32 characters). `[7.3]` equal values get equal placeholders and different values get different ones. `[7.6]` every placeholder the allocator can produce matches none of the patterns (loop over all categories and several n). Samples are built at run time from fragments.

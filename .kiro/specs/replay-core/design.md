@@ -995,6 +995,17 @@ The report holds numbers only. It has no original value, no mapping, no fragment
 - `JSON.stringify` re-serialization changes whitespace and escapes of lines that were changed, and integers beyond 2^53 lose precision. Samples A and B contain neither concern, and unchanged lines are untouched.
 - The pattern list is a copy of the rules in `scripts/scan.mjs`. A test sanitizes generated text and runs `node scripts/scan.mjs` on the result (section 11.2, P-9), so drift is caught.
 
+### 9.5 Details fixed while building (tasks 24 to 26)
+
+**The allocator and the categories (task 24).** `sanitize/patterns.ts` holds the category list (`SanitizeCategory`), the placeholder function, a per-run allocator and the text replacements for the secret-shaped categories. The allocator is created for each `sanitize` call and is the only state: `take(category, original)` returns the placeholder for the n-th distinct original of that category and counts the replacement; it is never exported, so no original value can reach the report (7.8). The same original always gets the same placeholder in one run (7.3), and numbering is per category.
+
+- **Order and passes.** Within one string: private-key blocks, GitHub tokens, `sk-` keys, AWS access key ids, emails, high-entropy values after `key`, `token` or `secret`. AWS account ids work on the whole line (task 26). A pass whose result still holds a match is repeated (at most 16 rounds), so that a replacement that glues two pieces into a new match is replaced too, and the result is a fixed point (7.5).
+- **The patterns are the scan's.** They are copies of the rules of `scripts/scan.mjs`, so what the scan reports the sanitizer removes (P-9 checks it). Two bounds differ, because a pattern with an unbounded run in front of its anchor is quadratic on hostile text: the local part of an email is at most 64 characters (a longer run keeps its leading characters, and the placeholder that follows is a noreply address, which the scan allows), and the identifier after `key`, `token` or `secret` is at most 200 characters. The other quantifiers are on one character class after a literal prefix, which is linear.
+- **Emails.** An address that ends in `@users.noreply.github.com` (any case) is left alone, like the scan; the placeholder `email-n@users.noreply.github.com` is therefore not replaced again.
+- **High-entropy values.** The captured run is replaced, not the key and the `=` before it. It has to be at least 32 characters of `[A-Za-z0-9+/_=-]` with Shannon entropy at least 3.5 bits per character (the scan's test, over code points). Unlike the scan, which looks at the first match on a line, every match is replaced.
+- **Private keys.** A `-----BEGIN ... PRIVATE KEY-----` marker with its matching END marker later in the same string is replaced as one block (the whole text from the marker to the end marker, newlines included). A marker with no END marker is replaced alone. The search for an END marker is made once: when there is none after one marker, there is none after a later one, so the work is linear. Blocks across several lines of a plain-text file are handled in task 26.
+- **AWS account ids.** A 12-digit number (not part of a longer digit run) is replaced when `aws` or `account` (a whole word, any case) is within 40 characters of it on the same line, before or after, which is the scan's rule. The number alone is replaced.
+
 ## 10. Divergence (Requirement 8)
 
 ```ts
