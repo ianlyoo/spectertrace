@@ -37,3 +37,5 @@ export type {
 } from './contract/event.js';
 export { validateEvents } from './contract/validate.js';
 export type { Violation, ViolationCode } from './contract/validate.js';
+
+export type { ParseResult, Rejected, Warning } from './adapters/lines.js';

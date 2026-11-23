@@ -72,7 +72,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part C. Adapters
 
-- [ ] 6. Shared line reader
+- [x] 6. Shared line reader
   - Add `adapters/lines.ts`: BOM removal, `\n` and `\r\n` handling, physical line numbering (blank lines count), classification into blank, too long (over 4 MiB), invalid JSON, truncated final line, not an object, too deep (iterative check), diagnostic (bracketed log level, ACP option), or a parsed object. Result types `Rejected`, `Warning`, `recordsRead`. Export the result types only.
   - _Requirements: 2.8, 2.9, 2.11, 3.9, 3.12, 3.14_
   - Tests: unit tests for each class, final line with and without newline, CRLF, BOM, whitespace-only line, a line of 100000 `[`, lone surrogates, NUL. `[2.8, 3.9]` property P-4 (reader level): for any text, every physical line is classified exactly once, so `parsed + rejected === recordsRead`, and positions are strictly increasing. `[2.9, 3.12]` property: no input makes the reader throw.
