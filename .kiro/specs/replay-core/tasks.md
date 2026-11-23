@@ -77,7 +77,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 2.8, 2.9, 2.11, 3.9, 3.12, 3.14_
   - Tests: unit tests for each class, final line with and without newline, CRLF, BOM, whitespace-only line, a line of 100000 `[`, lone surrogates, NUL. `[2.8, 3.9]` property P-4 (reader level): for any text, every physical line is classified exactly once, so `parsed + rejected === recordsRead`, and positions are strictly increasing. `[2.9, 3.12]` property: no input makes the reader throw.
 
-- [ ] 7. Session JSONL: front end and record mapping (no linking yet)
+- [x] 7. Session JSONL: front end and record mapping (no linking yet)
   - Add `adapters/normalize.ts` and `map.ts` (`NormalizedRecord`, the mapping table keyed by record type) and `adapters/session-jsonl.ts` with an internal `mapSessionLines`. Map `user`, `assistant` (channel from `operationType`), `tool_call`, `tool_result`, `usage_summary`, `turn_start`, `turn_end`, `session_start`, `session_metadata`. Map `pending_interaction` and `interaction_resolved` to unlinked request and outcome events. Everything else (`session_event`, `sub_agent_*`, `agent_note`, unknown) becomes `unrecognized` with the raw record kept. Strict `payload.type` envelope check. Source pointers use the caller's label and the 1-based line number.
   - Create `fixtures/manifest.json` (each file: kind `synthetic` or `sanitized`, one-line description) and `fixtures/synthetic/session-basic.jsonl`, written by hand with invented values and the field names catalogued in design 2.1.
   - _Requirements: 1.4, 1.5, 1.6, 1.7, 2.1, 2.2, 2.7, 2.10, 2.12_

@@ -153,15 +153,29 @@ type Event =
 ```
 
 ```ts
+// The same tool has a different name in each place Kiro writes it. The source says which one this is.
+type ToolNameSource =
+  | 'ide-tool-name'      // session file, tool_call.toolName, e.g. execute_bash
+  | 'ide-action-type'    // session file, tool_result.actionType, e.g. run_command
+  | 'ide-tool-id'        // permission request metadata, toolId, e.g. run_command
+  | 'acp-title';         // ACP stream, tool_call.title
+interface ToolRef { name: string; nameSource: ToolNameSource }
+
 interface ToolCallData {                                  // 1.6
   toolCallId: string | null;
-  tool: { name: string; nameSource: 'ide-tool-name' | 'acp-title' } | null;
+  tool: ToolRef | null;
   args: JsonObject | null;                                 // as recorded, never rewritten
   phase: 'start' | 'progress';                             // ACP sends several records per call
   status: string | null;
   toolKind: string | null;                                 // ACP kind, kept verbatim
 }
-interface ToolResultData { toolCallId: string | null; success: boolean | null; status: string | null }
+interface ToolResultData {                                // 1.6: tool and args as recorded, null when the record has none
+  toolCallId: string | null;
+  tool: ToolRef | null;                                    // session file: from actionType; ACP: from the title
+  args: JsonObject | null;                                 // ACP: rawInput; session file: null
+  success: boolean | null;
+  status: string | null;
+}
 
 interface PermissionRequestData {                          // 2.3, 2.5
   interaction: 'tool_approval' | 'user_input' | 'turn_approval' | 'other';
@@ -170,7 +184,9 @@ interface PermissionRequestData {                          // 2.3, 2.5
   modelToolUseId: string | null;
   consentRound: number | null;
   question: string | null;
-  options: { optionId: string; name: string | null; kind: string | null }[];
+  tool: ToolRef | null;                                    // 1.6: from the metadata toolId (source 'ide-tool-id')
+  args: JsonObject | null;                                 // 1.6: { command } when the metadata gives a command, else null
+  options: { optionId: string; name: string | null; kind: string | null }[];   // questions: optionId is the option title
   gatesOrder: number | null;                               // order of the tool_call Event it gates (Δ2: null for user_input)
   resolved: boolean;                                       // 2.5
   trigger: {                                               // why Kiro asked, as recorded; not used by the evaluator (8.8)
@@ -222,7 +238,7 @@ IDE timestamps must match `^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$`. They 
 `validateEvents(events: readonly unknown[]): Violation[]` with `Violation = { order: number | null; field: string; code: string; message: string }`. It never throws and accepts any input, so it also checks hostile data. Checks:
 
 - Shape: every field has the type above, `kind` and `actor` are in their sets, `raw` is a JSON object.
-- `order` is a safe integer, unique and strictly increasing. The first is 0 for adapter output (reducer input requires it, see 6.1).
+- `order` is a safe integer, unique and strictly increasing. The validator does not require the first order to be 0. Adapter output is always 0..n-1 with no gaps, and the adapter tests assert that. `createTimeline` (6.1) puts the cursor at index 0, so it does not need order 0 either.
 - `source.position` is an integer, at least 1 for `line` and at least 0 for `stream-index`, and positions increase with `order` within one `label`.
 - `time.epochMs` is finite.
 - Links: `gatesOrder`, `requestOrder` refer to an existing Event of the right kind. A resolved request's outcome points back to it.
@@ -237,11 +253,13 @@ IDE timestamps must match `^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,9})?Z$`. They 
 1. Remove one leading BOM. Split on `\n`; remove one trailing `\r` from each line. If the text ended with a newline the last empty segment is not a line.
 2. Number lines by physical position (blank lines count). JSONL: 1-based `line`. ACP: 0-based `stream-index`.
 3. Classify each line. Exactly one of:
-   - `blank` (empty or whitespace only) → rejected, reason `blank-line` (2.8).
+   - `blank` (empty, or only characters that JavaScript's `trim` removes) → rejected, reason `blank-line` (2.8).
    - longer than 4 MiB (UTF-16 units) → rejected `line-too-long`, never parsed.
    - not JSON → rejected `invalid-json`. If it is the last line and the text did not end with a newline, the reason is `truncated-final-line` (2.11). In the ACP adapter, a line starting with `[INFO]`, `[WARN]`, `[ERROR]`, `[DEBUG]` or `[TRACE]` gets class `diagnostic`.
    - JSON but not a plain object → rejected `not-object`.
-   - nesting deeper than 64 → rejected `too-deep` (guards the recursive code downstream and keeps 2.9 / 3.12 true).
+   - nesting deeper than 64 → rejected `too-deep` (guards the recursive code downstream and keeps 2.9 / 3.12 true). The root object is level 1, which is the depth the validator accepts for `raw`.
+   - a number that is not finite (`1e999` parses to Infinity) → rejected `number-out-of-range`. Such a record could not survive serialization (1.10).
+   - negative zero is read as 0, in place. `JSON.stringify` writes `-0` as `0`, so keeping the sign would break the round trip, and the sign carries no meaning in these records.
    - otherwise a `JsonObject` goes to the front end.
 
 `JSON.parse` runs inside `try/catch`. Rejected records keep `{ source, reason, class, excerpt }` where `excerpt` is the first 200 characters. The result also holds `recordsRead` (the number of lines classified) and the invariant `events.length + rejected.length === recordsRead` (I1), which the property in 9.5 checks.
@@ -272,15 +290,24 @@ Front end: `payload` must be an object with a string `type`, otherwise rejected 
 | `user` | `prompt` | `text` from `content` |
 | `assistant` | `message` | `channel` from `operationType` (`Reasoning` → `reasoning`, `Say` → `say`); other values → `say` plus a warning |
 | `tool_call` | `tool_call` | `tool.name = toolName`, source `ide-tool-name`; `args`; `phase: 'start'` |
-| `tool_result` | `tool_result` | `success`, `status` |
-| `pending_interaction` | `permission_request` | see 5.5 |
-| `interaction_resolved` | `permission_outcome` | see 5.5 |
+| `tool_result` | `tool_result` | `success`, `status`; `tool` from `actionType` (source `ide-action-type`), `args` null |
+| `pending_interaction` | `permission_request` | `tool` from metadata `toolId` (`ide-tool-id`); `args = { command }` when the metadata has `command`; `trigger` from the `consent` block; links are set in 5.5 |
+| `interaction_resolved` | `permission_outcome` | decision from the option id, decider from the record (5.5 steps 5 and 6); links are set in 5.5 |
 | `usage_summary` | `usage` (`turn`) | |
 | `session_metadata` | `usage` (`credits` / `context` by `key`) | Δ3 |
 | `turn_start`, `turn_end`, `session_start` | `turn_boundary` | Δ3 (`session_start` keeps its large `content` only in `raw`) |
 | everything else (`session_event`, `sub_agent_start`, `sub_agent_complete`, `agent_note`, unknown) | `unrecognized` | `recordType` kept; `raw` kept (2.7) |
 
-Without Δ3 approved, `session_metadata`, `turn_*` and `session_start` are `unrecognized` and the table above shrinks. The adapter code does not change shape.
+Δ3 was accepted, so the table above is the mapping. `usage` events keep the record's fields as `values`, without `type`. `session_metadata` has category `credits` for key `creditSplit`, `context` for `contextUsage`, and `session` for any other key.
+
+**Rules found while building the mapper (task 7).**
+
+- **Lookups.** Record types and field names are looked up as own properties (a `Map` for the mapping table). A record type named `constructor` or `__proto__` is an ordinary unknown type.
+- **Known type, unusable field.** A `user` or `assistant` record whose `content` is not a string becomes an `unrecognized` Event (with the record type) plus a warning `malformed-record`. It is not turned into an empty prompt. The other mapped types have no required field: what the record does not give is `null`.
+- **Options.** A tool approval option has `optionId`, `name`, `kind`. A question option has only `title` (and the answer repeats it), so `title` is used as `optionId` and `name`. An option with neither is left out with a warning `malformed-option`; the record keeps it in `raw`.
+- **Interaction kind.** `askKind` decides first (`tool_call_approval`, `turn_approval`, `question`). `interactionType` is used only when `askKind` is absent. A turn approval has the `interactionType` `tool_approval` in the session file, so `interactionType` alone would mislabel it.
+- **Timestamps.** A string that is not a strict UTC time gives an unknown time and the warning `bad-timestamp`. A missing or non-string timestamp gives an unknown time and no warning.
+- **Decider.** It is read from the outcome record alone (5.5 step 6), so the mapper sets it and the link pass does not.
 
 ### 5.4 ACP mapping (3.1 to 3.12)
 
@@ -328,12 +355,12 @@ A pure post-pass `link(events)` that returns new Events (inputs are not mutated)
    1. an exact `toolCallId` match;
    2. else `modelToolUseId` equal to a tool call's `toolCallId`;
    3. else `gatesOrder = null` and a warning `request-without-tool-call` naming the source pointer.
-   `user_input`, `turn_approval` and `other` interactions are never linked and give no warning (Δ2). `interaction` comes from `interactionType` and `askKind`.
+   `user_input`, `turn_approval` and `other` interactions are never linked and give no warning (Δ2). `interaction` comes from `askKind` first and `interactionType` only when `askKind` is absent (5.3).
 3. **Outcome → request.** The key, strongest first: `askId` (both sides), else `(toolCallId, consentRound)`, else `toolCallId`. The request is the earliest not-yet-paired request with that key and a lower `order`. Each request pairs with at most one outcome.
 4. An outcome with no match keeps `requestOrder = null`, copies nothing it cannot prove, and adds warning `outcome-without-request` (2.6). A request with no outcome stays `resolved: false` (2.5).
-5. **Decision.** If `selectedOption` matches an option of the paired request, `optionKind` is that option's `kind` and `decision` is `accept` for `allow_*`, `reject` for `reject_*`. Otherwise fall back to the option id (`accept`, `always-accept`, `reject`, `always-reject`). If still unknown, `decision = 'unknown'`. `outcome = 'answered'` gives `decision = 'answered'`.
-6. **Decider.** `deciderBasis` is a code, from a small table:
-   - session JSONL, `selected` or `answered`: `decider = 'user'`, basis `ide-option-selected`. This is an inference from the record kind (an IDE prompt answered with a chosen option). The record has no explicit field. Accepted (Δ1, requirement 2.14).
+5. **Decision.** The mapper sets a first value from the option id (`accept` and `always-accept` give `accept`; `reject` and `always-reject` give `reject`; `outcome = 'answered'` gives `answered`; anything else `unknown`), with `optionKind = null`. The link pass refines it when the paired request has an option with the same id: `optionKind` is that option's `kind`, and `decision` is `accept` for `allow_*` and `reject` for `reject_*`. A kind that is neither leaves the first value.
+6. **Decider.** Set by the mapper from the outcome record alone, not by the link pass. `deciderBasis` is a code, from a small table:
+   - session JSONL, `selected` with a `selectedOption`, or `answered`: `decider = 'user'`, basis `ide-option-selected`. Otherwise `decider = 'unknown'`, basis `no-selection-recorded`. This is an inference from the record kind (an IDE prompt answered with a chosen option). The record has no explicit field. Accepted (Δ1, requirement 2.14).
    - ACP: `unknown` (above).
 7. The pair `requestOrder` ↔ `resolved` is set in both directions so the reducer does not search.
 
@@ -467,7 +494,7 @@ An in-house matcher, not a library, because the dialect has to be Kiro's (P3) an
 ```ts
 interface ToolRow {
   id: string;                              // conformance row id, e.g. 'CT-CAP-003'
-  nameSource: 'ide-tool-name' | 'acp-title';
+  nameSource: ToolNameSource;              // any of the four sources (4.1)
   toolName: string;
   capability: Capability;
   argument: { kind: 'path' | 'command'; key: string };
@@ -529,7 +556,7 @@ interface PathRow extends ConformanceRowBase {              // area PATH
   matchesPatterns: { pattern: string; matched: boolean }[];
 }
 interface CapMapRow extends ConformanceRowBase {            // area CAPMAP
-  nameSource: 'ide-tool-name' | 'acp-title';
+  nameSource: ToolNameSource;
   toolName: string;
   capability: string | null;                                 // null: Kiro asks with no capability
   argumentKey: string | null;                                // key in the tool call args that holds the path or command

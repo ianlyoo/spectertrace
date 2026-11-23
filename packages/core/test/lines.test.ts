@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { EXCERPT_LENGTH, MAX_LINE_LENGTH, exceedsDepth, excerptOf, readLines } from '../src/adapters/lines.js';
+import { EXCERPT_LENGTH, MAX_LINE_LENGTH, excerptOf, inspectJson, readLines } from '../src/adapters/lines.js';
 import type { ReadLinesOptions } from '../src/adapters/lines.js';
 import type { LineRead } from '../src/adapters/lines.js';
 import { validateEvents } from '../src/index.js';
@@ -130,6 +130,23 @@ describe('readLines: classes of rejected lines', () => {
     expect(validateEvents([{ ...promptEv(0), raw: tooDeep }]).map((v) => v.code)).toEqual(['too-deep']);
   });
 
+  it('[1.10] negative zero is read as 0, and a number that is not finite rejects the line', () => {
+    const r = read('{"a":-0,"b":[-0.0,{"c":-0e5}]}\n{"a":1e999}\n{"a":[-1e999]}\n{"a":1e-999}\n{"a":1e308}\n');
+    expect(reasons(r)).toEqual(['2:number-out-of-range', '3:number-out-of-range']);
+    expect(r.rejected.every((x) => x.class === 'malformed')).toBe(true);
+    expect(r.parsed).toHaveLength(3);
+    expect(JSON.stringify(r.parsed[0]?.record)).toBe('{"a":0,"b":[0,{"c":0}]}');
+    expect(Object.is((r.parsed[0]?.record as { a: number }).a, 0)).toBe(true);
+    expect(r.parsed[1]?.record).toEqual({ a: 0 }); // underflow gives 0, which is finite
+    expect(r.parsed[2]?.record).toEqual({ a: 1e308 });
+  });
+
+  it('[1.10] a record the reader accepts always passes the contract validator as raw', () => {
+    const line = '{"n":[-0,5e-324,1.7976931348623157e308],"s":"-0"}\n';
+    const record = read(line).parsed[0]?.record;
+    expect(validateEvents([{ ...promptEv(0), raw: record }])).toEqual([]);
+  });
+
   it('[2.9] very deep nesting is rejected quickly, without a stack overflow', () => {
     const n = 100_000;
     expect(reasons(read('{"a":'.repeat(n) + '1' + '}'.repeat(n) + '\n'))).toEqual(['1:too-deep']);
@@ -222,19 +239,43 @@ describe('readLines: odd characters', () => {
   });
 });
 
-describe('exceedsDepth', () => {
+describe('inspectJson', () => {
   it('[2.9] counts the root as level 1 and does not follow scalars', () => {
-    expect(exceedsDepth({}, 1)).toBe(false);
-    expect(exceedsDepth({ a: {} }, 1)).toBe(true);
-    expect(exceedsDepth({ a: [[]] }, 3)).toBe(false);
-    expect(exceedsDepth({ a: [[]] }, 2)).toBe(true);
-    expect(exceedsDepth({ a: 1, b: 'x', c: null }, 1)).toBe(false);
+    expect(inspectJson({}, 1)).toBe('ok');
+    expect(inspectJson({ a: {} }, 1)).toBe('too-deep');
+    expect(inspectJson({ a: [[]] }, 3)).toBe('ok');
+    expect(inspectJson({ a: [[]] }, 2)).toBe('too-deep');
+    expect(inspectJson({ a: 1, b: 'x', c: null }, 1)).toBe('ok');
   });
 
   it('[2.9] works on very deep data', () => {
     let v: unknown = {};
     for (let i = 0; i < 200_000; i++) v = { a: v };
-    expect(exceedsDepth(v, 64)).toBe(true);
+    expect(inspectJson(v, 64)).toBe('too-deep');
+  });
+
+  it('[1.10] replaces negative zero with 0 at any depth, in objects and arrays, and nothing else', () => {
+    const v = { a: -0, b: [-0, 1, { c: -0 }], d: 0, e: -1, f: '-0', g: null };
+    expect(inspectJson(v, 64)).toBe('ok');
+    expect(Object.is(v.a, 0)).toBe(true);
+    expect(Object.is(v.b[0], 0)).toBe(true);
+    expect(Object.is((v.b[2] as { c: number }).c, 0)).toBe(true);
+    expect(v).toEqual({ a: 0, b: [0, 1, { c: 0 }], d: 0, e: -1, f: '-0', g: null });
+    expect(Object.is(v.e, -1)).toBe(true);
+  });
+
+  it('[1.10] rejects numbers that are not finite', () => {
+    expect(inspectJson({ a: Number.POSITIVE_INFINITY }, 64)).toBe('bad-number');
+    expect(inspectJson({ a: [1, Number.NEGATIVE_INFINITY] }, 64)).toBe('bad-number');
+    expect(inspectJson({ a: Number.NaN }, 64)).toBe('bad-number');
+    expect(inspectJson({ a: Number.MAX_VALUE, b: Number.MIN_VALUE }, 64)).toBe('ok');
+  });
+
+  it('[1.10] keeps an own __proto__ key as data when it normalises a value', () => {
+    const v = JSON.parse('{"__proto__":-0,"x":1}') as Record<string, unknown>;
+    expect(inspectJson(v, 64)).toBe('ok');
+    expect(Object.getPrototypeOf(v)).toBe(Object.prototype);
+    expect(Object.is(Object.getOwnPropertyDescriptor(v, '__proto__')?.value, 0)).toBe(true);
   });
 });
 

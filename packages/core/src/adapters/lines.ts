@@ -25,6 +25,8 @@ export type RejectReason =
   | 'truncated-final-line'
   | 'not-object'
   | 'too-deep'
+  | 'number-out-of-range'
+  | 'bad-envelope'
   | 'diagnostic-line';
 
 // 2.8, 3.9: the line number (or stream index) is in `source`; the reason says why.
@@ -84,20 +86,32 @@ export function excerptOf(line: string): string {
   return line.slice(0, end);
 }
 
-// True when an array or object nests more than `max` levels (the root object is level 1). Iterative, so depth
-// cannot overflow the stack.
-export function exceedsDepth(root: unknown, max: number): boolean {
+export type JsonInspection = 'ok' | 'too-deep' | 'bad-number';
+
+// Checks freshly parsed JSON so that every record the reader hands on satisfies the log contract's JSON rules (1.10):
+//  - nesting is at most `max` levels (the root object is level 1), so `too-deep` otherwise;
+//  - every number is finite (`1e999` parses to Infinity), so `bad-number` otherwise;
+//  - negative zero is replaced by 0, in place. JSON.stringify writes -0 as 0, so it cannot survive a round trip, and
+//    the sign of zero carries no meaning in these records.
+// Iterative, so depth cannot overflow the stack. It changes only the value it is given, which the caller owns.
+export function inspectJson(root: unknown, max: number): JsonInspection {
   const stack: [unknown, number][] = [[root, 1]];
   for (let top = stack.pop(); top !== undefined; top = stack.pop()) {
     const [value, depth] = top;
     if (typeof value !== 'object' || value === null) continue;
-    if (depth > max) return true;
-    const children: unknown[] = Array.isArray(value) ? value : Object.values(value);
-    for (const child of children) {
-      if (typeof child === 'object' && child !== null) stack.push([child, depth + 1]);
+    if (depth > max) return 'too-deep';
+    const container = value as Record<string, unknown>;
+    for (const key of Object.keys(container)) {
+      const child = container[key];
+      if (typeof child === 'number') {
+        if (!Number.isFinite(child)) return 'bad-number';
+        if (Object.is(child, -0)) container[key] = 0;
+      } else if (typeof child === 'object' && child !== null) {
+        stack.push([child, depth + 1]);
+      }
     }
   }
-  return false;
+  return 'ok';
 }
 
 function isPlainRecord(value: unknown): value is JsonObject {
@@ -154,8 +168,9 @@ export function readLines(text: string, label: string, options: ReadLinesOptions
       reject('not-object', 'malformed');
       continue;
     }
-    if (exceedsDepth(value, MAX_JSON_DEPTH)) {
-      reject('too-deep', 'malformed');
+    const inspection = inspectJson(value, MAX_JSON_DEPTH);
+    if (inspection !== 'ok') {
+      reject(inspection === 'too-deep' ? 'too-deep' : 'number-out-of-range', 'malformed');
       continue;
     }
     parsed.push({ source, record: value, excerpt });
