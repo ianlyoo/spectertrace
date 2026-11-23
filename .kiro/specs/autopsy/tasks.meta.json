@@ -31,6 +31,49 @@
         "chatSessionId": "sess_6e0f3fc4-d396-411f-b776-1b8486193d76",
         "timestamp": 1795415512092
       }
+    ],
+    "2.1 Update `.kiro/steering/tech.md`": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795415659305
+      },
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416159173
+      }
+    ],
+    "2.2 Import-boundary checker and tests": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795415664583
+      },
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416159475
+      }
+    ],
+    "2.3 Static source scanners and tests": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795415664634
+      },
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416160214
+      }
+    ],
+    "2. Steering entry and repository checks (START NOW)": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416160271
+      }
     ]
   }
 }

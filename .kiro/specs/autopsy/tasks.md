@@ -34,16 +34,16 @@ Rules for every task:
     - `[12.2]` config test reads `vite.config.ts` and requires `base: './'`; `[12.3]` `package.json` has `test`, `build` and `e2e:smoke`; `[12.8]` `dependencies` equal `@spectertrace/core` and `preact`, and `@playwright/test` is only in `devDependencies`; `[13.13]` the `test` script and Vitest `include` do not match `e2e/`; render test: `<App/>` mounts under jsdom. Gate: root `npm test` and `npm run build` pass.
     - _Requirements: 12.2, 12.3, 12.8, 13.1, 13.13_
 
-- [ ] 2. Steering entry and repository checks (START NOW)
-  - [ ] 2.1 Update `.kiro/steering/tech.md`
+- [x] 2. Steering entry and repository checks (START NOW)
+  - [x] 2.1 Update `.kiro/steering/tech.md`
     - Read `tech.md` first. Add the `preact` and `@playwright/test` (dev only) entries as worded in "Runtime dependency entry for `tech.md`" in the design, with the exact versions chosen in 1.1. Leave the "no runtime dependencies in `packages/core`" rule unchanged. Check the file passes `npm run scan -- --all`.
     - _Requirements: 12.8_
     - _Design: Runtime dependency entry for tech.md_
-  - [ ] 2.2 Import-boundary checker and tests
+  - [x] 2.2 Import-boundary checker and tests
     - Add `test/repo-checks/imports.test.ts` with `findImports(source)` and `checkImports(file, specifiers)` as in the design: `@spectertrace/core` only in `src/core.ts` and tests; no deep Core path; no `wards`; no path leaving `apps/autopsy`; only `preact`, `preact/hooks` and Core as bare specifiers in `src/`; `e2e/` may import only `@playwright/test` and `node:` modules. Add the `package.json` check (dependencies, scripts) if not already in 1.2.
     - _Requirements: 12.4, 12.5, 12.8_
     - Tests: `[12.5]` defective snippets fail (deep Core path, `apps/wards`, extra bare package, `core/src`); valid snippets pass; the checker passes on the real tree.
-  - [ ] 2.3 Static source scanners and tests
+  - [x] 2.3 Static source scanners and tests
     - Add `test/repo-checks/forbidden-apis.test.ts` (design: No-network and no-storage enforcement, layer 2): `fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`, storage APIs, `document.cookie`, `serviceWorker`, `console.`, clipboard, and the HTML sinks of 6.14 (`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, `srcdoc`), `matchMedia` and `innerWidth`, and `evaluate(`, `diverge(`, `parsePermissions(`. Add a check that `src/` declares no `lineAt`, `detectFormat` or `coalesceChunks`, and a check that `src/load/` and `src/session/` have no top-level `let` or mutable module state.
     - Tests: `[2.3, 2.6, 6.14, 10.2, 13.4]` each scanner function fails on a defective string and passes on the real `src/`; `[13.14]` a file that defines `function lineAt` is flagged.
     - _Requirements: 2.3, 2.5, 2.6, 6.14, 10.2, 13.4, 13.14_
