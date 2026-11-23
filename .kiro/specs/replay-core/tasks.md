@@ -120,7 +120,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 4.2, 4.5_
   - Tests: trail at every cursor of `session-approvals` and `acp-approvals` fixtures against hand-written expected trails (including a request that is still pending at the cursor). `[4.5]` property: for any valid log and any cursor, the trail contains exactly the requests (and outcomes) with order at or below the cursor, in order. Property: as the cursor moves forward, entries only get added or change from `pending` to resolved, never removed.
 
-- [ ] 14. Determinism and composition properties
+- [x] 14. Determinism and composition properties
   - Add the cross-cutting reducer properties on top of tasks 12 and 13. No new source code is expected; a failure here is a bug in tasks 12 or 13 and is fixed there.
   - _Requirements: 4.7, 4.8, 4.9, 9.2, 9.3_
   - Tests: `P-1 [4.7, 4.8, 9.2]` for any log and action sequence, two runs give deeply equal states, on deep-frozen inputs. `P-2 [4.9, 9.3]` a sequence of `moveCursor` and `step` actions ends in the same state as one `moveCursor` to its final cursor (selection set outside the sequence). Property: state equality survives `JSON.parse(JSON.stringify(state))`.

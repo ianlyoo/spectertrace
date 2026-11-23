@@ -7,6 +7,7 @@ import type { TestAction } from './support/arbitraries.js';
 import { buildLog, everyKindItems, promptEv } from './support/builders.js';
 import { deepFreeze, isDeepFrozen } from './support/deepFreeze.js';
 import { jsonEqual } from './support/jsonEqual.js';
+import { modelRun } from './support/timelineModel.js';
 
 // The generator in the test support declares its own action type (the reducer did not exist when it was written).
 // This fails to compile if the two ever differ, in either direction.
@@ -253,31 +254,6 @@ describe('the generator and the reducer agree', () => {
 });
 
 // --- properties ---
-
-// An independent model: the clamp is written with a different method (floor of the absolute value, then the sign).
-function modelIndex(to: number, count: number): number | null {
-  if (Number.isNaN(to)) return null;
-  if (to === Number.POSITIVE_INFINITY) return count - 1;
-  if (to === Number.NEGATIVE_INFINITY) return 0;
-  const whole = Math.sign(to) * Math.floor(Math.abs(to));
-  if (whole <= 0) return 0;
-  return whole >= count ? count - 1 : whole;
-}
-
-function modelRun(count: number, actions: readonly TimelineAction[]): { cursor: number; selected: number | null } {
-  let cursor = count === 0 ? -1 : 0;
-  let selected: number | null = null;
-  for (const a of actions) {
-    if (a.type === 'select') {
-      if (Number.isSafeInteger(a.order) && a.order >= 0 && a.order < count) selected = a.order + 0; // orders are 0..n-1 in these logs; + 0 turns -0 into 0
-    } else if (count > 0) {
-      const target = a.type === 'moveCursor' ? a.to : cursor + a.by;
-      const next = modelIndex(target, count);
-      if (next !== null) cursor = next;
-    }
-  }
-  return { cursor, selected };
-}
 
 describe('reduceTimeline: properties', () => {
   it('P-T1 [4.1, 4.4] for any log and any actions, the cursor stays in range, and the inputs (deep-frozen) are not changed', () => {
