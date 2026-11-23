@@ -54,3 +54,9 @@ export type { Effect, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem,
 
 export { parsePermissions } from './permissions/parse.js';
 export type { ParseError, PermissionsParse } from './permissions/parse.js';
+
+export { evaluate } from './permissions/evaluate.js';
+export type { CannotAssessCode, Request, RequestOrigin, Verdict, VerdictEffect } from './permissions/evaluate.js';
+export { conformanceInfo, lookupCheckedShape } from './permissions/profile.js';
+export type { ConformanceInfo, DecisionId, PendingDecision, ShapeLookup } from './permissions/profile.js';
+export type { PatternFeature, RuleShape } from './permissions/shape.js';
