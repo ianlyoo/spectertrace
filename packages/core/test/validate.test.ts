@@ -83,7 +83,7 @@ function log(): Loose[] {
         options: [{ optionId: 'accept', name: 'Accept', kind: 'allow_once' }],
         gatesOrder: 2,
         resolved: true,
-        trigger: { capability: 'fs_read', resource: 'a.txt', askType: 'implicit', scope: null, source: null, matchedRule: { effect: 'ask' } },
+        trigger: { capability: 'fs_read', resource: 'a.txt', askType: 'implicit', scope: null, source: null, matchedRule: { effect: 'ask' }, workspaceRoot: '/workspace/project' },
       },
       { actor: 'policy' },
     ),
@@ -206,6 +206,21 @@ describe('validateEvents: one test per violation code', () => {
     const c = log();
     delete (c[3] as Loose)['data'].options[0].kind;
     expectViolations(c, [{ order: 3, field: 'data.options[0].kind', code: 'missing-field' }]);
+  });
+
+  it('[5.18] the workspace root of a trigger: text and null are valid; missing or another type is reported at its field', () => {
+    const present = log();
+    expect((present[3] as Loose)['data'].trigger.workspaceRoot).toBe('/workspace/project');
+    expect(validateEvents(present)).toEqual([]);
+    const none = log();
+    (none[3] as Loose)['data'].trigger.workspaceRoot = null;
+    expect(validateEvents(none)).toEqual([]);
+    const missing = log();
+    delete (missing[3] as Loose)['data'].trigger.workspaceRoot;
+    expectViolations(missing, [{ order: 3, field: 'data.trigger.workspaceRoot', code: 'missing-field' }]);
+    const wrong = log();
+    (wrong[3] as Loose)['data'].trigger.workspaceRoot = 5;
+    expectViolations(wrong, [{ order: 3, field: 'data.trigger.workspaceRoot', code: 'bad-type' }]);
   });
 
   it('[1.9] unexpected-field (event and data)', () => {

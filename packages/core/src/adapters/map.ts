@@ -178,6 +178,7 @@ function mapTrigger(meta: JsonObject | null): PermissionTrigger | null {
     scope: str(get(consent, 'scope')),
     source: str(get(consent, 'source')),
     matchedRule: obj(get(consent, 'matchedRule')),
+    workspaceRoot: str(get(consent, 'workspaceRoot')),
   };
 }
 

@@ -100,6 +100,9 @@ export interface PermissionTrigger {
   scope: string | null;
   source: string | null;
   matchedRule: JsonObject | null;
+  // The root of the run, as the consent block names it. A fact about the run, not about a decision, so the evaluator
+  // may use it (5.18). null when the block does not name one.
+  workspaceRoot: string | null;
 }
 
 export interface PermissionRequestData {

@@ -119,6 +119,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
             scope: strN,
             source: strN,
             matchedRule: fc.option(arbJsonObject, { nil: null }),
+            workspaceRoot: strN,
           }),
           { nil: null },
         ),

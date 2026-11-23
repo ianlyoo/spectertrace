@@ -213,6 +213,7 @@ const DATA_SHAPES: Record<(typeof EVENT_KINDS)[number], Check> = {
         scope: textOrNull,
         source: textOrNull,
         matchedRule: jsonObjectOrNull,
+        workspaceRoot: textOrNull,
       },
       true,
     ),

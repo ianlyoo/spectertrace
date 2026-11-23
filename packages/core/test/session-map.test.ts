@@ -112,7 +112,7 @@ describe('mapSessionLines: the synthetic fixture, record by record', () => {
         ],
         gatesOrder: null,
         resolved: false,
-        trigger: { capability: 'shell', resource: 'ls -la', askType: 'implicit', scope: null, source: null, matchedRule: null },
+        trigger: { capability: 'shell', resource: 'ls -la', askType: 'implicit', scope: null, source: null, matchedRule: null, workspaceRoot: '/workspace/project' },
       },
     });
   });
@@ -314,6 +314,14 @@ describe('mapSessionLines: known records with unusable fields', () => {
       data: { trigger: { capability: null, matchedRule: null } },
     });
     expect(one({ type: 'pending_interaction', _meta: { kiro: { consent: 'x' } } })).toMatchObject({ data: { trigger: null } });
+  });
+
+  it('[5.18] the trigger carries the workspace root of the consent block, and null when it is absent or not text', () => {
+    const root = (consent: unknown): unknown => (one({ type: 'pending_interaction', _meta: { kiro: { consent } } }) as { data: { trigger: { workspaceRoot: unknown } } }).data.trigger.workspaceRoot;
+    expect(root({ capability: 'fs_write', workspaceRoot: '/workspace/project' })).toBe('/workspace/project');
+    expect(root({ capability: 'fs_write' })).toBeNull();
+    expect(root({ workspaceRoot: 5 })).toBeNull();
+    expect(root({ workspaceRoot: { a: 1 } })).toBeNull();
   });
 
   it('[2.3] the consent round is read from the payload, or from the metadata when the payload has none', () => {

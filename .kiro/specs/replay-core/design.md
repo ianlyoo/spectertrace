@@ -669,6 +669,14 @@ There is **one** table: `profile.tools`, which is `PENDING` until task 38 (**⏳
 
 Names for the same tool differ by source (IDE `execute_bash`, `actionType run_command`, ACP title, consent `toolId run_command`). Rows therefore carry `nameSource`, and an Event's `tool.nameSource` is set by its adapter. `trigger.capability` / `trigger.resource` from a recorded `consent` block is deliberately not used to build Requests, because auto-allowed calls have no consent block and 8.8 forbids using recorded outcomes. Those blocks are useful as Conformance evidence (section 8). The root is read from a consent block because the only place a run's root is written is one, and it is a fact about the run, not about a decision.
 
+**Details fixed while building it (task 21).**
+- `extractRequests(events, tools, options?)` takes the table as a profile field (`PENDING` or `{ value, rows, versions }`), so the same value that `profile.tools` holds is passed in. `options.workspaceRoot` is `string | null`: absent means "use the log's root", and `null` means "use none".
+- `PermissionTrigger.workspaceRoot` is `string | null`, read by the mapper from `consent.workspaceRoot` (text only; anything else is `null`). The validator requires the field, so a log written before the change is reported as `missing-field`. `workspaceRootOf` ignores an empty text and a request without a trigger.
+- A call that has no tool name on any record is `unknown-tool` (its reason says so). A pending table comes first: it gives `conformance-pending` for every call, calls with no name included.
+- `missing-argument` has three reasons: the table records no key for the tool; the arguments have no own property of that name (an inherited key such as `constructor` does not count); the value is not a non-empty text. Only the argument that the table names is read, and its value is not copied into the reason.
+- A row's `source` and `eventOrder` are those of the first record of the call, and so is `origin.eventOrder`; `origin.toolCallId` is the call's id.
+- Extraction reads tool-call events and, for the root only, permission requests. It never reads an outcome, a result or a request's `capability`, `resource` or `matchedRule`.
+
 ### 7.7 Rule shapes, checked shapes and the profile information (5.21, 5.22, 10.9)
 
 Wards offers a copy button and the label "checked in Kiro `<version>`" only for a rule that Kiro was seen to treat as the profile records, and it must not keep a list of such rules itself (Wards requirements 8.3, 9.1). Core answers with a shape lookup and a read-only view of the profile.
