@@ -135,7 +135,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
         optionKind: strN,
         appliesTo: strN,
         decider: fc.constantFrom('user' as const, 'policy' as const, 'unknown' as const),
-        deciderBasis: arbString,
+        deciderBasis: fc.constantFrom('ide-option-selected' as const, 'no-selection-recorded' as const, 'acp-no-decider-field' as const),
         askId: askIdN,
         toolCallId: callIdN,
         modelToolUseId: callIdN,

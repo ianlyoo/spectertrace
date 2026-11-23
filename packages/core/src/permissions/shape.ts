@@ -15,7 +15,8 @@ export type { PatternFeature } from './glob.js';
 export interface RuleShape {
   readonly capability: string;
   readonly effect: Effect;
-  // `absent` for a rule with no match field; otherwise the sorted union of the features of its patterns.
+  // `absent` for a rule with no match field; otherwise the sorted union of the features of its patterns (an empty list
+  // gives the empty union).
   readonly match: 'absent' | readonly PatternFeature[];
   // `absent` for no exclude (an empty list is no exclude); otherwise the sorted union of the features.
   readonly exclude: 'absent' | readonly PatternFeature[];
@@ -51,7 +52,8 @@ export function shapeKey(shape: RuleShape): string {
 const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 // Reads a value as the input of `shapeOf`, or null when it is not a Rule-like value: an object with a non-empty
-// capability, one of the four effects, a match that is null or a non-empty list of texts, and an exclude list of texts.
+// capability, one of the four effects, a match that is null or a list of texts (an empty list is a rule that applies to
+// every path, CT-FILE-002), and an exclude list of texts.
 // Reads own properties only and never throws.
 export function readShapeInput(value: unknown): ShapeInput | null {
   try {
@@ -63,7 +65,7 @@ export function readShapeInput(value: unknown): ShapeInput | null {
     const exclude = own('exclude');
     if (typeof capability !== 'string' || capability === '') return null;
     if (typeof effect !== 'string' || !(EFFECTS as readonly string[]).includes(effect)) return null;
-    if (!(match === null || (isStringArray(match) && match.length > 0))) return null;
+    if (!(match === null || isStringArray(match))) return null;
     if (!isStringArray(exclude)) return null;
     return { capability, effect: effect as Effect, match, exclude };
   } catch {

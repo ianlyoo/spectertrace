@@ -11,7 +11,8 @@ import { matchGlob, parseGlob } from '../../src/permissions/glob.js';
 import { normalisePath } from '../../src/permissions/path.js';
 import { DECISIONS, PENDING } from '../../src/permissions/profile.js';
 import type { ConformanceProfile } from '../../src/permissions/profile.js';
-import type { Rule } from '../../src/permissions/rules.js';
+import { parsePermissions } from '../../src/permissions/parse.js';
+import type { Rule, RuleSet } from '../../src/permissions/rules.js';
 import { shapeKey, shapeOf } from '../../src/permissions/shape.js';
 import type { CapMapRow, ConformanceRow, ConformanceTable, EffectRow, PathRow, RuleSpec } from './conformance.js';
 
@@ -52,9 +53,34 @@ function describeVerdict(v: Verdict): string {
   return v.status === 'effect' ? `${v.effect} (rule effect ${v.ruleEffect})` : `cannot-assess ${v.code}: ${v.reason}`;
 }
 
+// Capabilities that cover several others. Core does not expand them (5.19), so a row whose rules use one is not replayed.
+const META_CAPABILITIES: readonly string[] = ['all', 'builtin', 'filesystem'];
+
+// A row about the permissions file as a whole: the text goes through the parser. A file that Kiro refused must give an error
+// that says so and no rules; any other must parse without an error, and the request is then evaluated under what was read.
+function replayFile(profile: ConformanceProfile, row: EffectRow): ReplayResult {
+  if (profile.layout === PENDING || profile.invalidRules === PENDING) return result(row.id, 'pending', 'the layout (P7) and the rejected files (P8) are PENDING');
+  const parsed = row.file === null || row.file === undefined ? null : parsePermissions(row.file, 'workspace');
+  if (row.observed.effect === 'file-refused') {
+    if (parsed === null) return result(row.id, 'mismatch', 'the row says the file was refused, and it has no text');
+    const refused = parsed.errors.some((e) => e.kiroRefuses) && parsed.ruleSet.rules.length === 0;
+    return refused ? result(row.id, 'match', 'file-refused') : result(row.id, 'mismatch', `expected the file to be refused, got ${parsed.errors.length} error(s) and ${parsed.ruleSet.rules.length} rule(s)`);
+  }
+  if (parsed !== null && parsed.errors.length > 0) return result(row.id, 'mismatch', `expected the file to be accepted, got: ${parsed.errors.map((e) => e.message).join('; ')}`);
+  if (parsed !== null && parsed.ruleSet.unmodelled.some((u) => u.kind === 'policies')) return result(row.id, 'deferred', 'the file has policies:, which Core does not expand (5.19)');
+  return replayEffectUnder(profile, row, parsed === null ? { rules: [], invalid: [], unmodelled: [] } : parsed.ruleSet);
+}
+
 function replayEffect(profile: ConformanceProfile, row: EffectRow): ReplayResult {
+  if (row.area === 'FILE') return replayFile(profile, row);
+  return replayEffectUnder(profile, row, { rules: rulesOf(row.rules), invalid: [], unmodelled: [] });
+}
+
+function replayEffectUnder(profile: ConformanceProfile, row: EffectRow, ruleSet: RuleSet): ReplayResult {
   if (row.request.capability === 'shell') return result(row.id, 'deferred', 'shell is a later requirement');
   if (row.observed.effect === 'refused-to-parse') return result(row.id, 'deferred', 'Kiro refused to parse a command');
+  if (row.rules.some((r) => META_CAPABILITIES.includes(r.capability))) return result(row.id, 'deferred', 'the rules use a meta-capability, which Core does not expand');
+  if (!profile.capabilities.includes(row.request.capability)) return result(row.id, 'deferred', `the capability "${row.request.capability}" is not modelled`);
   const request: Request = {
     capability: row.request.capability,
     path: fill(row.request.path),
@@ -62,7 +88,7 @@ function replayEffect(profile: ConformanceProfile, row: EffectRow): ReplayResult
     workspaceRoot: fill(row.request.workspaceRoot),
     origin: { toolName: row.request.tool?.name ?? null, toolCallId: null, eventOrder: null },
   };
-  const verdict = evaluateWith(profile, { rules: rulesOf(row.rules), invalid: [], unmodelled: [] }, request, row.mode);
+  const verdict = evaluateWith(profile, ruleSet, request, row.mode);
   // Kiro raised the request and, in a headless run, cancelled it: the Verdict effect for that is `unanswered` (5.7).
   const expected = row.mode === 'headless' && row.observed.effect === 'ask' ? 'unanswered' : row.observed.effect;
   if (verdict.status === 'cannot-assess') {
@@ -81,6 +107,10 @@ function replayPath(profile: ConformanceProfile, row: PathRow): ReplayResult {
   if (observed !== null) {
     if (!normalised.ok) return result(row.id, 'mismatch', `expected ${observed}, got ${normalised.code}: ${normalised.reason}`);
     if (normalised.path !== observed) return result(row.id, 'mismatch', `expected ${observed}, got ${normalised.path}`);
+  }
+  if (row.observedInside !== undefined && row.observedInside !== null) {
+    if (!normalised.ok) return result(row.id, 'mismatch', `expected the path to be ${row.observedInside ? 'inside' : 'outside'} the workspace, got ${normalised.code}: ${normalised.reason}`);
+    if (normalised.inside !== row.observedInside) return result(row.id, 'mismatch', `expected the path to be ${row.observedInside ? 'inside' : 'outside'} the workspace`);
   }
   if (row.matchesPatterns.length > 0) {
     if (profile.glob === PENDING) return result(row.id, 'pending', 'the glob dialect is PENDING');
@@ -106,7 +136,7 @@ function replayCapMap(profile: ConformanceProfile, row: CapMapRow): ReplayResult
 }
 
 export function replayRow(profile: ConformanceProfile, row: ConformanceRow): ReplayResult {
-  if (row.area === 'PATH') return replayPath(profile, row as PathRow);
+  if (row.area === 'PATH' || row.area === 'GLOB') return replayPath(profile, row as PathRow);
   if (row.area === 'CAPMAP') return replayCapMap(profile, row as CapMapRow);
   return replayEffect(profile, row as EffectRow);
 }

@@ -1,0 +1,15 @@
+# Synthetic permissions file that Kiro refuses as a whole (CT-FILE-001, 003, 005, 009). Every value is invented.
+rules:
+  - capability: fs_read
+    match: "secrets"
+    effect: ask
+  - capability: fs_write
+    effect: block
+  - match: ["x"]
+    effect: ask
+  - capability: fs_write
+    match: ["a"]
+    effect: ask
+    note: hello
+  - capability: fs_write
+    effect: allow

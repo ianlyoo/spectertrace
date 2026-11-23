@@ -4,12 +4,15 @@ import { DEFAULT_PROFILE, PENDING } from '../src/permissions/profile.js';
 import type { ToolRow } from '../src/permissions/tools.js';
 import { ENGINE } from './support/globOptions.js';
 import { cite, loadTable, validateTable } from './support/conformance.js';
-import type { CapMapRow, ConformanceRow, ConformanceTable } from './support/conformance.js';
+import type { CapMapRow, ConformanceRow, ConformanceTable, EffectRow } from './support/conformance.js';
 import { citationProblems, fill, replayRow, replayTable } from './support/replay.js';
 import type { ReplayResult } from './support/replay.js';
 import { SYNTHETIC_TEST_PROFILE, filled, profileWith } from './support/syntheticProfile.js';
 
-const table = loadTable();
+const full = loadTable();
+// The rows of the first recording. A profile that fits them is a self-test of the harness; the rows of the probes are
+// replayed with the real profile (task 40), and with the default profile below.
+const table: ConformanceTable = { ...full, rows: full.rows.filter((r) => r.evidence.location === 'gate-samples'), unverified: full.unverified.slice(0, 4) };
 const ROWS = new Map(table.rows.map((r) => [r.id, r]));
 const row = (id: string): ConformanceRow => ROWS.get(id) as ConformanceRow;
 const byId = (results: readonly ReplayResult[]): Map<string, ReplayResult> => new Map(results.map((r) => [r.id, r]));
@@ -32,17 +35,17 @@ const FITTING: ConformanceProfile = profileWith({
 });
 
 describe('replay: the default profile', () => {
-  const results = replayTable(DEFAULT_PROFILE, table);
+  const results = replayTable(DEFAULT_PROFILE, full);
 
   it('[5.15] has one result for each row and for each unverified tool', () => {
-    expect(results.map((r) => r.id)).toEqual([...table.rows.map((r) => r.id), ...table.unverified.map((u) => `unverified:${u.nameSource}:${u.toolName}`)]);
+    expect(results.map((r) => r.id)).toEqual([...full.rows.map((r) => r.id), ...full.unverified.map((u) => `unverified:${u.nameSource}:${u.toolName}`)]);
   });
 
-  it('[5.15] has no mismatch: what the profile does not hold yet is pending, and shell is deferred', () => {
+  it('[5.15] has no mismatch: what the profile does not hold yet is pending, and shell and the meta-capability rows are deferred', () => {
     expect(ids(results, 'mismatch')).toEqual([]);
-    const shell = table.rows.filter((r) => r.area === 'SHELL').map((r) => r.id);
+    const shell = full.rows.filter((r) => r.area === 'SHELL').map((r) => r.id);
     expect(shell.length).toBeGreaterThan(0);
-    expect(ids(results, 'deferred')).toEqual(shell);
+    expect(ids(results, 'deferred')).toEqual(['CT-EFFECT-008', 'CT-EFFECT-009', 'CT-EFFECT-010', 'CT-EFFECT-011', ...shell]);
   });
 
   it('[5.15] says pending for every other row, with the reason', () => {
@@ -52,7 +55,7 @@ describe('replay: the default profile', () => {
   });
 
   it('[5.15] has no citation problem: every field is PENDING and there is no checked shape', () => {
-    expect(citationProblems(DEFAULT_PROFILE, table)).toEqual([]);
+    expect(citationProblems(DEFAULT_PROFILE, full)).toEqual([]);
   });
 });
 
@@ -125,8 +128,17 @@ describe('replay: a profile that is wrong reports the rows that it gets wrong', 
   });
 
   it('[5.15] a cannot-assess that is not conformance-pending is a mismatch, not a pass', () => {
-    const noRoot = { ...FITTING, capabilities: ['fs_write'] };
-    expect(ids(replayTable(noRoot, table), 'mismatch')).toEqual(['CT-NOMATCH-001', 'CT-NOMATCH-002']);
+    const base = row('CT-NOMATCH-001') as EffectRow;
+    const nul = { ...base, request: { ...base.request, path: 'a\u0000b' } } as EffectRow;
+    expect(replayRow(FITTING, nul)).toMatchObject({ status: 'mismatch' });
+    expect(replayRow(FITTING, nul).detail).toMatch(/bad-path/);
+  });
+
+  it('[5.15] a row about a capability that the profile does not model is deferred, and so is a row whose rules use a meta-capability', () => {
+    const fewer = { ...FITTING, capabilities: ['fs_write'] };
+    expect(ids(replayTable(fewer, table), 'deferred')).toEqual(expect.arrayContaining(['CT-NOMATCH-001', 'CT-NOMATCH-002']));
+    expect(ids(replayTable(fewer, table), 'mismatch')).toEqual([]);
+    expect(replayRow(FITTING, full.rows.find((r) => r.id === 'CT-EFFECT-008') as ConformanceRow).status).toBe('deferred');
   });
 
   it('[5.15] the first headless replay of a row that Kiro allowed does not turn an allow into unanswered', () => {
@@ -230,7 +242,8 @@ describe('the profile-citation check', () => {
     expect(citationProblems({ ...DEFAULT_PROFILE, checkedShapes: [entry] }, table)).toHaveLength(1);
   });
 
-  it('[5.15] the committed table is valid, and so are the replayed copies of its rows', () => {
+  it('[5.15] the committed table is valid, and so is the part of it that these tests replay', () => {
+    expect(validateTable(full)).toEqual([]);
     expect(validateTable(table)).toEqual([]);
   });
 });

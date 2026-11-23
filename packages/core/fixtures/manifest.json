@@ -39,7 +39,12 @@
     {
       "path": "synthetic/permissions-mixed.yaml",
       "kind": "synthetic",
-      "description": "A permissions file with a policies key, workspaceTrusted, an unknown top-level key, two rules that are valid, two for capabilities that are not modelled, and nine invalid rules of different kinds. Used to check the line and reason of every item. Every value is invented."
+      "description": "A permissions file with a policies key, workspaceTrusted, an unknown top-level key, three rules that are valid (one with an empty match list), two for capabilities that are not modelled, and eight invalid rules of the kinds that Kiro does not refuse the file for (an unknown capability, an unparseable pattern) or that no recording covers. Used to check the line and reason of every item. Every value is invented."
+    },
+    {
+      "path": "synthetic/permissions-refused.yaml",
+      "kind": "synthetic",
+      "description": "A permissions file with the four defects that Kiro refuses a file for (a single string as match, an unknown effect, a missing capability, an unknown key in a rule), and one rule that is fine. Used to check that the whole file gives errors that say so and no rules. Every value is invented."
     },
     {
       "path": "synthetic/rules-a.yaml",

@@ -81,7 +81,6 @@ describe('readShapeInput', () => {
       { ...rule(), capability: 5 },
       { ...rule(), effect: 'block' },
       { ...rule(), effect: 'Allow' },
-      { ...rule(), match: [] },
       { ...rule(), match: 'a' },
       { ...rule(), match: [1] },
       { ...rule(), match: undefined },
@@ -90,6 +89,12 @@ describe('readShapeInput', () => {
       { ...rule(), exclude: [2] },
     ];
     for (const v of bad) expect(readShapeInput(v), JSON.stringify(v)).toBeNull();
+  });
+
+  it('[5.22] an empty match list is a rule (it applies to every path, CT-FILE-002), with the empty union of features, and not the shape of an absent match', () => {
+    expect(readShapeInput({ ...rule(), match: [] })).toEqual({ capability: 'fs_write', effect: 'ask', match: [], exclude: [] });
+    expect(shapeOf({ capability: 'fs_write', effect: 'ask', match: [], exclude: [] })).toEqual({ capability: 'fs_write', effect: 'ask', match: [], exclude: 'absent' });
+    expect(shapeKey(shapeOf({ capability: 'fs_write', effect: 'ask', match: [], exclude: [] }))).not.toBe(shapeKey(shapeOf({ capability: 'fs_write', effect: 'ask', match: null, exclude: [] })));
   });
 
   it('[5.22] only own properties count, and a throwing getter is not a rule', () => {
