@@ -35,3 +35,5 @@ export type {
   UsageData,
   UsageEvent,
 } from './contract/event.js';
+export { validateEvents } from './contract/validate.js';
+export type { Violation, ViolationCode } from './contract/validate.js';

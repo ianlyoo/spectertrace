@@ -60,7 +60,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.10_
   - Tests: unit tests for valid timestamps, leap day, month 13, hour 24, missing `Z`, offsets, fractions of 1 to 9 digits, empty string. `[1.5]` property: for any string, `parseIsoTimestamp` does not throw and returns `known: false` unless the string matches the strict shape. Property: for generated valid timestamps, `epochMs` equals an independent computation from the generated parts. Type tests (`expectTypeOf`) for the actor and kind sets.
 
-- [ ] 4. Log contract validator
+- [x] 4. Log contract validator
   - Add `contract/validate.ts` with `validateEvents(events: readonly unknown[]): Violation[]` as in design 4.4: shape, enum sets, `order` unique and increasing, source positions, finite times, link targets of the right kind, JSON purity, depth cap 64 with an iterative walk. Export `validateEvents` and `Violation`.
   - _Requirements: 1.2, 1.3, 1.4, 1.7, 1.9, 1.10, 9.4_
   - Tests: one unit test per violation code with the order and field name checked. `[1.9]` property: `validateEvents` never throws for any input from `fc.anything()` (including arrays of arbitrary values) and always returns an array. A cyclic object and a 10000-level nested object return violations and do not hang. `unknown` actor accepted for `unrecognized` events only (1.2).
