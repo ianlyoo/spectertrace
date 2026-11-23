@@ -183,7 +183,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 7.2, 7.3, 7.6_
   - Tests: one fixed case per category and per boundary (entropy just under and over, 31 versus 32 characters). `[7.3]` equal values get equal placeholders and different values get different ones. `[7.6]` every placeholder the allocator can produce matches none of the patterns (loop over all categories and several n). Samples are built at run time from fragments.
 
-- [ ] 25. Sanitizer: path categories
+- [x] 25. Sanitizer: path categories
   - Add the path replacement: macOS and Linux home paths (user folder replaced, rest kept), Windows home paths with single or JSON-escaped backslashes, workspace roots learned from `workspaceRoot` keys and from `options.knownRoots` (placeholder `/workspace/project`, then `/workspace/project-2`), and other absolute paths under `/Volumes/<name>/` (placeholder `<EXTERNAL_PATH_n>`). Longest root first.
   - _Requirements: 7.2, 7.3, 7.6, 7.11_
   - Tests: one fixed case for each path shape, including each Windows form and a root nested inside another. `[7.6]` path placeholders match none of the scan rules (run each placeholder through the scan's patterns by spawning the script on a temporary file). Property: replacing is stable, so the same root always gets the same placeholder in one run.

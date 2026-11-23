@@ -49,30 +49,41 @@ export function placeholderOf(category: SanitizeCategory, n: number): string {
 export interface Allocator {
   // The placeholder for `original` in `category`; counts one replacement.
   take(category: SanitizeCategory, original: string): string;
+  // Gives `original` its number now, without counting a replacement (the order of learning of a root, design 9.5).
+  reserve(category: SanitizeCategory, original: string): void;
   // Replacements made, per category.
   counts(): Record<SanitizeCategory, number>;
-  // Distinct original values replaced, per category.
+  // Distinct original values that were replaced, per category.
   distinct(): Record<SanitizeCategory, number>;
 }
 
 const zero = (): Record<SanitizeCategory, number> => Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<SanitizeCategory, number>;
 
 export function createAllocator(): Allocator {
-  const seen = new Map<SanitizeCategory, Map<string, number>>(CATEGORIES.map((c) => [c, new Map<string, number>()]));
+  const numbers = new Map<SanitizeCategory, Map<string, number>>(CATEGORIES.map((c) => [c, new Map<string, number>()]));
+  const used = new Map<SanitizeCategory, Set<string>>(CATEGORIES.map((c) => [c, new Set<string>()]));
   const replaced = zero();
+  const numberOf = (category: SanitizeCategory, original: string): number => {
+    const values = numbers.get(category) as Map<string, number>;
+    let n = values.get(original);
+    if (n === undefined) {
+      n = values.size + 1;
+      values.set(original, n);
+    }
+    return n;
+  };
   return {
     take(category, original) {
-      const values = seen.get(category) as Map<string, number>;
-      let n = values.get(original);
-      if (n === undefined) {
-        n = values.size + 1;
-        values.set(original, n);
-      }
+      const n = numberOf(category, original);
+      (used.get(category) as Set<string>).add(original);
       replaced[category]++;
       return placeholderOf(category, n);
     },
+    reserve(category, original) {
+      numberOf(category, original);
+    },
     counts: () => ({ ...replaced }),
-    distinct: () => Object.fromEntries(CATEGORIES.map((c) => [c, (seen.get(c) as Map<string, number>).size])) as Record<SanitizeCategory, number>,
+    distinct: () => Object.fromEntries(CATEGORIES.map((c) => [c, (used.get(c) as Set<string>).size])) as Record<SanitizeCategory, number>,
   };
 }
 
