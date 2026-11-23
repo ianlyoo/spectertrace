@@ -19,6 +19,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 - **Request**: one recorded permission request: a capability plus a path or a command, with the Event it came from.
 - **Verdict**: the evaluator's result for one Request and one Rule set. It is an Effect, or `cannot-assess`, plus the deciding Rule and a reason.
 - **Mode**: `interactive` or `headless`.
+- **Tool table**: the one table that maps a Kiro tool name to a permission capability and to the argument that holds the path or the command (Requirement 5.17).
 - **Conformance table**: the recorded results of running rules in real Kiro. It will be added to the design and is the reference for evaluator behaviour.
 
 ## Requirements
@@ -168,6 +169,8 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 5.15 THE Core SHALL match globs and normalize paths as the Conformance table records, and SHALL cite the matching Conformance table row in the evaluator's test names.
 
 5.16 THE Core SHALL NOT read the file system, the clock or the network in the evaluator.
+
+5.17 THE Core SHALL turn a recorded tool call into a Request through one table that maps each Kiro tool name to its permission capability and names the argument that holds the path or the command, and IF a tool name is missing from the table, THEN THE Core SHALL return `cannot-assess` with the tool name in the reason. The rows of the table SHALL come from the capability map in the Conformance table.
 
 ### Requirement 6: Shell capability (deferred)
 
