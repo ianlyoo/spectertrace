@@ -1,2 +1,37 @@
-// Public entry of @spectertrace/core. Nothing is exported yet; later tasks add the public surface.
-export {};
+// Public entry of @spectertrace/core. Later tasks add the rest of the public surface (design 3.2).
+
+export type { JsonObject, JsonValue } from './contract/json.js';
+export type { SourcePointer } from './contract/source.js';
+export type { Time } from './contract/time.js';
+export type {
+  Actor,
+  Decider,
+  Event,
+  EventBase,
+  EventKind,
+  HookRunData,
+  HookRunEvent,
+  MessageData,
+  MessageEvent,
+  Origin,
+  PermissionOption,
+  PermissionOutcomeData,
+  PermissionOutcomeEvent,
+  PermissionRequestData,
+  PermissionRequestEvent,
+  PermissionTrigger,
+  PromptData,
+  PromptEvent,
+  ToolCallData,
+  ToolCallEvent,
+  ToolNameSource,
+  ToolRef,
+  ToolResultData,
+  ToolResultEvent,
+  TurnBoundaryData,
+  TurnBoundaryEvent,
+  UnrecognizedData,
+  UnrecognizedEvent,
+  UsageData,
+  UsageEvent,
+} from './contract/event.js';

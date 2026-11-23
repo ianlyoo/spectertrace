@@ -54,7 +54,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part B. Log contract
 
-- [ ] 3. Contract types and strict timestamps
+- [x] 3. Contract types and strict timestamps
   - Add `contract/json.ts` (`JsonValue`, `JsonObject`), `source.ts` (`SourcePointer`), `time.ts` (`Time`, `parseIsoTimestamp`) and `event.ts` (`Event` and its kind-specific data types, design 4.1). Export the types from `index.ts`.
   - `parseIsoTimestamp` accepts only `YYYY-MM-DDTHH:MM:SS[.fraction]Z`, checks ranges with `Date.UTC`, and never uses `Date.parse`. Anything else is `{ known: false }`.
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.10_
