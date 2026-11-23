@@ -146,6 +146,37 @@
         "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
         "timestamp": 1795417318787
       }
+    ],
+    "5.1 Tokens, layout CSS and shell": [
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795417731907
+      },
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795417912749
+      }
+    ],
+    "5.2 Static CSS and shell tests": [
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795417913241
+      },
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795418152011
+      }
+    ],
+    "5. Styles and static page shell (START NOW)": [
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795418152080
+      }
     ]
   }
 }

@@ -1,0 +1,242 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+a {
+  color: var(--color-link);
+}
+
+h1,
+h2 {
+  margin: 0 0 var(--size-gap);
+}
+
+h1 {
+  font-size: 1.25rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+}
+
+/* Touch targets: one rule, both widths (10.5). */
+.target,
+button,
+select,
+input[type='file'],
+.skip-links a,
+.goto a {
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+}
+
+.skip-links a,
+.goto a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--size-pad);
+}
+
+/* One focus rule (11.2). */
+:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+/* Skip links stay in the DOM and on screen order, hidden until focused. */
+.skip-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-gap);
+  padding: 0 var(--size-pad);
+}
+
+.skip-links a:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-links a:focus {
+  background: var(--color-bg);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page grid: one grid, one breakpoint (10.1 to 10.4). */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.app > * {
+  min-width: 0;
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-gap);
+  padding: var(--size-pad);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-header > * {
+  min-width: 0;
+}
+
+.load-controls,
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-gap);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  color: var(--color-text-muted);
+}
+
+.notice-area {
+  min-width: 0;
+}
+
+.notice {
+  margin: 0;
+  padding: var(--size-pad);
+  background: var(--color-notice-bg);
+  color: var(--color-notice-text);
+  overflow-wrap: anywhere;
+}
+
+.goto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-gap);
+  padding: 0 var(--size-pad);
+}
+
+.app-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-gap);
+  padding: var(--size-pad);
+  min-width: 0;
+}
+
+.app-main > * {
+  min-width: 0;
+}
+
+.panel {
+  min-width: 0;
+  padding: var(--size-pad);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  overflow: auto;
+}
+
+.timeline-region {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: calc(var(--size-timeline-toolbar) + var(--size-timeline-lane));
+  background: var(--color-bg);
+}
+
+.timeline-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  touch-action: pan-x;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-gap);
+  min-width: 0;
+  align-content: start;
+}
+
+.side > * {
+  min-width: 0;
+}
+
+/* Raw record view wraps inside its own region (10.8). */
+.raw-view {
+  margin: 0;
+  max-width: 100%;
+  overflow: auto;
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .app-header {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .summary {
+    justify-content: flex-end;
+  }
+
+  .app-main {
+    grid-template-columns: minmax(0, 1fr) var(--size-side-column);
+    grid-template-areas:
+      'timeline timeline'
+      'drawer side';
+  }
+
+  .timeline-region {
+    grid-area: timeline;
+    position: static;
+  }
+
+  .drawer {
+    grid-area: drawer;
+  }
+
+  .side {
+    grid-area: side;
+  }
+
+  .side > .panel {
+    max-height: 60vh;
+  }
+}

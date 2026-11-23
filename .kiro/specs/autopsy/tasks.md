@@ -69,12 +69,12 @@ Rules for every task:
     - _Requirements: 5.8_
     - Tests: `[5.8]` false for input, textarea, select, contenteditable, modifier keys and prevented events; true otherwise; every binding has a label that the shortcuts list can show.
 
-- [ ] 5. Styles and static page shell (START NOW)
-  - [ ] 5.1 Tokens, layout CSS and shell
+- [x] 5. Styles and static page shell (START NOW)
+  - [x] 5.1 Tokens, layout CSS and shell
     - Add `src/styles/tokens.css` (colours, sizes, the contrast pair list) and `src/styles/app.css`: one grid, breakpoint 900 px, `.target` rule of 44 by 44 px, one `:focus-visible` rule, `min-width: 0` on grid children, `pre-wrap` and `overflow-wrap: anywhere` raw view, no animation or transition outside `prefers-reduced-motion: no-preference`. Extend `App.tsx` into the static shell: skip links, `header`, notice area, `main` with timeline region, drawer region and side panels, one `h1`, DOM order equal to visual order. No JavaScript chooses a layout.
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.7, 10.8, 11.1, 11.2, 11.8_
     - _Design: Responsive layout, Accessibility_
-  - [ ] 5.2 Static CSS and shell tests
+  - [x] 5.2 Static CSS and shell tests
     - `[11.2]` no `outline: none` without a replacement and a `:focus-visible` rule exists; `[11.8]` `transition` and `animation` appear only inside the reduced-motion block; `[10.5]` the `.target` rule has 44 px sizes; `[10.8]` the raw view rule wraps; `[11.6]` contrast test computes WCAG ratios from the token pair list (4.5:1 text, 3:1 indicators); shell test: landmarks, one `h1`, skip links, no rule editor, results table or divergence strip (10.2).
     - _Requirements: 10.2, 10.5, 10.8, 11.1, 11.2, 11.6, 11.8_
 
