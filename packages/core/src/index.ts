@@ -38,6 +38,7 @@ export type {
 export { validateEvents } from './contract/validate.js';
 export type { Violation, ViolationCode } from './contract/validate.js';
 
-export type { ParseResult, Rejected, Warning } from './adapters/lines.js';
+export type { AcpParseResult, ParseResult, Rejected, RunStatus, UnsupportedSchema, Warning } from './adapters/lines.js';
 
 export { parseSessionJsonl } from './adapters/session-jsonl.js';
+export { parseAcpStream } from './adapters/acp-stream.js';

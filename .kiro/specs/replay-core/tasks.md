@@ -101,7 +101,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.6, 3.4, 3.5, 3.13, 3.15_
   - Tests: golden mapping per update type. `[3.13]` differential test: one logical approval written in the IDE shape and in the ACP `session_info_update` shape gives equal event data (apart from pointer and origin). `[3.5]` an unknown update type is `unrecognized` with its record. `[3.15]` the title is the tool name and `nameSource` is `acp-title`. P-3, P-4 and P-11 over `arbAcpText` now including all update types.
 
-- [ ] 11. ACP stream: linking, decider and `parseAcpStream`
+- [x] 11. ACP stream: linking, decider and `parseAcpStream`
   - Run the shared `link` pass on ACP events. Set every outcome's decider to `unknown` with basis `acp-no-decider-field`. Export `parseAcpStream(text, label)` with `AcpParseResult`.
   - _Requirements: 1.8, 1.11, 3.1, 3.11_
   - Tests: golden link test on `acp-approvals.jsonl`. `[3.11]` property: for any generated stream, no outcome has decider `policy` or `user`. P-3, P-4 and P-11 re-run over the complete adapter. `[3.1]` run status test for each fixture through the public function.

@@ -1,10 +1,12 @@
 // ACP stream adapter (design 5.4): the stream-json that `kiro-cli chat --no-interactive --output-format stream-json`
 // prints. It reads the run envelope (`runStarted`, `runFinished`, `runError`), tracks how the run ended, refuses
 // runs whose payload schema is not `acp`, and maps each `sessionUpdate` record. A `sessionUpdate` the adapter does
-// not map becomes an `unrecognized` Event, so nothing is dropped. Linking is added in the next task.
+// not map becomes an `unrecognized` Event, so nothing is dropped. Permission requests, outcomes and the tool calls
+// they gate are linked by the same pass as the session file (design 5.5).
 
 import type { Event } from '../contract/event.js';
 import type { JsonObject, JsonValue } from '../contract/json.js';
+import { link } from './link.js';
 import { readLines } from './lines.js';
 import { acpUpdateFrontEnd } from './normalize.js';
 import type { AcpParseResult, ParsedLine, Rejected, RunStatus, UnsupportedSchema, Warning } from './lines.js';
@@ -112,4 +114,17 @@ export function mapAcpLines(text: string, label: string): AcpParseResult {
 
   rejected.sort((a, b) => a.source.position - b.source.position);
   return { events, rejected, warnings, recordsRead: read.recordsRead, runStatus, unsupportedSchema };
+}
+
+// Reads the text of the stream-json that `kiro-cli chat --no-interactive --output-format stream-json` prints. Never
+// throws, whatever the text is (3.12). The result has the fields of `parseSessionJsonl` and two more:
+//  - `runStatus`: `finished`, `error` or `incomplete` (3.1, 3.8);
+//  - `unsupportedSchema`: the first run whose payload schema is not `acp`, or null (3.3).
+// Every outcome has the decider `unknown`: the stream has no field that shows who answered (3.11).
+// `label` names the stream in every source pointer.
+export function parseAcpStream(text: string, label: string): AcpParseResult {
+  const mapped = mapAcpLines(text, label);
+  const linked = link(mapped.events);
+  const warnings = [...mapped.warnings, ...linked.warnings].sort((a, b) => a.source.position - b.source.position);
+  return { ...mapped, events: linked.events, warnings };
 }
