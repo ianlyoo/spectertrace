@@ -792,7 +792,7 @@ The evaluator must agree with Kiro's real behaviour. The table is the record of 
 The types and a structural validator are in `test/support/conformance.ts`, and the rows in `conformance/table.json`. The format changed in three ways while the first rows were written (the first recording is described in 8.6).
 
 ```ts
-type ConformanceArea = 'EFFECT' | 'PRECEDENCE' | 'SCOPE' | 'NOMATCH' | 'GLOB' | 'PATH' | 'HEADLESS' | 'CAPMAP' | 'SHELL';
+type ConformanceArea = 'EFFECT' | 'PRECEDENCE' | 'SCOPE' | 'NOMATCH' | 'GLOB' | 'PATH' | 'HEADLESS' | 'CAPMAP' | 'SHELL' | 'FILE';
 
 interface ConformanceRowBase {
   id: string;                      // 'CT-<AREA>-<NNN>', unique, never reused; the area in the id is the row's area
@@ -803,7 +803,7 @@ interface ConformanceRowBase {
   method: 'probe' | 'session-consent' | 'vendor-doc';   // vendor-doc only for CAPMAP rows (see below)
   evidence: {
     file: string;                  // a bare file name
-    location: 'gate-samples' | 'evidence-folder';   // evidence-folder: under conformance/evidence/ and must exist
+    location: 'gate-samples' | 'gate-probes' | 'evidence-folder';   // the first two are recorded but not in the repository yet; evidence-folder: under conformance/evidence/ and must exist
     positions: number[];           // 0-based line indexes of the records that show it (the numbering of an ACP source pointer); [] for a document
   };
   notes: string | null;
@@ -812,19 +812,20 @@ interface ConformanceRowBase {
 // A rule as written to the file. match: null means the field was absent, which is an observation in itself.
 interface RuleSpec { scope: string; capability: string; match: string[] | null; exclude: string[]; effect: Effect }
 
-interface EffectRow extends ConformanceRowBase {            // every area except PATH and CAPMAP
+interface EffectRow extends ConformanceRowBase {            // every area except PATH, GLOB and CAPMAP
+  file?: string | null;           // FILE rows (and NOMATCH-004): the exact text of the permissions file, or null for no file at all; `rules` is then what Kiro could read of it, and may be empty
   mode: 'interactive' | 'headless';
   rules: RuleSpec[];
   request: { capability: string; path: string | null; command: string | null; workspaceRoot: string | null; tool: { name: string; nameSource: ToolNameSource } | null };
   observed: {
-    effect: Effect | 'refused-to-parse';   // derived from the facts below
+    effect: Effect | 'refused-to-parse' | 'file-refused';   // derived from the facts below; file-refused: Kiro could not use the permissions file and denied the call (a FILE row)
     permissionRequest: { capability; resource; askType; matchedRule; scope } | null;   // the request Kiro raised, as recorded
     resolution: 'none' | 'cancelled' | 'selected-accept' | 'selected-reject';
     callOutcome: 'ran' | 'ran-and-failed' | 'did-not-run-unanswered' | 'did-not-run-rejected' | 'did-not-run-denied';
     message: string | null;                // the tool's error text, verbatim
   };
 }
-interface PathRow extends ConformanceRowBase { area: 'PATH'; input: string; context: { workspaceRoot: string | null; cwd: string | null }; observedNormalized: string | null; matchesPatterns: { pattern: string; matched: boolean }[] }
+interface PathRow extends ConformanceRowBase { area: 'PATH' | 'GLOB'; input: string; context: { workspaceRoot: string | null; cwd: string | null }; observedNormalized: string | null; observedInside?: boolean | null; matchesPatterns: { pattern: string; matched: boolean }[] }   // GLOB: the patterns of the file that matched (the one the request echoed) or that did not (no rule matched); observedInside: from the consent block's scopes
 interface CapMapRow extends ConformanceRowBase { area: 'CAPMAP'; nameSource: ToolNameSource; toolName: string; capability: string; argumentKey: string | null }
 ```
 
@@ -860,9 +861,9 @@ The design is complete for everything except these eight. Only `profile.ts`, `gl
 
 Sample B's recorded consent blocks name `scope: 'kiro'` for a built-in protected-path rule with `source: 'kiro-scope:protected-path'`, and list `scopes: ['session', 'workspace', 'user']` as places an "always allow" can be stored. `consent.resource` for a file write was relative to the workspace root. Built-in patterns include a bare name, trailing-slash directory forms and spelling variants of the same directory. These are leads for P2 and P3. They become rows only after being confirmed by probes, because a consent block says what Kiro matched, not what the rule file contained.
 
-### 8.6 The recording of 2026-11-23 (accepted reading; P1 to P8 stay blocked)
+### 8.6 The recordings of 2026-11-23 (the first recording, then the probes)
 
-Recorded by running rules in kiro-cli 3.5.0 (headless, V3, no trust flags) and Kiro IDE 1.5.11, in a throwaway workspace whose rules were in the per-workspace file. The user-level file was not touched. `conformance/table.json` holds 36 rows (14 CAPMAP, 5 EFFECT, 7 HEADLESS, 2 NOMATCH, 3 PATH, 5 SHELL) and a list of four unverified tools. The evidence files are not in the repository yet: each row names its file and the record positions, and they enter through the sanitizer and the scan in their own step. The maintainer accepted the findings below, and the 5.7 wording of 8.7. No task 32 to 40 is unblocked by this section: they wait for the recordings of the probe list.
+Recorded by running rules in kiro-cli 3.5.0 (headless, V3, no trust flags) and Kiro IDE 1.5.11, in a throwaway workspace whose rules were in the per-workspace file. The user-level file was not touched. `conformance/table.json` holds 36 rows (14 CAPMAP, 5 EFFECT, 7 HEADLESS, 2 NOMATCH, 3 PATH, 5 SHELL) and a list of four unverified tools. The evidence files are not in the repository yet: each row names its file and the record positions, and they enter through the sanitizer and the scan in their own step. The maintainer accepted the findings below, and the 5.7 wording of 8.7. No task 32 to 40 was unblocked by the first recording: they waited for the recordings of the probe list, which are in 8.6.2 (the section down to 8.6.1 is the state before them, kept as it was written).
 
 **Findings that change the design (each is a proposal until confirmed).**
 
@@ -876,7 +877,7 @@ Recorded by running rules in kiro-cli 3.5.0 (headless, V3, no trust flags) and K
 8. **A parse refusal is a denial, and it is different from an unanswered ask.** An unclosed quote gave "Tool call denied: Kiro could not parse this shell command…" with no permission request (CT-SHELL-005). A compound command with one unallowed part raised one request for the whole command (CT-SHELL-002). Both are for Requirement 6.
 9. **The IDE's file-change review is a `turn_approval`**, not a second tool approval, which matches the `turn_approval` handling of the linking pass (2.13). CT-EFFECT-004 and 005 record a rejection as outcome `selected` with option `reject`.
 
-**Status of P1 to P8.**
+**Status of P1 to P8 after the first recording (superseded by 8.6.2).**
 
 | # | Question | Status | What the rows settle | What is open, and the probe that settles it |
 |---|---|---|---|---|
@@ -938,6 +939,39 @@ Recorded by running rules in kiro-cli 3.5.0 (headless, V3, no trust flags) and K
 | PR-33 | 2 | `policies: [edit-workspace]` and `rules: [{capability: fs_write, match: ["README.md"], effect: ask}]` | H | the `policies:` key: what the preset adds (`other.txt` should be allowed by it, `README.md` should ask), which shows that a file with `policies:` is evaluated incompletely without it |
 
 *Reading an H probe.* `other.txt` written and `README.md` written: the odd rule was ignored. `other.txt` written, `README.md` not: the odd rule was applied (record its effect). Neither written: the whole file was refused (record any error text). Not probed, and so still open after all of the above: symlinks, Windows separators, and non-ASCII or very long paths.
+
+#### 8.6.1 What the probes were
+
+The list above was run as written, with kiro-cli 3.5.0 in headless mode (V3, no trust flags), in the throwaway workspace, one request at a time at least 20 seconds apart: the 30 CLI requests of Tier 1 and Tier 2 and two repeats of PR-18. The two IDE probes (PR-10, PR-19) were deferred. PR-04 and PR-05 used a user-level file in a temporary home folder. PR-20 reads two records of the first recording's IDE session and makes no request. PR-18 never reached `grep_search` (the model searched with a shell command, then with code intelligence), so that tool's capability is still not observed. The gate workspace still had prompt and stop hooks enabled from the first recording, a difference from a workspace with none. The evidence files are `gate/probes/PR-xx.jsonl` and the rule snapshots `PR-xx.yaml`; they are not in the repository (rows name the file and the 0-based record positions, location `gate-probes`).
+
+#### 8.6.2 Rows added and status of P1 to P8 after the probes
+
+68 rows were added to `conformance/table.json` (104 in all): NOMATCH 003 to 006, EFFECT 006 to 011, SCOPE 001 and 002, PRECEDENCE 001 to 003, HEADLESS 008, FILE 001 to 015, GLOB 001 to 026, PATH 004 to 010, CAPMAP 015 to 018, and two more tools under `unverified`. The row format grew by three things (8.2): the area `FILE` (the permissions file as a whole, with its text in `file`, and the observed effect `file-refused`), the area `GLOB` (a path row: a path, the path that Kiro named, and which patterns matched), and the field `observedInside` of a path row.
+
+**What the probes showed, and what it changes.**
+
+1. **A pattern with no slash is not anchored.** `*.json` matched `sub/h.json` (CT-GLOB-008) and `*.cfg` matched `.hidden.cfg`; a pattern with a slash is anchored at the workspace root and its star does not cross a slash (`src/*.ts` did not match `src/sub/b.ts`, CT-GLOB-007). The glob engine gets an option for it (task 34).
+2. **Matching ignores case and does not protect dotfiles.** `**/*.LOG` matched `inner/app.log`, `sub/App.LOG` and `.dot/inner.LOG`; `*` matched a name that starts with a dot (CT-GLOB-017 to 021). So `**` matches `.gitignore` too, as Rule B assumed. `?`, `[ab]`, `[!a]` and `{x,y}` are as in a shell (CT-GLOB-009 to 016). A pattern with no wildcard matches what is below it, and `out/` does not match `outx/` (CT-GLOB-022 to 026).
+3. **Paths.** `./`, `//` and `a/../b` are removed or resolved, an absolute path inside the workspace is named relative to it, `../x` that leaves the workspace is named as an absolute path next to it, and `~/x` is kept as given and counts as outside (CT-PATH-004 to 010). The consent block shows it: a path outside the workspace has no `workspaceRoot` and its `scopes` lack `workspace`. A tool path through a symlink (`/tmp`) is named by its real path (`/private/tmp`), which Core cannot compute.
+4. **Precedence.** Ask wins over allow whatever the order of the rules (CT-PRECEDENCE-001, 002) and deny wins over both (003). Neither the user scope nor the workspace scope overrides the other: the user allow lost to the workspace ask, and the user deny won over the workspace allow (CT-SCOPE-001, 002).
+5. **A deny is not an unanswered ask.** An explicit deny has no pending interaction and no consent block: the tool call fails at once with "The user chose to always deny this (rule: deny fs_write matching ...). Source: ..." (CT-PRECEDENCE-003, CT-SCOPE-002).
+6. **`evaluate` is inactive in a headless run.** The record is that of no rule: an implicit ask with no matched rule (CT-HEADLESS-008).
+7. **A permissions file that Kiro cannot use denies every tool call, reads included.** A scalar `match`, an unknown effect, a missing capability, an unknown key in a rule, a YAML syntax error, a bare list and an unquoted `*` pattern each gave "Tool call denied: the user's permission file(s) failed to parse ... every tool call (including fs_write) will be denied until the user fixes the file" (CT-FILE-001, 003, 005, 007, 008, 009, 013). Kiro accepted an empty `match` list (it applies to every path, CT-FILE-002), an unknown capability (the rule had no effect, CT-FILE-004), an unclosed class (CT-FILE-006: no refusal; the record does not show whether the pattern was ignored or read as text), an unknown top-level key (CT-FILE-010), YAML anchors and aliases (CT-FILE-011, 012) and `policies:` (the preset allowed a write that has no rule, CT-FILE-014, 015).
+8. **The consent block of a call matched by a rule for `all` names the capability `all`** for a shell call, a web fetch and a web search, and `fs_read` for a code intelligence call (CT-EFFECT-008 to 011). It does not show which capability the web tools have, and it contradicts nothing in CT-CAPMAP-013 and 014; the capability of `grep_search` was not reached.
+9. **The consent block also names `scopes`** (`session`, `workspace`, `user`; `session` and `user` only outside the workspace) and the `workspaceRoot` for a path inside it.
+
+| # | Question | Status | What settles it | What is still open, and the probe that would settle it |
+|---|---|---|---|---|
+| P1 | No matching rule (5.10) | **Settled** for `fs_read` and `fs_write` | `fs_write` asks inside and outside the workspace, with a file that has other rules and with no file (CT-NOMATCH-003, 004, 006); `fs_read` allows inside when an `fs_read` rule exists that does not match (CT-NOMATCH-005, 001) and asks outside (002) | `fs_read` inside with no file at all (one request); the other capabilities are not modelled |
+| P2 | Scopes (5.5) | **Settled** for user against workspace | The scope names that Kiro echoes (`session`, `workspace`, `user`, and `kiro` for its own rules); no override in either direction (CT-SCOPE-001, 002); ask over allow and deny over allow across scopes | Session scope, and the other scopes of the documentation (administration, agent): one request each with a rule file of that scope |
+| P3 | Glob dialect and path normalisation (5.3, 5.15) | **Largely settled** | CT-GLOB-001 to 026, CT-PATH-001 to 010 | Not observed, so the evaluator says `conformance-pending` when it needs them: a backslash escape in a pattern; a pattern that starts with `~` or `/` (the tilde pattern did not match its own literal path, CT-PATH-010, and the absolute probe was confounded by the `/tmp` symlink); `//` or `..` inside a pattern; a request path with a trailing slash; matching of any pattern against a path outside the workspace; Windows paths; non-ASCII names. Probes: a pattern with `\*`; `/private/tmp/...` patterns against a real path; a rule with no match and a write outside the workspace; a write to a folder path with a trailing slash |
+| P4 | Tool table (5.17) | **Partly settled** | The argument keys of the IDE write tools (CT-CAPMAP-015, 016); the code intelligence tool (017, 018) | `grep_search`, `remote_web_search` and `web_fetch` capabilities (the consent block names `all`); the IDE `read_file` argument key; the four spec tools: the IDE session probe PR-19 |
+| P5 | `evaluate` in headless mode (5.6, 5.7) | **Settled** for headless | The rule is inactive and the default decides (CT-HEADLESS-008) | `evaluate` in the IDE (PR-10, PR-19 deferred), and an `evaluate` rule next to another rule in headless (assumed: the rule is skipped) |
+| P6 | Shape of a headless denial (3.11) | **Settled** for an explicit deny | No pending interaction, a failed tool call with the rule named in its message (CT-PRECEDENCE-003, CT-SCOPE-002) | A recorded `runError` (no probe produced one) |
+| P7 | `permissions.yaml` layout (5.14) | **Settled for the launch scope** | A top-level mapping; `rules`; an unknown top-level key is accepted; anchors and aliases are accepted; a scalar `match` and a bare list are refused (CT-FILE-001, 008, 010, 011) | The YAML version is not recorded. The error messages are worded as those of the `yaml` package, which is not a recording of its version |
+| P8 | Rejected rules or files (5.13) | **Settled for the defects probed** | CT-FILE-001 to 013 | Defects not probed: a missing effect, a pattern that is not text, a list for `exclude` that is not a list, a duplicate key, a very large file, `rules` that is not a list. Until a probe shows what Kiro does, the parser keeps such a rule invalid and not evaluated, and the verdict says an invalid rule is present |
+
+The tasks 32 to 40 that these rows unblock are decided in `tasks.md` (Part I). The interactive mode is the open question that cuts across them: every probe was headless, and the IDE probes were deferred. The evaluator resolves the same rules in both modes and differs only for an `ask` (a prompt) and an `evaluate` rule; the IDE record of CT-EFFECT-004 and 005 shows the prompt, but its Supervised mode and Rule B both applied.
 
 ### 8.7 Wording of 5.7 (accepted and applied)
 

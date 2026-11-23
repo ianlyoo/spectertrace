@@ -52,9 +52,21 @@ function describeVerdict(v: Verdict): string {
   return v.status === 'effect' ? `${v.effect} (rule effect ${v.ruleEffect})` : `cannot-assess ${v.code}: ${v.reason}`;
 }
 
+// Capabilities that cover several others. Core does not expand them (5.19), so a row whose rules use one is not replayed.
+const META_CAPABILITIES: readonly string[] = ['all', 'builtin', 'filesystem'];
+
+function replayFile(_profile: ConformanceProfile, row: EffectRow): ReplayResult {
+  // The rows that are about the file as a whole are replayed through the parser once it reads the layout that they show
+  // (tasks 32 and 33).
+  return result(row.id, 'pending', 'FILE rows are replayed once the parser reads the layout and the rejections that they record (P7, P8)');
+}
+
 function replayEffect(profile: ConformanceProfile, row: EffectRow): ReplayResult {
+  if (row.area === 'FILE') return replayFile(profile, row);
   if (row.request.capability === 'shell') return result(row.id, 'deferred', 'shell is a later requirement');
   if (row.observed.effect === 'refused-to-parse') return result(row.id, 'deferred', 'Kiro refused to parse a command');
+  if (row.rules.some((r) => META_CAPABILITIES.includes(r.capability))) return result(row.id, 'deferred', 'the rules use a meta-capability, which Core does not expand');
+  if (!profile.capabilities.includes(row.request.capability)) return result(row.id, 'deferred', `the capability "${row.request.capability}" is not modelled`);
   const request: Request = {
     capability: row.request.capability,
     path: fill(row.request.path),
@@ -82,6 +94,10 @@ function replayPath(profile: ConformanceProfile, row: PathRow): ReplayResult {
     if (!normalised.ok) return result(row.id, 'mismatch', `expected ${observed}, got ${normalised.code}: ${normalised.reason}`);
     if (normalised.path !== observed) return result(row.id, 'mismatch', `expected ${observed}, got ${normalised.path}`);
   }
+  if (row.observedInside !== undefined && row.observedInside !== null) {
+    if (!normalised.ok) return result(row.id, 'mismatch', `expected the path to be ${row.observedInside ? 'inside' : 'outside'} the workspace, got ${normalised.code}: ${normalised.reason}`);
+    if (normalised.inside !== row.observedInside) return result(row.id, 'mismatch', `expected the path to be ${row.observedInside ? 'inside' : 'outside'} the workspace`);
+  }
   if (row.matchesPatterns.length > 0) {
     if (profile.glob === PENDING) return result(row.id, 'pending', 'the glob dialect is PENDING');
     const subject = normalised.ok ? normalised.path : input;
@@ -106,7 +122,7 @@ function replayCapMap(profile: ConformanceProfile, row: CapMapRow): ReplayResult
 }
 
 export function replayRow(profile: ConformanceProfile, row: ConformanceRow): ReplayResult {
-  if (row.area === 'PATH') return replayPath(profile, row as PathRow);
+  if (row.area === 'PATH' || row.area === 'GLOB') return replayPath(profile, row as PathRow);
   if (row.area === 'CAPMAP') return replayCapMap(profile, row as CapMapRow);
   return replayEffect(profile, row as EffectRow);
 }

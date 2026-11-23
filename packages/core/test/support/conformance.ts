@@ -11,16 +11,16 @@ import { fileURLToPath } from 'node:url';
 export type Effect = 'allow' | 'ask' | 'deny' | 'evaluate';
 export type ToolNameSource = 'ide-tool-name' | 'ide-action-type' | 'ide-tool-id' | 'acp-title';
 
-export const AREAS = ['EFFECT', 'PRECEDENCE', 'SCOPE', 'NOMATCH', 'GLOB', 'PATH', 'HEADLESS', 'CAPMAP', 'SHELL'] as const;
+export const AREAS = ['EFFECT', 'PRECEDENCE', 'SCOPE', 'NOMATCH', 'GLOB', 'PATH', 'HEADLESS', 'CAPMAP', 'SHELL', 'FILE'] as const;
 export type Area = (typeof AREAS)[number];
 export type Method = 'probe' | 'session-consent' | 'vendor-doc';
 export type Surface = 'ide' | 'cli';
 
-// Where the evidence file is. `gate-samples`: recorded, but not in this repository yet (it enters through the
-// sanitizer and the scan). `evidence-folder`: under conformance/evidence/.
+// Where the evidence file is. `gate-samples` and `gate-probes`: recorded, but not in this repository yet (they enter
+// through the sanitizer and the scan). `evidence-folder`: under conformance/evidence/.
 export interface Evidence {
   file: string;
-  location: 'gate-samples' | 'evidence-folder';
+  location: 'gate-samples' | 'gate-probes' | 'evidence-folder';
   // 0-based line indexes of the records that show the observation (the same numbering as an ACP source pointer).
   // Empty for a document.
   positions: number[];
@@ -38,7 +38,8 @@ export interface RowBase {
 }
 
 // A rule as it was written to the permissions file. `match: null` means the field was absent, which is an
-// observation in itself (a rule with no match applied to every path tried).
+// observation in itself (a rule with no match applied to every path tried). `match: []` is an empty list, which is a
+// different file text (CT-FILE rows).
 export interface RuleSpec {
   scope: string;
   capability: string;
@@ -61,9 +62,10 @@ export type CallOutcome = 'ran' | 'ran-and-failed' | 'did-not-run-unanswered' | 
 
 // What happened. `effect` is derived from the facts: `allow` when no permission request was raised and the call ran;
 // `ask` when one was raised; `deny` when the call was denied with no request; `refused-to-parse` when Kiro refused a
-// shell command it could not parse.
+// shell command it could not parse; `file-refused` when Kiro could not use the permissions file and denied the call
+// (every call, whatever it was: FILE rows).
 export interface Observed {
-  effect: Effect | 'refused-to-parse';
+  effect: Effect | 'refused-to-parse' | 'file-refused';
   permissionRequest: PermissionRequestObs | null;
   resolution: Resolution;
   callOutcome: CallOutcome;
@@ -71,8 +73,12 @@ export interface Observed {
 }
 
 export interface EffectRow extends RowBase {
-  area: 'EFFECT' | 'PRECEDENCE' | 'SCOPE' | 'NOMATCH' | 'GLOB' | 'HEADLESS' | 'SHELL';
+  area: 'EFFECT' | 'PRECEDENCE' | 'SCOPE' | 'NOMATCH' | 'HEADLESS' | 'SHELL' | 'FILE';
   mode: 'interactive' | 'headless';
+  // The text of the permissions file, when the row is about the file itself: a string is the exact text, `null` says that
+  // there was no file at all. Absent: the file holds exactly `rules`.
+  file?: string | null;
+  // The rules that the file held and that Kiro could read. Not empty unless `file` is given.
   rules: RuleSpec[];
   request: {
     capability: string;
@@ -84,11 +90,17 @@ export interface EffectRow extends RowBase {
   observed: Observed;
 }
 
+// A path as given to a tool, the path that Kiro named it, and which patterns matched it. GLOB rows are about the patterns
+// (the pattern list is what the permission request echoed, or every pattern of the file when no rule matched), PATH rows
+// about the path.
 export interface PathRow extends RowBase {
-  area: 'PATH';
+  area: 'PATH' | 'GLOB';
   input: string;
   context: { workspaceRoot: string | null; cwd: string | null };
   observedNormalized: string | null;
+  // Whether Kiro treated the path as inside the workspace (the consent block names the workspace among its scopes and holds
+  // the workspace root), when the record shows it. Absent: not recorded.
+  observedInside?: boolean | null;
   matchesPatterns: { pattern: string; matched: boolean }[];
 }
 
@@ -139,16 +151,16 @@ export interface TableProblem {
 }
 
 const EFFECTS: readonly string[] = ['allow', 'ask', 'deny', 'evaluate'];
-const OBSERVED_EFFECTS: readonly string[] = [...EFFECTS, 'refused-to-parse'];
+const OBSERVED_EFFECTS: readonly string[] = [...EFFECTS, 'refused-to-parse', 'file-refused'];
 const NAME_SOURCES: readonly string[] = ['ide-tool-name', 'ide-action-type', 'ide-tool-id', 'acp-title'];
 const METHODS: readonly string[] = ['probe', 'session-consent', 'vendor-doc'];
 const RESOLUTIONS: readonly string[] = ['none', 'cancelled', 'selected-accept', 'selected-reject'];
 const OUTCOMES: readonly string[] = ['ran', 'ran-and-failed', 'did-not-run-unanswered', 'did-not-run-rejected', 'did-not-run-denied'];
 const ID_PATTERN = /^CT-([A-Z]+)-(\d{3})$/;
 // A path in a row is a placeholder path (<WORKSPACE>/..., <GATE>/...) or relative. Never a real absolute path.
-const SAFE_PATH = /^(?:<[A-Z]+>(?:\/|$)|[^/\\<:~]|\.)/;
+const SAFE_PATH = /^(?:<[A-Z]+>(?:\/|$)|[^/\\<:~]|\.|~\/[A-Za-z0-9._-])/;
 const FILE_NAME = /^[A-Za-z0-9._-]+$/;
-// No drive letters, no backslashes, no leading ~ : those are the shapes of a real machine path.
+// No drive letters, no backslashes, no leading ~ other than a home-relative path (`~/name`, which names no user).
 const isSafePath = (p: string): boolean => SAFE_PATH.test(p) && !/^[A-Za-z]:/.test(p) && !p.includes('\\');
 
 type Rec = Record<string, unknown>;
@@ -175,7 +187,7 @@ export function validateTable(table: unknown, options: { evidenceDir?: string } 
     const id = isStr(raw['id']) ? raw['id'] : null;
     const at = (field: string, message: string): void => add(id ?? `rows[${index}]`, field, message);
     checkBase(raw, id, at, seen, options.evidenceDir);
-    if (raw['area'] === 'PATH') checkPathRow(raw, at);
+    if (raw['area'] === 'PATH' || raw['area'] === 'GLOB') checkPathRow(raw, at);
     else if (raw['area'] === 'CAPMAP') checkCapRow(raw, at);
     else checkEffectRow(raw, at);
   }
@@ -216,7 +228,7 @@ function checkBase(row: Rec, id: string | null, at: At, seen: Set<string>, evide
     return;
   }
   if (!isStr(ev['file']) || !FILE_NAME.test(ev['file'])) at('evidence.file', 'file must be a bare file name');
-  if (ev['location'] !== 'gate-samples' && ev['location'] !== 'evidence-folder') at('evidence.location', 'location must be gate-samples or evidence-folder');
+  if (ev['location'] !== 'gate-samples' && ev['location'] !== 'gate-probes' && ev['location'] !== 'evidence-folder') at('evidence.location', 'location must be gate-samples, gate-probes or evidence-folder');
   const positions = ev['positions'];
   if (!Array.isArray(positions) || !positions.every((p) => Number.isSafeInteger(p) && (p as number) >= 0)) at('evidence.positions', 'positions must be non-negative integers');
   else if (positions.some((p, i) => i > 0 && (p as number) <= (positions[i - 1] as number))) at('evidence.positions', 'positions must be strictly ascending');
@@ -226,21 +238,25 @@ function checkBase(row: Rec, id: string | null, at: At, seen: Set<string>, evide
   }
 }
 
-function checkRules(rules: unknown, at: At): void {
-  if (!Array.isArray(rules) || rules.length === 0) {
-    at('rules', 'rules must be a non-empty array');
+function checkRules(rules: unknown, hasFile: boolean, at: At): void {
+  if (!Array.isArray(rules) || (rules.length === 0 && !hasFile)) {
+    at('rules', 'rules must be a non-empty array (or empty when the row gives the text of the file)');
     return;
   }
   rules.forEach((r, i) => {
-    if (!isRec(r) || !isStr(r['scope']) || !isStr(r['capability']) || !EFFECTS.includes(String(r['effect'])) || !isStrArray(r['exclude']) || !(r['match'] === null || (isStrArray(r['match']) && r['match'].length > 0))) {
-      at(`rules[${i}]`, 'a rule needs scope, capability, effect, exclude (array) and match (non-empty array, or null when absent)');
+    if (!isRec(r) || !isStr(r['scope']) || !isStr(r['capability']) || !EFFECTS.includes(String(r['effect'])) || !isStrArray(r['exclude']) || !(r['match'] === null || isStrArray(r['match']))) {
+      at(`rules[${i}]`, 'a rule needs scope, capability, effect, exclude (array) and match (an array, or null when absent)');
     }
   });
 }
 
 function checkEffectRow(row: Rec, at: At): void {
   if (row['mode'] !== 'interactive' && row['mode'] !== 'headless') at('mode', 'mode must be interactive or headless');
-  checkRules(row['rules'], at);
+  const file = row['file'];
+  if (file !== undefined && file !== null && !isStr(file)) at('file', 'file must be the text of the permissions file, or null for no file');
+  if (isStr(file) && !isSafeFileText(file)) at('file', 'the file text holds a shape that the scan reports');
+  checkRules(row['rules'], file !== undefined, at);
+  if (row['area'] === 'FILE' && file === undefined) at('file', 'a FILE row gives the text of the permissions file');
   const req = row['request'];
   if (!isRec(req) || !isStr(req['capability'])) at('request', 'request needs a capability');
   else {
@@ -282,13 +298,20 @@ function checkEffectRow(row: Rec, at: At): void {
     if (mode === 'interactive' && o['resolution'] === 'selected-reject' && o['callOutcome'] !== 'did-not-run-rejected') at('observed', 'a rejected request means the call did not run because it was rejected');
     if (mode === 'interactive' && (o['resolution'] === 'none' || o['resolution'] === 'cancelled')) at('observed', 'an interactive ask is answered by selecting an option');
   }
-  if ((effect === 'deny' || effect === 'refused-to-parse') && !(pr === null && o['resolution'] === 'none' && o['callOutcome'] === 'did-not-run-denied')) at('observed', 'a denial means no permission request and the call did not run because it was denied');
+  if ((effect === 'deny' || effect === 'refused-to-parse' || effect === 'file-refused') && !(pr === null && o['resolution'] === 'none' && o['callOutcome'] === 'did-not-run-denied')) at('observed', 'a denial means no permission request and the call did not run because it was denied');
   if (effect === 'refused-to-parse' && !(isRec(req) && req['capability'] === 'shell')) at('observed.effect', 'only a shell request can be refused to parse');
+  if (effect === 'file-refused' && !(row['area'] === 'FILE' && isStr(file) && isStr(o['message']))) at('observed.effect', 'a refused file is a FILE row with the text of the file and the message that Kiro gave');
   if (o['resolution'] === 'cancelled' && mode !== 'headless') at('observed.resolution', 'a request is cancelled only in headless mode');
   if (o['callOutcome'] === 'did-not-run-unanswered' && o['resolution'] !== 'cancelled') at('observed.callOutcome', 'did-not-run-unanswered goes with a cancelled request');
 }
 
+// The text of a permissions file in a row must not hold a shape that the scan reports (it is checked by the repository scan
+// too; this keeps the message of the failure close to the row).
+const isSafeFileText = (text: string): boolean => !/\/(?:Users|home|Volumes)\//.test(text);
+
 function checkPathRow(row: Rec, at: At): void {
+  const inside = row['observedInside'];
+  if (!(inside === undefined || inside === null || typeof inside === 'boolean')) at('observedInside', 'observedInside must be a boolean, null or absent');
   if (!isStr(row['input']) || !isSafePath(row['input'])) at('input', 'input must be a relative path or start with a placeholder');
   const c = row['context'];
   if (!isRec(c) || !(c['workspaceRoot'] === null || isStr(c['workspaceRoot'])) || !(c['cwd'] === null || isStr(c['cwd']))) at('context', 'context needs workspaceRoot and cwd (strings or null)');
