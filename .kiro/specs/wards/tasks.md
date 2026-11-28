@@ -75,12 +75,12 @@ Rules for every task:
     - Add `test/core.types.test.ts` (compile-time): each re-exported value has the signature the design uses (`parsePermissions(text, scope)` returns `ruleSet` and `errors`; the Verdict is a union of `effect` and `cannot-assess` with `unmodelledPresent` and `invalidRulesPresent`; `ShapeLookup` has the `checked` discriminant with `versions` and `rows`). Replace the assumed-types block by re-exports when Core exports them, and make the same test file check them.
     - _Requirements: 3.12_
 
-- [ ] 5. Small pure helpers (START NOW)
-  - [ ] 5.1 Size gate, root option and profile line
+- [x] 5. Small pure helpers (START NOW)
+  - [x] 5.1 Size gate, root option and profile line
     - Add `src/load/gate.ts` (`MAX_FILE_BYTES = 25_000_000`, `checkSize`, MB text with one decimal), `src/model/root.ts` (`rootOption(text)`: `{}` for blank text, `{ workspaceRoot: trimmed }` otherwise, never `null`; `rootHint(rows)`: true exactly when some verdict is `cannot-assess` with the code `no-workspace-root`) and `src/model/profile.ts` (`profileLine(info)`: the two sentences of design 4.8, naming Core's pending-decision summaries verbatim).
     - _Requirements: 1.11, 1.14, 8.3_
     - _Design: Loading, The model_
-  - [ ] 5.2 Tests
+  - [x] 5.2 Tests
     - `[1.11]` `checkSize` is `ok: false` exactly when the size is over the limit and the override is false, and the message holds both numbers; `[1.11]` the override loads.
     - P-W19 (helper half) `[1.14]` `rootOption` returns no `workspaceRoot` key for any blank text (spaces, tabs, newlines) and the trimmed text otherwise, and never `null`; `rootHint` is true exactly when a `no-workspace-root` verdict is present and returns a boolean, never a number.
     - `[8.3]` `profileLine` with empty `versions` says that no behaviour is recorded and how many decisions are pending; with versions it names them and lists the pending summaries.
