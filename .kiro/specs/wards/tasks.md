@@ -355,8 +355,8 @@ Rules for every task:
     - `FORMAT_NAMES` covers every `LoadFormat` and the selector lists "Approval log"; the test helpers and arbitraries carry `declaredTools` and `declaredRow`. A row built from a declared tool shows the plain sentence of 4.16 and keeps the id for "checked against".
     - _Requirements: 1.4, 1.15, 4.16_
 
-- [ ] 39. Golf state in the app (design 7.3; 14.9)
-  - [ ] 39.1 Move Golf state into `AppState.golf`; per-hole text and kept attempts; the table resets per hole
+- [x] 39. Golf state in the app (design 7.3; 14.9)
+  - [x] 39.1 Move Golf state into `AppState.golf`; per-hole text and kept attempts; the table resets per hole
     - _Requirements: 14.8, 14.9_
 
 - [ ] 40. Rule syntax reference (design 7.3; 3.14, 14.10)

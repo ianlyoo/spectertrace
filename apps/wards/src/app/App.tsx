@@ -86,7 +86,7 @@ export function App() {
         </main>
       ) : (
         <main class="app-main" id="golf-main" aria-label="Permission Golf">
-          <Golf />
+          <Golf golf={state.golf} dispatch={dispatch} />
         </main>
       )}
       <footer class="app-footer">

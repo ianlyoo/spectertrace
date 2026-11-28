@@ -2,11 +2,32 @@
 // an action that carries a token; an action with a token other than the latest request's is stale and is ignored.
 import type { Format } from '../core';
 import type { LoadedSession } from '../load/session';
+import type { Attempt } from '../model/golf';
 
 export type Notice =
   | { readonly kind: 'error'; readonly file: string; readonly message: string }
   | { readonly kind: 'ignored'; readonly names: readonly string[] }
   | { readonly kind: 'oversize'; readonly file: string; readonly size: number; readonly limit: number };
+
+// What Permission Golf keeps for one fixture while the page is open (14.9). Nothing here is stored (14.7).
+export interface GolfHoleState {
+  // The rule text in this fixture's editor.
+  readonly text: string;
+  // The attempts that the player kept, in the order kept.
+  readonly kept: readonly Attempt[];
+  // The fewest strokes of a solution seen on this fixture; null until one is.
+  readonly best: number | null;
+}
+
+export interface GolfState {
+  // The chosen fixture id; empty until the player chooses, which means the first fixture.
+  readonly hole: string;
+  readonly headless: boolean;
+  // By fixture id; absent until the fixture is first used.
+  readonly holes: Readonly<Record<string, GolfHoleState>>;
+}
+
+export const EMPTY_HOLE: GolfHoleState = { text: '', kept: [], best: null };
 
 export interface AppState {
   // null until the first load.
@@ -23,6 +44,8 @@ export interface AppState {
   // The token of the latest load request, and whether it is still running (the old table stays while it does).
   readonly loadToken: number;
   readonly busy: boolean;
+  // Permission Golf (14.9): kept with the comparison's state, so that a tab switch loses nothing.
+  readonly golf: GolfState;
 }
 
 export const initialState: AppState = {
@@ -36,6 +59,7 @@ export const initialState: AppState = {
   notice: null,
   loadToken: 0,
   busy: false,
+  golf: { hole: '', headless: false, holes: {} },
 };
 
 export interface RuleTexts {
@@ -62,7 +86,22 @@ export type Action =
   | { readonly type: 'resetIncidentRules'; readonly rules: RuleTexts }
   // "Close": back to the empty state. Both rule texts stay; the log, its root and its format choice go.
   | { readonly type: 'closeSession' }
-  | { readonly type: 'dismissNotice' };
+  | { readonly type: 'dismissNotice' }
+  // Permission Golf (14.9). Each action changes only the fixture it names; none touches the comparison.
+  | { readonly type: 'golfChoose'; readonly hole: string }
+  | { readonly type: 'golfText'; readonly hole: string; readonly text: string }
+  | { readonly type: 'golfMode'; readonly headless: boolean }
+  // Keep the attempt in front of the player. The reducer numbers it.
+  | { readonly type: 'golfKeep'; readonly hole: string; readonly attempt: Omit<Attempt, 'kept'> }
+  // A solution was seen with this many strokes; only a better one changes the state.
+  | { readonly type: 'golfSolved'; readonly hole: string; readonly strokes: number };
+
+function withHole(state: AppState, hole: string, change: (h: GolfHoleState) => GolfHoleState): AppState {
+  const old = state.golf.holes[hole] ?? EMPTY_HOLE;
+  const next = change(old);
+  if (next === old) return state;
+  return { ...state, golf: { ...state.golf, holes: { ...state.golf.holes, [hole]: next } } };
+}
 
 export function appReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -103,6 +142,16 @@ export function appReducer(state: AppState, action: Action): AppState {
       return { ...state, session: null, sampleId: null, workspaceRoot: '', formatOverride: null, notice: null, busy: false };
     case 'dismissNotice':
       return state.notice === null ? state : { ...state, notice: null };
+    case 'golfChoose':
+      return state.golf.hole === action.hole ? state : { ...state, golf: { ...state.golf, hole: action.hole } };
+    case 'golfText':
+      return withHole(state, action.hole, (h) => (h.text === action.text ? h : { ...h, text: action.text }));
+    case 'golfMode':
+      return state.golf.headless === action.headless ? state : { ...state, golf: { ...state.golf, headless: action.headless } };
+    case 'golfKeep':
+      return withHole(state, action.hole, (h) => ({ ...h, kept: [...h.kept, { ...action.attempt, kept: h.kept.length }] }));
+    case 'golfSolved':
+      return withHole(state, action.hole, (h) => (h.best !== null && h.best <= action.strokes ? h : { ...h, best: action.strokes }));
     default:
       return state;
   }

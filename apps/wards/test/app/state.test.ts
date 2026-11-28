@@ -134,3 +134,31 @@ describe('app state', () => {
     expect(appReducer(on, { type: 'setHeadless', value: false })).toEqual(initialState);
   });
 });
+
+describe('[14.9] Golf state', () => {
+  const attempt = { text: 'x', strokes: 1, solution: true, interrupted: 0, stopped: 2 };
+
+  it('texts, kept attempts and best belong to one run, and the comparison is untouched', () => {
+    let s = appReducer(initialState, { type: 'golfText', hole: 'h1', text: 'one' });
+    s = appReducer(s, { type: 'golfText', hole: 'h2', text: 'two' });
+    s = appReducer(s, { type: 'golfKeep', hole: 'h1', attempt });
+    s = appReducer(s, { type: 'golfKeep', hole: 'h1', attempt });
+    s = appReducer(s, { type: 'golfSolved', hole: 'h1', strokes: 3 });
+    s = appReducer(s, { type: 'golfSolved', hole: 'h1', strokes: 5 });
+    s = appReducer(s, { type: 'golfSolved', hole: 'h1', strokes: 2 });
+    expect(s.golf.holes['h1']?.text).toBe('one');
+    expect(s.golf.holes['h2']?.text).toBe('two');
+    expect(s.golf.holes['h1']?.kept.map((a) => a.kept)).toEqual([0, 1]);
+    expect(s.golf.holes['h2']?.kept).toEqual([]);
+    expect(s.golf.holes['h1']?.best).toBe(2);
+    expect(s.golf.holes['h2']?.best).toBeNull();
+    expect({ ...s, golf: initialState.golf }).toEqual(initialState);
+  });
+
+  it('an action that changes nothing returns the same state', () => {
+    const s = appReducer(initialState, { type: 'golfText', hole: 'h1', text: 'one' });
+    expect(appReducer(s, { type: 'golfText', hole: 'h1', text: 'one' })).toBe(s);
+    expect(appReducer(s, { type: 'golfChoose', hole: '' })).toBe(s);
+    expect(appReducer(s, { type: 'golfMode', headless: false })).toBe(s);
+  });
+});

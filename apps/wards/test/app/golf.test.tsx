@@ -193,3 +193,50 @@ describe('[14.5, 14.6, 14.8] the Golf layout (design 5.1)', () => {
     expect(css).toMatch(/\.golf-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
   });
 });
+
+describe('[14.9] Golf state lives for the page session', () => {
+  it('[14.9] solving, keeping and switching to Compare and back loses nothing', async () => {
+    render(<App />);
+    await openGolf();
+    await chooseHole('The release pipeline');
+    typeRules(PIPELINE_SOLUTION);
+    await waitFor(() => expect(scoreText()).toContain('Solved'));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep this attempt' }));
+    await userEvent.click(screen.getByRole('switch', { name: /Headless/ }));
+    await userEvent.click(screen.getByRole('button', { name: GOLF_CLOSE }));
+    expect(screen.queryByLabelText(GOLF_EDITOR_LABEL)).toBeNull();
+    await openGolf();
+    expect((screen.getByLabelText(GOLF_EDITOR_LABEL) as HTMLTextAreaElement).value).toBe(PIPELINE_SOLUTION);
+    expect(screen.getByRole('button', { name: /^The release pipeline/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: /^The release pipeline/ }).textContent).toContain('your best: 1 stroke');
+    expect(within(screen.getByRole('list', { name: 'Kept attempts, best first' })).getAllByRole('listitem')).toHaveLength(1);
+    expect((screen.getByRole('switch', { name: /Headless/ }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('[14.9] each run has its own editor text, and a solved run keeps its best when the text changes', async () => {
+    render(<App />);
+    await openGolf();
+    await chooseHole('The release pipeline');
+    typeRules(PIPELINE_SOLUTION);
+    await waitFor(() => expect(scoreText()).toContain('Solved'));
+    await chooseHole('Keys on disk');
+    expect((screen.getByLabelText(GOLF_EDITOR_LABEL) as HTMLTextAreaElement).value).toBe('');
+    await waitFor(() => expect(scoreText()).toContain('Not solved yet'));
+    expect(screen.getByRole('button', { name: /^The release pipeline/ }).textContent).toContain('your best: 1 stroke');
+    await chooseHole('The release pipeline');
+    expect((screen.getByLabelText(GOLF_EDITOR_LABEL) as HTMLTextAreaElement).value).toBe(PIPELINE_SOLUTION);
+    typeRules('');
+    await waitFor(() => expect(scoreText()).toContain('Not solved yet'));
+    expect(screen.getByRole('button', { name: /^The release pipeline/ }).textContent).toContain('your best: 1 stroke');
+  });
+
+  it('[14.9] an open explanation is closed when another run is chosen', async () => {
+    render(<App />);
+    await openGolf();
+    const chips = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.golf-row .verdict.chip')];
+    await userEvent.click(chips()[1] as HTMLElement);
+    expect(chips().filter((c) => c.getAttribute('aria-expanded') === 'true')).toHaveLength(1);
+    await chooseHole('Keys on disk');
+    expect(chips().filter((c) => c.getAttribute('aria-expanded') === 'true')).toHaveLength(0);
+  });
+});
