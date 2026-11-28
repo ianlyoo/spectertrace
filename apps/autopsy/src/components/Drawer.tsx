@@ -156,6 +156,16 @@ function Facts({ event, session, outcome }: { event: Event; session: SessionMode
       <dd>{timeText(event.time)}</dd>
       <dt>Order</dt>
       <dd class="num">{event.order}</dd>
+      {event.kind === 'hook_run' ? (
+        <>
+          <dt>Hook name</dt>
+          <dd>{event.data.hookName ?? 'not recorded'}</dd>
+          <dt>Action type</dt>
+          <dd>{event.data.actionType ?? 'not recorded'}</dd>
+          <dt>Status</dt>
+          <dd>{event.data.status ?? 'not recorded'}</dd>
+        </>
+      ) : null}
       {tool !== null ? (
         <>
           <dt>Tool</dt>
