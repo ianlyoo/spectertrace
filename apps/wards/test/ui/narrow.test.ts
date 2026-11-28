@@ -32,15 +32,22 @@ describe('narrow layout, below 720 px (design 5.1)', () => {
     expect(rule('.purpose')?.body).toMatch(/clip-path/);
   });
 
-  it('[11.7] the file bar is two lines: the facts, then one row of actions, and the settings open under the bar', () => {
+  it('[11.7] the file bar is the facts, then a row of actions that wraps between buttons, and the settings open under the bar', () => {
     expect(decl(rule('.file-bar-actions')?.body ?? '', 'flex')).toMatch(/100%/);
-    expect(decl(rule('.file-bar-actions')?.body ?? '', 'flex-wrap')).toBe('nowrap');
+    expect(decl(rule('.file-bar-actions')?.body ?? '', 'flex-wrap')).toBe('wrap');
     expect(decl(rule('.log-settings')?.body ?? '', 'position')).toBe('static');
   });
 
-  it('[7.10] the strip is about 36 px and its label and note are visually hidden, not removed', () => {
-    expect(decl(rule('.region-strip')?.body ?? '', 'min-height')).toBe('36px');
-    expect(rule('.region-strip h2')?.body).toMatch(/clip-path/);
-    expect(decl(rule('.strip-cell')?.body ?? '', 'height')).toBe('28px');
+  it('[11.17] below 720 px the strip is not sticky and keeps its heading, note and cell numbers visible', () => {
+    expect(decl(rule('.region-strip')?.body ?? '', 'position')).toBe('static');
+    expect(rule('.region-strip h2')?.body).not.toMatch(/clip-path/);
+    expect(rule('.strip-note')?.body ?? '').not.toMatch(/clip-path/);
+    expect(rule('.strip-cell')?.body ?? '').not.toMatch(/grid-template-rows:\s*1fr/);
+  });
+
+  it('[11.7] the file bar actions never break a label inside a word', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
+    const nowrap = parseRules(css).find((r) => /\.file-bar-actions button/.test(r.selector) && r.context.length === 0);
+    expect(nowrap?.body).toMatch(/white-space:\s*nowrap/);
   });
 });

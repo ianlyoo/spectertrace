@@ -794,6 +794,12 @@ label.file-btn:focus-within {
   font-size: var(--text-sm);
 }
 
+.file-bar-actions button,
+.file-bar-actions label,
+.file-bar-actions summary {
+  white-space: nowrap;
+}
+
 .file-bar-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1372,7 +1378,7 @@ button.chip[aria-expanded='true'] .chip-chevron {
   /* The file bar is two lines: the facts, then the three actions. The settings panel opens under the whole bar. */
   .file-bar-actions {
     flex: 1 0 100%;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .log-settings {
@@ -1450,26 +1456,32 @@ button.chip[aria-expanded='true'] .chip-chevron {
     clip-path: inset(50%);
   }
 
+  /* 11.17: below 720 px the strip is not sticky, so it never floats over the editors, and it keeps its heading and the
+     request number of every cell. */
   .region-strip {
-    gap: 8px;
-    min-height: 36px;
-    padding: 4px 12px;
+    position: static;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 12px;
   }
 
-  .region-strip h2,
-  .strip-foot,
-  .strip-note {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .region-strip h2 {
+    flex: 1 0 100%;
+  }
+
+  .strip-wrap {
+    flex: 1 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
   }
 
   .strip-cell {
-    grid-template-rows: 1fr;
-    height: 28px;
+    min-width: 32px;
+  }
+
+  .strip-note {
+    text-align: left;
   }
 
   .results-table tr.why-row {

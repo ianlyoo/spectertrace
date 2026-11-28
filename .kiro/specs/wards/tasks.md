@@ -371,12 +371,12 @@ Rules for every task:
   - [x] 42.1 `plain`, `CheckedAgainst`, refused-file explanation, copy reasons, singular and plural
     - _Requirements: 3.4a, 4.7, 9.2, 9.3_
 
-- [ ] 43. Narrow layout fixes (design 5.1; 11.7, 11.17)
-  - [ ] 43.1 File bar actions that do not wrap mid-word; the strip labelled and not sticky below 720 px
+- [x] 43. Narrow layout fixes (design 5.1; 11.7, 11.17)
+  - [x] 43.1 File bar actions that do not wrap mid-word; the strip labelled and not sticky below 720 px
     - _Requirements: 11.7, 11.17_
 
-- [ ] 44. Request words, editor sizing, the first screen and long lines (design 5.1; 4.17, 3.15, 3.16, 11.14)
-  - [ ] 44.1 What a write adds; editors that size to content; five rows in one 1920x1080 view; long lines scroll inside the editor
+- [x] 44. Request words, editor sizing, the first screen and long lines (design 5.1; 4.17, 3.15, 3.16, 11.14)
+  - [x] 44.1 What a write adds; editors that size to content; five rows in one 1920x1080 view; long lines scroll inside the editor
     - _Requirements: 3.15, 3.16, 4.17, 11.14_
 
 - [x] 45. Smoke test waits for transitions (11.16)

@@ -11,7 +11,11 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   mkdirSync('test-results/screens', { recursive: true });
   // 11.16: verdict chips, rows and the strip transition colour and height; measure and capture only when they are done.
   const settle = async (): Promise<void> => {
-    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))).then(() => undefined));
+    // Only finite animations are waited for (a looping one never finishes), and never for more than two seconds.
+    await page.evaluate(() => {
+      const finite = document.getAnimations().filter((a) => (a.effect?.getComputedTiming().endTime ?? 0) !== Infinity);
+      return Promise.race([Promise.all(finite.map((a) => a.finished.catch(() => undefined))).then(() => undefined), new Promise<void>((resolve) => setTimeout(resolve, 2000))]);
+    });
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   };
   const shot = async (name: string): Promise<void> => {
@@ -34,6 +38,20 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
     expect(sizes.scroll, `page is ${sizes.scroll}px wide in a ${sizes.client}px viewport`).toBeLessThanOrEqual(sizes.client);
   };
   await noHorizontalScroll();
+
+  // 11.7, 11.17: on a phone no button label breaks inside a word, and the strip is labelled and does not float over the page.
+  if (info.project.name.startsWith('phone')) {
+    const close = page.getByRole('button', { name: 'Close' });
+    expect((await close.boundingBox())?.height ?? 99, 'Close stays on one line').toBeLessThan(48);
+    await expect(page.locator('#strip h2')).toBeVisible();
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('#strip') as HTMLElement).position)).toBe('static');
+    await expect(page.locator('#strip .strip-cell').first()).toContainText('1');
+    // A long line scrolls inside the editor and not the page.
+    await page.locator('#rules-A').fill(`# ${'a long comment '.repeat(20)}\nrules:\n`);
+    await noHorizontalScroll();
+    expect(await page.evaluate(() => { const t = document.querySelector('#rules-A') as HTMLTextAreaElement; return t.scrollWidth > t.clientWidth; })).toBe(true);
+    await page.locator('#rules-A').fill('');
+  }
 
   const point = page.locator('tr.point-row');
   const expectReadmePoint = async (a: string, b: string): Promise<void> => {
