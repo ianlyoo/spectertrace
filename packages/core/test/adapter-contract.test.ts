@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -70,30 +71,37 @@ describe('adapter contract: it catches a broken adapter (12.1)', () => {
 });
 
 describe('the hook for a new adapter (12.3, 12.4)', () => {
-  const hookPath = join(root, '../../.kiro/hooks/new-adapter-contract.kiro.hook');
-  const hook = JSON.parse(readText(hookPath)) as {
-    enabled?: unknown;
-    when?: { type?: unknown; patterns?: unknown };
-    then?: { type?: unknown; prompt?: unknown };
-  };
+  const hookPath = join(root, '../../.kiro/hooks/new-adapter-contract.json');
+  const file = JSON.parse(readText(hookPath)) as { version?: unknown; hooks?: unknown };
+  const hooks = file.hooks as { name?: unknown; enabled?: unknown; trigger?: unknown; matcher?: unknown; action?: { type?: unknown; prompt?: unknown } }[];
+  const hook = hooks[0] ?? {};
 
-  it('[12.3] is enabled and fires on a file save under the adapters folder', () => {
-    expect(hook.enabled).toBe(true);
-    expect(hook.when?.type).toBe('fileEdited');
-    expect(hook.when?.patterns).toEqual(['packages/core/src/adapters/*.ts']);
+  it('[12.3] is a v1 hook file with one enabled hook that fires on the agent creating a file under the adapters folder', () => {
+    expect(file.version).toBe('v1');
+    expect(Array.isArray(file.hooks)).toBe(true);
+    expect(hooks).toHaveLength(1);
+    expect(typeof hook.name).toBe('string');
+    expect(hook.enabled === undefined || hook.enabled === true).toBe(true);
+    expect(hook.trigger).toBe('PostFileCreate');
+    const matcher = new RegExp(String(hook.matcher));
+    expect(matcher.test('packages/core/src/adapters/approval-log.ts')).toBe(true);
+    expect(matcher.test('packages/core/src/adapters/nested/x.ts')).toBe(false);
+    expect(matcher.test('packages/core/src/adapters/approval-log.json')).toBe(false);
+    expect(matcher.test('packages/core/src/other/approval-log.ts')).toBe(false);
   });
 
-  it('[12.4] is not a manual trigger', () => {
-    expect(JSON.stringify(hook.when).toLowerCase()).not.toContain('manual');
-    expect(hook.when?.type).not.toMatch(/manual|userTriggered/i);
+  it('[12.4] is not a manual trigger, and the legacy file is gone', () => {
+    expect(String(hook.trigger)).not.toMatch(/manual|userTriggered/i);
+    expect(existsSync(join(root, '../../.kiro/hooks/new-adapter-contract.kiro.hook'))).toBe(false);
   });
 
   it('[12.3] asks the agent to act, and its prompt names the contract file, lineAt, validateEvents, the manifest and loadLog', () => {
-    expect(hook.then?.type).toBe('askAgent');
-    const prompt = String(hook.then?.prompt);
+    expect(hook.action?.type).toBe('agent');
+    const prompt = String(hook.action?.prompt);
     for (const name of ['packages/core/test/support/adapterContract.ts', 'lineAt', 'validateEvents', 'manifest.json', 'loadLog']) {
       expect(prompt, name).toContain(name);
     }
+    expect(prompt).toContain('stop and do nothing');
   });
 
   it('[12.3] the contract file that the prompt names exists', () => {
