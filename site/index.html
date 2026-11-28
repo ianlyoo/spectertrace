@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="SpecterTrace replays a Kiro agent's run, then tests a permission rule against it before you trust it." />
+    <title>SpecterTrace</title>
+    <link rel="stylesheet" href="./site.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>SpecterTrace</h1>
+      <p class="lede">Replay a Kiro agent's run, then test a permission rule against it before you trust it.</p>
+    </header>
+    <main>
+      <div class="apps">
+        <section aria-labelledby="autopsy-h">
+          <img src="./img/autopsy.png" width="1920" height="1080" alt="Autopsy, the light app, with the Incident loaded: a timeline of tool calls with the cursor on the .gitignore write marked as the moment, and its source record in the drawer below." />
+          <h2 id="autopsy-h">Autopsy</h2>
+          <p>Scrub through one recorded session to the moment that mattered. Tool calls, approvals and hook firings share one timeline, each with its source record and who decided.</p>
+          <p><a href="./autopsy/">Open Autopsy</a></p>
+        </section>
+        <section aria-labelledby="wards-h">
+          <img src="./img/wards.png" width="1920" height="1080" alt="Wards, the dark app, with the Incident loaded in headless mode: two rule editors above a table of five recorded requests, where rule A is unanswered and rule B allows the README write, the first point the rules differ." />
+          <h2 id="wards-h">Wards</h2>
+          <p>Paste a permissions.yaml and two candidate rules. See what each would have done to the same recorded requests, and where the run first differs.</p>
+          <p><a href="./wards/">Open Wards</a></p>
+        </section>
+      </div>
+      <section class="skeleton" aria-labelledby="core-h">
+        <h2 id="core-h">One skeleton</h2>
+        <p>Both apps are built on <code>packages/core</code>: adapters for the IDE session file and the CLI stream, a deterministic replay, a permissions evaluator checked against Kiro, and a sanitizer. Read <a href="https://github.com/ianlyoo/spectertrace#how-we-used-kiro">How we used Kiro</a>.</p>
+      </section>
+    </main>
+    <footer>
+      <p><a href="https://github.com/ianlyoo/spectertrace">Source</a> · MIT · built with Kiro for Kiroween 2026</p>
+    </footer>
+  </body>
+</html>
