@@ -14,9 +14,10 @@ describe('[3.4a, 4.7] plain words for Core messages', () => {
     expect(p.ids).toEqual(['CT-FILE-001', 'CT-FILE-003', 'CT-FILE-005', 'P1']);
   });
 
-  it('agrees the number with the noun', () => {
-    expect(plain('the most restrictive effect among the 1 rule that apply is ask').text).toBe('the most restrictive effect among the 1 rule that applies is ask');
-    expect(plain('the most restrictive effect among the 3 rules that apply is ask').text).toBe('the most restrictive effect among the 3 rules that apply is ask');
+  it('removes an id that ends a bracketed note', () => {
+    const p = plain('did not find expected key (Kiro refuses a file like this and denies every tool call until it is fixed: CT-FILE)');
+    expect(p.text).toBe('did not find expected key (Kiro refuses a file like this and denies every tool call until it is fixed)');
+    expect(p.ids).toEqual(['CT-FILE']);
   });
 
   it('leaves text without ids unchanged', () => {

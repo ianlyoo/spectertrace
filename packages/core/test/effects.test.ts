@@ -153,7 +153,7 @@ describe('precedence (5.4)', () => {
   });
 
   it('[5.4] the reason counts the rules that apply and names the winning effect', () => {
-    expect(effect(run([rule({ effect: 'deny' })])).reason).toBe('the most restrictive effect among the 1 rule that apply is deny');
+    expect(effect(run([rule({ effect: 'deny' })])).reason).toBe('the most restrictive effect among the 1 rule that applies is deny');
     expect(effect(run([rule({ effect: 'deny' }), rule({ scope: 'u', effect: 'allow' })])).reason).toMatch(/among the 2 rules that apply is deny/);
   });
 });

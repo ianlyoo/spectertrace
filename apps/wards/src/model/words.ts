@@ -43,7 +43,7 @@ export function requestWords(row: Row, event: Event | undefined, args: JsonObjec
     {
       if (path === null) return 'write to an unknown path';
       const added = addedText(event, args);
-      return added === null ? `write to ${path}` : `write to ${path} (adds ${added})`;
+      return added === null ? `write to ${path}` : `write to ${path} (adds ${/\s/.test(added) ? `"${added}"` : added})`;
     }
     case 'fs_read':
       return path === null ? 'read from an unknown path' : `read ${path}`;

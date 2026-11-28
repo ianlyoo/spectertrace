@@ -21,4 +21,4 @@ export const EXAMPLE_EXCLUDE_NOTE = 'Allows every write except those under docs/
 export const WINNER_TEXT = 'When several rules cover a call, deny beats ask and ask beats allow. When none does, Kiro\'s built-in default applies. In a headless run nobody can answer an ask, so that call does not run.';
 
 export const SYNTAX_SUMMARY = 'Rule syntax';
-export const RULES_PLACEHOLDER = 'Write rules here, for example capability fs_write with effect ask. Open "Rule syntax" for the fields.';
+export const RULES_PLACEHOLDER = 'Write rules here.\nSee "Rule syntax" below.';

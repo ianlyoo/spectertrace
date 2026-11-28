@@ -23,5 +23,6 @@ describe('[4.17] what a write adds', () => {
     expect(words).toBe('write to /w/.gitignore (adds /.kiro/)');
     expect(splitRequest(words)).toEqual({ verb: 'write to ', rest: '/w/.gitignore', extra: ' (adds /.kiro/)' });
     expect(requestWords(row, call({}))).toBe('write to /w/.gitignore');
+    expect(requestWords(row, call({ oldStr: 'x', newStr: 'x\nA small demo.' }))).toBe('write to /w/.gitignore (adds "A small demo.")');
   });
 });

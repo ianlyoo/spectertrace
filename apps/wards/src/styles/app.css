@@ -529,7 +529,7 @@ button.target.tab[aria-current='page'] {
 
 .syntax-fields > div {
   display: grid;
-  grid-template-columns: 8ch minmax(0, 1fr);
+  grid-template-columns: 11ch minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -540,6 +540,7 @@ button.target.tab[aria-current='page'] {
 
 .syntax-fields dt {
   color: var(--color-text);
+  white-space: nowrap;
 }
 
 .syntax-note,
@@ -1444,8 +1445,11 @@ button.chip[aria-expanded='true'] .chip-chevron {
   }
 
   .point-row > td,
-  .point-row > th {
+  .point-row > th,
+  .point-row > :first-child,
+  .point-row > :last-child {
     border: 0;
+    border-radius: 0;
   }
 
   .num-cell {
@@ -1810,5 +1814,11 @@ button.target.golf-hole[aria-pressed='true'] {
   .results-table .source-pointer {
     display: inline-block;
     margin: 0 0 0 14px;
+  }
+
+  /* A pill after the pointer keeps a clear gap from it. */
+  .results-table .source-pointer + .badge,
+  .results-table .source-pointer + .point-text {
+    margin-left: 12px;
   }
 }
