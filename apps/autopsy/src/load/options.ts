@@ -1,6 +1,6 @@
 // The sample chooser entries: Core samples first (from `bundledSamples`), then Autopsy samples (manifest).
 // Core's sample text is used as it is and never copied into this app (3.7).
-import { bundledSamples } from '../core';
+import { bundledSamples, loadSampleText as loadCoreSampleText } from '../core';
 import type { SampleInfo, Provenance } from '../session/build';
 import { SAMPLES, loadSampleText, provenanceLabel } from './samples';
 
@@ -23,7 +23,7 @@ export function sampleOptions(): SampleOption[] {
     fileLabel: s.fileLabel,
     description: s.description,
     moment: s.moment,
-    loadText: () => Promise.resolve(s.text),
+    loadText: () => loadCoreSampleText(s),
   }));
   const own: SampleOption[] = SAMPLES.map((s) => ({
     id: s.id,

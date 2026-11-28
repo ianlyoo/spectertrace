@@ -8,7 +8,7 @@ import * as facade from '../src/core';
 const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'core.ts'), 'utf8');
 const code = source.replace(/^\s*\/\/.*$/gm, '');
 
-const VALUES = ['bundledSamples', 'coalesceChunks', 'createTimeline', 'lineAt', 'loadLog', 'reduceTimeline', 'validateEvents'];
+const VALUES = ['bundledSamples', 'coalesceChunks', 'createTimeline', 'lineAt', 'loadLog', 'loadSampleText', 'reduceTimeline', 'validateEvents'];
 const FORBIDDEN = ['detectFormat', 'parseSessionJsonl', 'parseAcpStream'];
 
 function names(clause: string): string[] {

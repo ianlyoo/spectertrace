@@ -1,7 +1,7 @@
 // The only module in Autopsy that imports '@spectertrace/core'. Everything else imports from here.
 // `lineAt` (replay-core 29a) gives the raw text of a source pointer.
 
-export { bundledSamples, coalesceChunks, createTimeline, lineAt, loadLog, reduceTimeline, validateEvents } from '@spectertrace/core';
+export { bundledSamples, coalesceChunks, createTimeline, lineAt, loadLog, loadSampleText, reduceTimeline, validateEvents } from '@spectertrace/core';
 
 export type {
   Actor,
