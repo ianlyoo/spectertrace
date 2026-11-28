@@ -78,7 +78,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         load: { phase: 'reading', label: action.label, token: action.token },
         pending: null,
-        notice: null,
+        notice: state.notice?.type === 'ignored-files' ? state.notice : null,
         announcement: loadingAnnouncement(action.label),
       };
     case 'sessionLoaded':
@@ -91,7 +91,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         activeIssue: null,
         load: { phase: 'idle', label: null, token: state.load.token },
         pending: null,
-        notice: null,
+        notice: state.notice?.type === 'ignored-files' ? state.notice : null,
         announcement: loadAnnouncement(action.session),
       };
     case 'loadFailed':

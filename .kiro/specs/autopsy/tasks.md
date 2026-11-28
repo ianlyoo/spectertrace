@@ -164,15 +164,15 @@ Rules for every task:
 - [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise. Also confirm with the user whether Core now exports `lineAt` and `DeciderBasis` (replay-core 29a, 29c), and which of the waiting parts (P-1, `deciders.ts`, raw record view) can start.
 
-- [ ] 13. Loading (needs 9.1)
-  - [ ] 13.1 Add `src/load/loader.ts` and wire state into `App.tsx`
+- [x] 13. Loading (needs 9.1)
+  - [x] 13.1 Add `src/load/loader.ts` and wire state into `App.tsx`
     - `loader.start(source, { override })` with a monotonic token: size gate, `file.text()` or the sample's text (a Core sample's `text`, or an Autopsy sample's lazy loader), `nextPaint()` yield, `buildSession` (which calls `loadLog`), dispatch. The loader has no detection or adapter code. `loader.rebuild(choice)` rebuilds from retained text with no file read. Read error and build failure dispatch `loadFailed` with fixed text naming the file. Move focus to the summary heading after success and to the notice after failure. `App.tsx` owns `useReducer(appReducer)`.
     - _Requirements: 1.1, 1.3, 1.4, 1.9, 1.10, 1.11, 1.12, 1.13, 1.15, 8.11_
     - _Design: Data flow_
-  - [ ] 13.2 Load controls and notices
+  - [x] 13.2 Load controls and notices
     - Add `LoadControls` (file picker with label, sample chooser showing `name (provenance)` for Core samples (from `bundledSamples`, labelled `synthetic` or `sanitized from a real Kiro session`) first and then Autopsy samples, Format selector `Auto | Session JSONL | ACP stream`), `DropOverlay` (drag enter/leave with nesting counter, first file loaded, others ignored with notice), `NoticeBar` (errors, ignored files, oversize prompt with sizes, "Load anyway" and "Cancel"), loading state that keeps the previous session visible, "Try as ACP stream" retry offer after fallback. Mount these in the header region of `App.tsx`.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 1.9, 1.10, 1.11, 1.13, 1.14, 1.15, 3.3, 9.3, 9.4, 11.3, 11.4_
-  - [ ] 13.3 Tests for loading
+  - [x] 13.3 Tests for loading
     - Named tests: `[1.8]` three files dropped loads the first and says two were ignored; `[1.9]` rejecting `file.text()` names the file and keeps the previous session; `[1.10]` lowered limit shows sizes, Cancel keeps the previous session; `[1.15]` Load anyway loads; `[1.11]` deferred promise shows the loading state with the previous session visible; `[1.6]` drag state on and off with nested events; `[1.14]` unknown content falls back to Session JSONL and offers the retry; `[1.13]` selector rebuilds the open file; `[8.11]` thrown adapter shows an error naming the file and keeps the previous session.
     - P-6 `[1.2, 1.12, 13.3]` picking, dropping and sample choice with equal text and label give equal sessions (ignoring `origin` and `sample`).
     - P-22 `[9.4, 11.4]` file picker, sample chooser and Format selector are present and enabled in every state (none, loading, loaded, empty, all rejected, error, oversize).
