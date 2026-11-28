@@ -14,7 +14,7 @@ export interface TopBarProps extends Omit<LoadControlsProps, 'id' | 'open' | 'sa
 
 const CONTROLS_ID = 'top-controls';
 
-/** One row: wordmark, the open session as the title, then the controls. Below 1100 px the controls sit behind "Open". */
+/** One row: wordmark, the open session as the title, then the controls. Below 1100 px the controls sit behind "Menu". */
 export function TopBar(props: TopBarProps) {
   const [open, setOpen] = useState(false);
   const { session, headingRef, loadingLabel, ...controls } = props;
@@ -25,8 +25,8 @@ export function TopBar(props: TopBarProps) {
         <h1>Autopsy</h1>
       </div>
       <SessionSummary session={session} headingRef={headingRef} loadingLabel={loadingLabel} />
-      <button type="button" class="menu-toggle" aria-expanded={open} aria-controls={CONTROLS_ID} aria-label="Open menu" onClick={() => setOpen(!open)}>
-        <span>Open</span>
+      <button type="button" class="menu-toggle" aria-expanded={open} aria-controls={CONTROLS_ID} onClick={() => setOpen(!open)}>
+        <span>Menu</span>
         <Icon name="chevron" />
       </button>
       <LoadControls {...controls} id={CONTROLS_ID} open={open} sampleId={session?.sample?.id ?? ''} />

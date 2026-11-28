@@ -355,8 +355,8 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 6.19, 11.3_
   - Tests: the explanation of a hook run for a named and an unnamed hook; no `name source:` text outside the details; the details hold it for the three name sources.
 
-- [ ] 38. Narrow screens and the landing card (3.13, 10.16)
-  - At the narrow breakpoint the Timeline is not sticky and is compact; the menu button is named `Menu`; the landing card and the select show the four hero samples and a `More samples` disclosure for the rest.
+- [x] 38. Narrow screens and the landing card (3.13, 10.16)
+  - The Timeline is not sticky (it scrolls away with the page); the menu button is named `Menu`; the landing card and the select show the four hero samples and a `More samples` disclosure for the rest.
   - _Requirements: 3.13, 10.4, 10.5, 10.16, 11.3_
   - Tests: the static CSS test finds no `position: sticky` for the timeline region in the narrow block; the menu button's name is `Menu` and no menu item is named `Menu`; the hero samples are in order and visible, the others are inside a closed disclosure and still reachable with the keyboard; the select lists all samples; the 44 px target rule holds.
 

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { Format } from '../session/build';
 import { optionText } from '../load/options';
 import type { SampleOption } from '../load/options';
-import { REPO_URL, WARDS_HREF } from '../app/constants';
+import { HERO_SAMPLE_IDS, REPO_URL, WARDS_HREF } from '../app/constants';
 import { Icon } from './Icon';
 
 export interface LoadControlsProps {
@@ -98,11 +98,20 @@ export function LoadControls(props: LoadControlsProps) {
         }}
       >
         <option value="">Choose a sample</option>
-        {props.samples.map((s) => (
-          <option key={s.id} value={s.id}>
-            {optionText(s)}
-          </option>
-        ))}
+        <optgroup label="Samples">
+          {props.samples.filter((s) => HERO_SAMPLE_IDS.includes(s.id)).map((s) => (
+            <option key={s.id} value={s.id}>
+              {optionText(s)}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="More samples">
+          {props.samples.filter((s) => !HERO_SAMPLE_IDS.includes(s.id)).map((s) => (
+            <option key={s.id} value={s.id}>
+              {optionText(s)}
+            </option>
+          ))}
+        </optgroup>
       </Select>
       {props.canRetryAsAcp ? (
         <button type="button" onClick={() => props.onFormat('acp-stream')}>

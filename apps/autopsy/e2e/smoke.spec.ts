@@ -11,7 +11,7 @@ const sample = manifest.find((e) => e.provenance === 'synthetic')!;
 const URL = '/spectertrace/autopsy/';
 /** Core's real sample and the id of the tool call that is its Moment (replay-core task 49). */
 const REAL = { id: 'real-t45-approval-log', toolCallId: 'toolu_bdrk_013bdZ7cW9xFFJUYGxk15twA' };
-/** The controls sit behind the "Open menu" button below this width (the CSS breakpoint). */
+/** The controls sit behind the "Menu" button below this width (the CSS breakpoint). */
 const WIDE = 1100;
 
 async function noHorizontalScroll(page: Page): Promise<void> {
@@ -22,9 +22,9 @@ async function noHorizontalScroll(page: Page): Promise<void> {
 /** Chooses a sample with the Sample select, opening the menu first on a narrow screen. */
 async function chooseSample(page: Page, id: string): Promise<void> {
   const width = page.viewportSize()!.width;
-  if (width < WIDE) await page.getByRole('button', { name: 'Open menu' }).click();
+  if (width < WIDE) await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByLabel('Sample').selectOption(id);
-  if (width < WIDE) await page.getByRole('button', { name: 'Open menu' }).click();
+  if (width < WIDE) await page.getByRole('button', { name: 'Menu' }).click();
 }
 
 async function checkAtSize(page: Page, width: number, height: number, problems: string[]): Promise<void> {

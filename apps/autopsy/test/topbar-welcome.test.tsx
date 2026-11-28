@@ -60,7 +60,7 @@ describe('top bar', () => {
 
   it('[13.11] the controls and the narrow toggle are both in the DOM, and the toggle follows aria-expanded', async () => {
     renderApp();
-    const toggle = screen.getByRole('button', { name: 'Open menu' });
+    const toggle = screen.getByRole('button', { name: 'Menu' });
     const group = document.getElementById(toggle.getAttribute('aria-controls')!)!;
     expect(group.contains(sampleSelect())).toBe(true);
     expect(group.contains(screen.getByLabelText('Format'))).toBe(true);
