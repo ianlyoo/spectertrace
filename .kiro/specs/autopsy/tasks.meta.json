@@ -208,6 +208,30 @@
         "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
         "timestamp": 1795418993289
       }
+    ],
+    "7.1 Add `src/core.ts`": [
+      {
+        "executionId": "21d4e3e9-a096-4298-b6a4-1d71f58b4bf7",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795425533275
+      },
+      {
+        "executionId": "a05a4798-91e9-4be3-90a6-d0e659676f7c",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795877607078
+      },
+      {
+        "executionId": "a05a4798-91e9-4be3-90a6-d0e659676f7c",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795877802861
+      }
+    ],
+    "7. Core facade (START NOW: every name below is exported on the branch)": [
+      {
+        "executionId": "a05a4798-91e9-4be3-90a6-d0e659676f7c",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795877802901
+      }
     ]
   }
 }

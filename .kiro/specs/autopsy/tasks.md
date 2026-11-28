@@ -89,8 +89,8 @@ Rules for every task:
     - Add `test/repo-checks/manifest.test.ts`: every fixture file other than the manifest has one entry and every entry's file exists (3.7, 3.8); every provenance is one of the two allowed strings (3.8); every sanitized entry has a `sanitize` block; both formats present (3.1); the union of `covers` tags includes the 3.2 list; the checker functions fail on defective temporary directories; `node scripts/scan.mjs fixtures` exits 0 (3.9).
     - _Requirements: 3.1, 3.3, 3.7, 3.8, 3.9, 13.9_
 
-- [ ] 7. Core facade (START NOW: every name below is exported on the branch)
-  - [ ] 7.1 Add `src/core.ts`
+- [x] 7. Core facade (START NOW: every name below is exported on the branch)
+  - [x] 7.1 Add `src/core.ts`
     - Re-export only what Autopsy uses, under the names Core exports: the values `loadLog`, `bundledSamples`, `createTimeline`, `reduceTimeline`, `coalesceChunks`, `validateEvents`; the types `Event`, `EventKind`, `Actor`, `Decider`, `SourcePointer`, `TimelineState`, `TimelineAction`, `TrailEntry`, `DisplayItem`, `LoadedLog`, `LoadFormat`, `Format`, `Rejected`, `Warning`, `RunStatus`, `UnsupportedSchema`, `BundledSample`, `SampleMoment`, and the kind-specific Event and data types that later tasks use. Build Core first (`npm run build -w packages/core`). Do not re-export `lineAt` or `DeciderBasis` until Core exports them (replay-core 29a, 29c); add them in the task that first needs them. Do not re-export `detectFormat`, `parseSessionJsonl` or `parseAcpStream`.
     - _Requirements: 12.4, 13.14_
     - _Design: Dependencies on core_
