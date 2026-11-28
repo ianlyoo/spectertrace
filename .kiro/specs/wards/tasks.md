@@ -118,11 +118,11 @@ Rules for every task:
     - Unit tests: `[6.2]` accepted by user, by policy, decider not shown; `[6.3]` rejected by user, an unresolved request and a cancelled request (`replay-core` 3.16) both read "recorded: asked, no answer in the log"; `[6.4]` a call with a successful result reads "the call ran"; `[4.3]` a row with no Request names the tool and the reason.
     - _Requirements: 4.3, 4.12, 6.2, 6.3, 6.4, 6.5_
 
-- [ ] 9. Divergence point, counts and strip (START NOW; takes plain rows)
-  - [ ] 9.1 Add `src/model/point.ts`, `summary.ts`, `strip.ts`
+- [x] 9. Divergence point, counts and strip (START NOW; takes plain rows)
+  - [x] 9.1 Add `src/model/point.ts`, `summary.ts`, `strip.ts`
     - `pointOf(rows, firstDifference, mode)` (design 4.4); `countUpTo(rows, point)` receiving only `rows.slice(0, point.index + 1)`; `sentences(counted, point)` for the cases of design 4.5; `buildStrip(rows, point, capacity)` for design 4.6 (groups, the point as its own cell, the fixed label `outcome unknown from here` after the point and no other text there, accessible names "request K to L of N: label").
     - _Requirements: 4.9, 4.10, 5.1 to 5.7, 7.1 to 7.7, 7.10_
-  - [ ] 9.2 Tests
+  - [x] 9.2 Tests
     - P-W8 `[7.2, 7.3, 4.10]` in interactive mode the point is `firstDifference`; in headless it is the smaller of that and the first row with an `unanswered` verdict on either side, with the reason of the smaller one (`differ` when both are the same row); there is at most one point; a `cannot-assess` row is never a point and never counted as `differs`.
     - P-W6 `[5.6, 13.7]` every number the summary holds equals a recount over the rows it names, and `n` equals `rows.length`.
     - P-W7 (function half) `[5.3, 5.7, 7.4]` changing any verdict, `differs`, `comparable` or reason of any row after the point leaves the counts, the sentence and every strip cell at or before the point unchanged, and the strip cells after it carry the fixed label only.

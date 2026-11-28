@@ -17,12 +17,17 @@ describe('root option and hint', () => {
     );
     fc.assert(
       fc.property(fc.string({ minLength: 1, maxLength: 30 }), blank, blank, (core, pre, post) => {
-        const r = rootOption(`${pre}${core}${post}`);
+        const text = `${pre}${core}${post}`;
+        const r = rootOption(text);
         expect(r.workspaceRoot === null).toBe(false);
-        expect(r.workspaceRoot).toBe(`${pre}${core}${post}`.trim());
-        if (core.trim() === '') expect(r).toEqual({});
+        if (text.trim() === '') expect(r).toEqual({});
+        else expect(r.workspaceRoot).toBe(text.trim());
       }),
     );
+  });
+
+  it('[1.14] regression: whitespace-only text from a non-empty draw is blank', () => {
+    expect(rootOption(' ')).toEqual({});
   });
 
   it('P-W19 [1.14] rootHint is true exactly when a no-workspace-root verdict is present, and is a boolean', () => {
