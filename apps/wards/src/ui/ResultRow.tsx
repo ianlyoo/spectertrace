@@ -1,5 +1,6 @@
 import { Component } from 'preact';
 import type { SourcePointer } from '../core';
+import { POINT_TEXT_DIFFER } from '../model/point';
 import type { RowView } from '../model/view';
 import { VerdictChip, WhyBody } from './VerdictCell';
 
@@ -65,7 +66,8 @@ export class ResultRow extends Component<ResultRowProps, RowState> {
               )}
             </span>
             <small class="source-pointer">{sourceText(row.source)}</small>
-            {row.differs ? <span class="badge">differs</span> : null}
+            {/* The point's own marker already says that A and B differ (4.11). */}
+            {row.differs && pointText !== POINT_TEXT_DIFFER ? <span class="badge">differs</span> : null}
             {pointText === null ? null : <span class="point-text">{pointText}</span>}
             {row.comparable || row.notComparableReason === null ? null : <small class="not-comparable">not comparable: {row.notComparableReason}</small>}
           </th>

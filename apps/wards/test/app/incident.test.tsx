@@ -29,8 +29,31 @@ describe('the Incident in the app', () => {
     expect(within(item).getByText('synthetic')).toBeTruthy();
     const caption = document.querySelector('#results .incident-caption') as HTMLElement;
     expect(within(caption).getByText('synthetic')).toBeTruthy();
-    expect(caption.textContent).toContain('A trusted headless run did this: the file writes ran with no prompt.');
+    expect(caption.textContent).toContain('A trusted headless run edited README.md and appended /.kiro/ to .gitignore, with no prompt.');
     expect(caption.textContent).toContain('Wards shows what rule A and rule B would have done to the same requests.');
+  });
+
+  it('[10.11] the notice tells the story in words with the numbers of the table, and keeps the ids behind "details"', async () => {
+    await chooseIncident();
+    const caption = document.querySelector('#results .incident-caption') as HTMLElement;
+    const details = caption.querySelector('details.caption-details') as HTMLDetailsElement;
+    const shown = [...caption.querySelectorAll('.caption-text > p')].map((p) => p.textContent).join(' ');
+    expect(shown).toContain("A asks before every write, so it interrupts the harmless README edit at request 2.");
+    expect(shown).toContain('B allows writes in the workspace but asks on .gitignore, so the README edit passes and the .gitignore write at request 4 is caught.');
+    expect(shown).toContain('Rows after request 2 are dimmed: once the rules differ, the rest of the run might have gone differently.');
+    expect(shown).not.toMatch(/tool-\d|stream index/);
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe('details');
+    expect(details.textContent).toContain('tool-0004');
+    expect(details.textContent).toContain('stream index');
+  });
+
+  it('[4.11] the point row says "A and B differ here" once, without a second "differs" tag', async () => {
+    await chooseIncident();
+    const point = document.querySelector('tr.point-row') as HTMLElement;
+    expect(point.textContent).toContain('A and B differ here');
+    expect(point.querySelector('.badge')).toBeNull();
+    expect(point.textContent).not.toMatch(/differs/);
   });
 
   it('[10.6] the moment is plain text from Core\'s entry, and the README row is named separately', async () => {

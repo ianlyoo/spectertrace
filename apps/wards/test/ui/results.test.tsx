@@ -96,10 +96,11 @@ describe('ResultsTable', () => {
     expect(body.hidden).toBe(true);
   });
 
-  it('[4.11] a differing row has the "differs" badge and a same row does not', () => {
+  it('[4.11] a differing row has the "differs" badge, a same row does not, and the point carries its own marker instead', () => {
     const { container } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
     const rows = [...container.querySelectorAll('tbody tr[data-row-index]')];
-    expect(rows.map((r) => r.querySelector('.badge')?.textContent ?? null)).toEqual([null, 'differs', 'differs']);
+    expect(rows.map((r) => r.querySelector('.badge')?.textContent ?? null)).toEqual([null, null, 'differs']);
+    expect(rows[1]?.textContent).toContain('A and B differ here');
   });
 
   it('[4.12] the source pointer is text, and no raw record is shown', () => {

@@ -58,6 +58,7 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
       <IncidentCaption
         sample={incident}
         readme={{ toolCallId: INCIDENT_MANIFEST.readmeToolCallId, number: view === null ? null : requestNumberOf(state.session.events, view.rows, INCIDENT_MANIFEST.readmeToolCallId), total: view?.rows.length ?? 0 }}
+        moment={{ toolCallId: incident.moment.toolCallId, number: view === null ? null : requestNumberOf(state.session.events, view.rows, incident.moment.toolCallId) }}
         onReset={reset}
       />
     );

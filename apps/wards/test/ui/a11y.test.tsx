@@ -81,7 +81,6 @@ describe('accessibility', () => {
       for (const cell of row.querySelectorAll('[data-word]')) expect(cell.textContent?.trim().length).toBeGreaterThan(0);
     }
     const point = document.querySelector('tr.point-row') as HTMLElement;
-    expect(point.textContent).toContain('differs');
     expect(point.textContent).toContain('A and B differ here');
     expect(document.querySelector('.band')?.textContent).toBe('Outcome unknown from here: the run would have changed');
     expect(document.querySelectorAll('tr.dimmed')).toHaveLength(3);

@@ -9,7 +9,13 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   });
 
   mkdirSync('test-results/screens', { recursive: true });
+  // 11.16: verdict chips, rows and the strip transition colour and height; measure and capture only when they are done.
+  const settle = async (): Promise<void> => {
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))).then(() => undefined));
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  };
   const shot = async (name: string): Promise<void> => {
+    await settle();
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${name}.png`, fullPage: true });
   };
 
@@ -39,6 +45,7 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await expectReadmePoint('ask', 'allow');
 
   await page.evaluate(() => window.scrollTo(0, 0));
+  await settle();
   // 11.14: at 1920x1080 the first screen holds both editors and the first three Result rows, above the strip.
   if (info.project.name.startsWith('fullhd')) {
     const box = await page.evaluate(() => {
@@ -48,6 +55,9 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
     expect(box.editorA, 'editor A on the first screen').toBeLessThan(box.strip);
     expect(box.editorB, 'editor B on the first screen').toBeLessThan(box.strip);
     expect(box.row3, 'the third Result row above the strip').toBeLessThanOrEqual(box.strip);
+    const last = await page.evaluate(() => ({ row5: (document.querySelector('#row-4') as HTMLElement).getBoundingClientRect().bottom, notice: (document.querySelector('.incident-caption') as HTMLElement).getBoundingClientRect().bottom, strip: (document.querySelector('#strip') as HTMLElement).getBoundingClientRect().top }));
+    expect(last.notice, 'the notice on the first screen').toBeLessThan(last.strip);
+    expect(last.row5, 'all five Result rows above the strip').toBeLessThanOrEqual(last.strip);
     expect(box.strip, 'the strip is inside the viewport').toBeLessThanOrEqual(box.height);
   }
   await shot('incident-interactive');

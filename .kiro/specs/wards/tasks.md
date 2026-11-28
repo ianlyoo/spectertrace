@@ -363,8 +363,8 @@ Rules for every task:
   - [x] 40.1 `model/syntax.ts`, `SyntaxHelp`, placeholder, a test that parses the examples
     - _Requirements: 3.14, 14.10_
 
-- [ ] 41. The Incident notice (design 5.1; 10.11, 4.11)
-  - [ ] 41.1 Rewrite `IncidentCaption`, ids behind "details", no second "differs" tag
+- [x] 41. The Incident notice (design 5.1; 10.11, 4.11)
+  - [x] 41.1 Rewrite `IncidentCaption`, ids behind "details", no second "differs" tag
     - _Requirements: 10.6, 10.11, 4.11_
 
 - [ ] 42. Plain words for Core's messages and copy reasons (design 5.1 "Words"; 3.4a, 4.7, 9.2, 9.3)
@@ -379,8 +379,8 @@ Rules for every task:
   - [ ] 44.1 What a write adds; editors that size to content; five rows in one 1920x1080 view; long lines scroll inside the editor
     - _Requirements: 3.15, 3.16, 4.17, 11.14_
 
-- [ ] 45. Smoke test waits for transitions (11.16)
-  - [ ] 45.1 Wait for transitions before screenshots; new first-screen and narrow checks
+- [x] 45. Smoke test waits for transitions (11.16)
+  - [x] 45.1 Wait for transitions before screenshots; new first-screen and narrow checks
     - _Requirements: 11.14, 11.16_
 
 ## Notes

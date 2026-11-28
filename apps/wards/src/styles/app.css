@@ -912,7 +912,7 @@ label.file-btn:focus-within {
   gap: 4px;
   flex: 1 1 560px;
   min-width: 0;
-  max-width: 120ch;
+  max-width: none;
 }
 
 .caption-text p {
@@ -922,6 +922,16 @@ label.file-btn:focus-within {
 .caption-text .moment,
 .caption-text .readme-row {
   color: var(--color-text-muted);
+}
+
+.caption-dim {
+  color: var(--color-text-muted);
+}
+
+.caption-details summary {
+  min-height: 28px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
 }
 
 /* The results table. Its rows can take explicit roles in markup, so the semantics survive display: grid. */
