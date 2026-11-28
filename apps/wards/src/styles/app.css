@@ -1031,8 +1031,12 @@ button.chip {
   text-align: left;
 }
 
+/* 11.18: the word never wraps, and every label is at least as wide as "unanswered" (ten characters), so the A and B
+   columns need the same width in either mode. */
 button.chip .verdict-label {
   flex: 1 1 auto;
+  min-width: 10ch;
+  white-space: nowrap;
 }
 
 .chip-chevron {
@@ -1814,6 +1818,14 @@ button.target.golf-hole[aria-pressed='true'] {
   .results-table .source-pointer {
     display: inline-block;
     margin: 0 0 0 14px;
+  }
+
+  /* The wider verdict columns (11.18) take width the Recorded column used to get: on a wide page its text stays on one
+     line, so the five rows keep their height (11.14). */
+  @media (min-width: 1500px) {
+    .results-table .recorded {
+      white-space: nowrap;
+    }
   }
 
   /* A pill after the pointer keeps a clear gap from it. */

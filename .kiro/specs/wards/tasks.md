@@ -383,8 +383,8 @@ Rules for every task:
   - [x] 45.1 Wait for transitions before screenshots; new first-screen and narrow checks
     - _Requirements: 11.14, 11.16_
 
-- [ ] 46. Verdict chips never wrap (design 5.1; 11.18)
-  - [ ] 46.1 Give the A and B columns the width of the longest chip, so "allow" stays on one line at 1280, 1440, 1536 and 1920 wide in both modes; add a Playwright check (`e2e/chips.spec.ts`) for one-line labels and equal A and B widths across modes, and regenerate the screenshots
+- [x] 46. Verdict chips never wrap (design 5.1; 11.18)
+  - [x] 46.1 Give the A and B columns the width of the longest chip, so "allow" stays on one line at 1280, 1440, 1536 and 1920 wide in both modes; add a Playwright check (`e2e/chips.spec.ts`) for one-line labels and equal A and B widths across modes, and regenerate the screenshots
     - _Requirements: 11.18, 11.15_
 
 ## Notes
