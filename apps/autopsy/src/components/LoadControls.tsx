@@ -85,6 +85,7 @@ export function LoadControls(props: LoadControlsProps) {
             <option value="auto">Auto</option>
             <option value="session-jsonl">Session JSONL</option>
             <option value="acp-stream">ACP stream</option>
+            <option value="approval-log">Approval log</option>
           </Select>
         </div>
       </details>

@@ -9,6 +9,8 @@ export const DECIDER_EXPLANATION: Record<DeciderBasis, string> = {
   'acp-no-decider-field': 'This log has no field that says who answered.',
   'acp-cancelled-no-responder':
     'The request was cancelled and no option was selected, as happens in a headless run. Nobody could answer it, and no rule decided it.',
+  'approval-reviewer-recorded': "The approval log names the reviewer who decided, so the decider is the person the log records.",
+  'approval-no-answer': 'The approval log records that nobody answered the review, so no one decided.',
 };
 
 // The Decider block text: the value, then the explanation. For `unknown` the text names neither a person nor a rule (6.6).

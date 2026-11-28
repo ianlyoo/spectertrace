@@ -21,7 +21,7 @@ const KINDS: EventKind[] = [
   'prompt', 'message', 'tool_call', 'tool_result', 'permission_request', 'permission_outcome',
   'hook_run', 'usage', 'turn_boundary', 'unrecognized',
 ];
-const BASES: DeciderBasis[] = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder'];
+const BASES: DeciderBasis[] = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder', 'approval-no-answer', 'approval-reviewer-recorded'];
 
 const base = (order: number) => ({
   order,

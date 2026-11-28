@@ -16,7 +16,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 - **Core**: the package `@spectertrace/core`, imported only through its public entry. Terms defined in `replay-core` (Event, Source pointer, Session JSONL, ACP stream, Decider, Request, Verdict, rejected records, `unrecognized`) keep their meaning here.
 - **Loaded session**: the Events, rejected records, warnings and run status that Core returned for one file, together with the file label.
 - **Loader**: the part of Autopsy that takes a file or a bundled sample and hands its text to a Core adapter.
-- **Format**: `session-jsonl` or `acp-stream`.
+- **Format**: `session-jsonl`, `acp-stream` or `approval-log` (the neutral review log of `replay-core` requirement 13).
 - **Format selector**: the control with which the user overrides the Format that the Loader detected.
 - **Timeline**: the horizontal strip that shows one marker per Event (or per merged display item) in Event order.
 - **Marker**: one item on the Timeline.

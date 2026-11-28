@@ -2,6 +2,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { lineAt } from '../src/core';
+import type { LoadFormat } from '../src/core';
 import { appReducer, initialState } from '../src/app/state';
 import type { AppState } from '../src/app/state';
 import { selectView } from '../src/app/view';
@@ -12,7 +13,7 @@ import { readFixture } from './support/fixture';
 
 const ONE = readFixture('session-tour.jsonl').split('\n')[0]! + '\n';
 
-function load(text: string, label: string, choice: 'auto' | 'session-jsonl' | 'acp-stream' = 'auto'): AppState {
+function load(text: string, label: string, choice: 'auto' | LoadFormat = 'auto'): AppState {
   const { session, timeline } = buildOk(text, label, choice);
   const s = appReducer(initialState, { type: 'loadStarted', token: 1, label });
   return appReducer(s, { type: 'sessionLoaded', token: 1, session, timeline, choice });

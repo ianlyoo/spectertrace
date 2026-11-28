@@ -176,7 +176,7 @@ Steps, in code order:
 
 - Detection, adapter choice and the fallback are Core's `loadLog` (replay-core 10.11). Autopsy reads `format` and `fellBack` from its result and holds no detection rules (13.14).
 - When `loadLog` reports `fellBack`, the session has `formatBasis: 'fallback'` (1.14). The summary says "Format: Session JSONL (assumed, content not recognized)" and the empty or all-rejected state offers "Try as ACP stream".
-- The Format selector has three values: `Auto` (shows the format that `loadLog` used when the session was loaded with Auto and was not a fallback), `Session JSONL`, `ACP stream`. Choosing `Auto` passes no format to `loadLog`; choosing one of the others passes it as `format`. Choosing a value rebuilds the open session from the retained text (`rebuild` action in the loader, no file read). It uses the same steps 5 to 7. A failed rebuild keeps the previous session. A new load resets the selector to `Auto`.
+- The Format selector has four values: `Auto` (shows the format that `loadLog` used when the session was loaded with Auto and was not a fallback), `Session JSONL`, `ACP stream`, `Approval log` (`replay-core` 13). The approval log needs nothing else in Autopsy: its three Event kinds are the ones Autopsy draws, and its Source pointers are lines. Choosing `Auto` passes no format to `loadLog`; choosing one of the others passes it as `format`. Choosing a value rebuilds the open session from the retained text (`rebuild` action in the loader, no file read). It uses the same steps 5 to 7. A failed rebuild keeps the previous session. A new load resets the selector to `Auto`.
 - `formatBasis` is `chosen` when the user chose a Format, otherwise `fallback` when `loadLog` reports `fellBack`, otherwise `detected`. It is shown beside the format name so the user can see why that adapter was used.
 
 ### State model
@@ -361,7 +361,7 @@ The tool word comes from `toolWord(name)`: names that contain `read`, `view` or 
 **Event view**, top to bottom:
 
 1. Heading with kind label and order, and a plain-words summary from `explainEvent(event)`, an exhaustive switch over `EventKind` that ends in a `never` check. Example: "The agent called read_file." The sentence uses only fields in the event (6.1).
-2. Facts list: kind, actor, time (`time.known` ? ISO-8601 UTC text from `new Date(epochMs).toISOString()`, which has no locale dependence : "time unknown", 4.9), order, tool name with its source (`ide-tool-name` or `acp-title`, 6.2), tool arguments as pretty-printed JSON text.
+2. Facts list: kind, actor, time (`time.known` ? ISO-8601 UTC text from `new Date(epochMs).toISOString()`, which has no locale dependence : "time unknown", 4.9), order, tool name with its source (`ide-tool-name` or `acp-title`, 6.2), tool arguments as pretty-printed JSON text. For a hook run: hook name, action type and status, each as recorded or "not recorded"; the chip label is the hook name cut to 18 characters.
 3. Source pointer: "file.jsonl, line 12" or "file.jsonl, stream index 11 (0-based)", naming the unit (6.4).
 4. For a permission request: interaction type, question, options, round, and the recorded trigger (capability, resource, matched rule), each as text. If `resolved` is false: "No answer was recorded." (6.9). If `gatesOrder` is null and the interaction is not `tool_approval`: "This request gates no tool call." with no warning style (6.11). If a Core warning has this source pointer, show it (6.10).
 5. For a permission outcome: decision, selected option, option kind, applies-to, and the **Decider block**: the value (`user`, `policy`, `unknown`), the `deciderBasis` code, and the plain-words explanation from `deciders.ts` (6.5). For a request, the block shows the paired outcome's decider, or "no answer recorded".
@@ -369,7 +369,7 @@ The tool word comes from `toolWord(name)`: names that contain `read`, `view` or 
 7. For a member of a merged item: "Part k of n" with Previous and Next buttons that run `navigate` to the neighbouring member (6.15; the cursor stays on the same marker), and the merged text built by concatenating the members' `data.text` (Autopsy does this itself; it does not depend on Core's `text`).
 8. Raw record view: "Source record, line 12 of file.jsonl" and a `<pre>` with the exact line text (6.3).
 
-**Decider explanations.** `deciders.ts` exports `DECIDER_EXPLANATION: Record<DeciderBasis, string>`, typed with Core's exported `DeciderBasis` union. A new member in Core is a compile error until it has a sentence (6.5). There is no runtime fallback. Today's members (replay-core 5.5) are `ide-option-selected` ("The IDE recorded an option being selected in a prompt shown to the user. The log has no field that names who chose, so 'user' is inferred from the record kind.") and `acp-no-decider-field` ("This log has no field that says who answered."). A test checks every table entry is a non-empty sentence.
+**Decider explanations.** `deciders.ts` exports `DECIDER_EXPLANATION: Record<DeciderBasis, string>`, typed with Core's exported `DeciderBasis` union. A new member in Core is a compile error until it has a sentence (6.5). There is no runtime fallback. Today's members (replay-core 5.5) are `ide-option-selected` ("The IDE recorded an option being selected in a prompt shown to the user. The log has no field that names who chose, so 'user' is inferred from the record kind.") and `acp-no-decider-field` ("This log has no field that says who answered."). The approval log adds `approval-reviewer-recorded` ("The approval log names the reviewer who decided, so the decider is the person the log records.") and `approval-no-answer` ("The approval log records that nobody answered the review, so no one decided."). A test checks every table entry is a non-empty sentence.
 
 When `decider` is `unknown` the block says "unknown" and the explanation. The text never contains "user decided" or "policy decided" (6.6). The check is on the rendered text (property 16).
 
@@ -594,7 +594,7 @@ Autopsy is designed against the public entry of `@spectertrace/core` as merged (
 
 | Export | Used for |
 |---|---|
-| `loadLog(text, label, format?)` returning `LoadedLog` (`events`, `format`, `fellBack`, `rejected`, `warnings`, `recordsRead`, `runStatus`, `unsupportedSchema`) | Format detection, adapter choice and fallback in one call (1.5, 1.13, 1.14). `format` is `LoadFormat` (`session-jsonl` or `acp-stream`); `runStatus` and `unsupportedSchema` are `null` for a session file |
+| `loadLog(text, label, format?)` returning `LoadedLog` (`events`, `format`, `fellBack`, `rejected`, `warnings`, `recordsRead`, `runStatus`, `unsupportedSchema`) | Format detection, adapter choice and fallback in one call (1.5, 1.13, 1.14). `format` is `LoadFormat` (`session-jsonl`, `acp-stream` or `approval-log`); `runStatus` and `unsupportedSchema` are `null` for a session file |
 | `bundledSamples`, `BundledSample`, `SampleMoment` | Samples that both apps use, including the Incident (3.7) |
 | `coalesceChunks(events)` returning `DisplayItem[]` (`kind: 'chunks' \| 'event'`, `eventOrders`, `text`, `channel`), one item per Event | Timeline markers (4.1) |
 | `createTimeline`, `reduceTimeline`, `TimelineState`, `TimelineAction` (`moveCursor` with `to`, `step` with `by`, `select` with `order`), `TrailEntry` | Cursor, selection and decision trail (5, 7) |
@@ -633,7 +633,7 @@ export type { Event, EventKind, Actor, Decider, SourcePointer, TimelineState, Ti
 
 ```ts
 // load/
-type Format = LoadFormat;                         // Core's 'session-jsonl' | 'acp-stream'
+type Format = LoadFormat;                         // Core's 'session-jsonl' | 'acp-stream' | 'approval-log'
 type FormatBasis = 'detected' | 'chosen' | 'fallback';
 type Source = { kind: 'file'; file: File } | { kind: 'sample'; id: string };
 function checkSize(bytes: number, limit: number, override: boolean): { ok: true } | { ok: false; bytes: number; limit: number };

@@ -2,6 +2,7 @@ import { render } from '@testing-library/preact';
 import { createLoader } from '../../src/load/loader';
 import type { LoaderDeps } from '../../src/load/loader';
 import { App } from '../../src/app/App';
+import type { LoadFormat } from '../../src/core';
 
 export interface RenderOptions {
   limit?: number;
@@ -53,7 +54,7 @@ import type { AppState } from '../../src/app/state';
 import { buildOk } from './generators';
 
 /** The state after a load of `text`, for rendering the app already open on a session. */
-export function loadedState(text: string, label: string, choice: 'auto' | 'session-jsonl' | 'acp-stream' = 'auto'): AppState {
+export function loadedState(text: string, label: string, choice: 'auto' | LoadFormat = 'auto'): AppState {
   const { session, timeline } = buildOk(text, label, choice);
   const s = appReducer(initialState, { type: 'loadStarted', token: 1, label });
   return appReducer(s, { type: 'sessionLoaded', token: 1, session, timeline, choice });
@@ -70,7 +71,7 @@ export function renderLoaded(text: string, label = 'a.jsonl', options: RenderOpt
 }
 
 /** Renders the app open on `text` with the event at `eventIndex` navigated to (cursor and selection). */
-export function renderAt(text: string, label: string, eventIndex: number, choice: 'auto' | 'session-jsonl' | 'acp-stream' = 'auto') {
+export function renderAt(text: string, label: string, eventIndex: number, choice: 'auto' | LoadFormat = 'auto') {
   const initial = appReducer(loadedState(text, label, choice), { type: 'navigate', eventIndex });
   return render(<App initial={initial} makeLoader={(dispatch) => createLoader({ dispatch, nextPaint: () => Promise.resolve() })} />);
 }

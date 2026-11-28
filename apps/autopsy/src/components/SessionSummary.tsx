@@ -1,7 +1,11 @@
 import type { RefObject } from 'preact';
 import type { Format, SessionModel } from '../session/build';
 
-export const FORMAT_NAME: Record<Format, string> = { 'session-jsonl': 'Session JSONL', 'acp-stream': 'ACP stream' };
+export const FORMAT_NAME: Record<Format, string> = {
+  'session-jsonl': 'Session JSONL',
+  'acp-stream': 'ACP stream',
+  'approval-log': 'Approval log',
+};
 
 export function formatText(session: Pick<SessionModel, 'format' | 'formatBasis'>): string {
   const name = FORMAT_NAME[session.format];
