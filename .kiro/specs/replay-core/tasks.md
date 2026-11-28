@@ -205,8 +205,8 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part H. Close-out
 
-- [ ] 29. End-to-end test and fixture hygiene
-  - Add an integration test that, for every fixture in the manifest, parses it, validates the events, creates a timeline and scrubs through every cursor, and runs `diverge` on the session fixtures with two synthetic rule sets (expecting `conformance-pending` rows from the public function). A fixture test runs the scan on `packages/core/fixtures` and `conformance/`.
+- [x] 29. End-to-end test and fixture hygiene
+  - Add an integration test that, for every fixture in the manifest, parses it, validates the events, creates a timeline and scrubs through every cursor, and runs `diverge` on the session fixtures with two synthetic rule sets, in both modes (the profile is complete since task 40, so every row is a verdict or a named `cannot-assess` reason, and none is `conformance-pending`). A fixture test runs the scan on `packages/core/fixtures` and `conformance/`.
   - _Requirements: 1.9, 2.1, 3.1, 4.5, 8.1, 9.12_
   - Tests: the integration test above. Property: for any fixture and any prefix of its lines, the whole chain (adapter, validator, timeline) does not throw. Manifest completeness (every file listed, every listed file exists, kind is `synthetic` or `sanitized`).
 
