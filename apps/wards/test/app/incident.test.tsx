@@ -155,6 +155,6 @@ describe('the Incident in the app', () => {
     const words = [...document.querySelectorAll('tr.result-row .request-words')].map((e) => e.textContent);
     expect(words[3]).toBe('write to /workspace/project/.gitignore (adds /.kiro/)');
     expect(words[4]).toBe('write to /workspace/project/.gitignore (adds .cache/)');
-    expect(words[1]).toBe('write to /workspace/project/README.md (adds A small demo project.)');
+    expect(words[1]).toBe('write to /workspace/project/README.md (adds "A small demo project.")');
   });
 });
