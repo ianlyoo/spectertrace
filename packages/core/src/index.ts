@@ -1,4 +1,4 @@
-// Public entry of @spectertrace/core. Later tasks add the rest of the public surface (design 3.2).
+// Public entry of @spectertrace/core: the single export surface (design 3.2). Anything not exported here is private.
 
 export type { JsonObject, JsonValue } from './contract/json.js';
 export type { SourcePointer } from './contract/source.js';
@@ -15,6 +15,7 @@ export type {
   MessageData,
   MessageEvent,
   Origin,
+  PermissionDecision,
   PermissionOption,
   PermissionOutcomeData,
   PermissionOutcomeEvent,

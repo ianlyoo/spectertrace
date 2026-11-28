@@ -89,7 +89,7 @@ packages/core/
 
 ```ts
 // packages/core/src/index.ts
-export type { Event, EventKind, Actor, Time, SourcePointer, /* kind-specific data types */ } from './contract/event.js';
+export type { Event, EventKind, Actor, Time, SourcePointer, PermissionDecision, /* kind-specific data types */ } from './contract/event.js';
 export { validateEvents } from './contract/validate.js';
 export type { Violation } from './contract/validate.js';
 
