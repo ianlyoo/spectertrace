@@ -46,5 +46,36 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await noHorizontalScroll();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-headless.png`, fullPage: true });
 
+  // The sticky strip must not cover the end of the table or the caption's reset button (11.1).
+  const strip = page.locator('#strip');
+  const reset = page.getByRole('button', { name: /^Reset to the incident/ });
+  const overlap = async (selector: string): Promise<number> =>
+    page.evaluate((sel) => {
+      const box = (document.querySelector(sel) as HTMLElement).getBoundingClientRect();
+      const bar = (document.querySelector('#strip') as HTMLElement).getBoundingClientRect();
+      return box.bottom - bar.top;
+    }, selector);
+  await expect(strip).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  expect(await overlap('tr.result-row:last-of-type'), 'last table row under the strip at the end of the scroll').toBeLessThanOrEqual(0);
+  // From the end of the scroll, focus the caption's reset button as a keyboard user would.
+  await reset.focus();
+  const resetBox = await reset.boundingBox();
+  const stripBox = await strip.boundingBox();
+  expect(resetBox !== null && stripBox !== null && (resetBox.y + resetBox.height <= stripBox.y || resetBox.y >= stripBox.y + stripBox.height), 'reset button under the strip').toBe(true);
+  // Anything that scrolls an element into view at the nearest edge (focus by keyboard, an anchor, the app's own row focus)
+  // must leave it clear of the strip.
+  const targets = ['#row-0', '#row-1', '#row-2', '#row-3', '#row-4', 'aside.incident-caption button'];
+  for (const target of targets) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const gap = await page.evaluate((sel) => {
+      const element = document.querySelector(sel) as HTMLElement;
+      element.scrollIntoView({ block: 'nearest' });
+      const bar = (document.querySelector('#strip') as HTMLElement).getBoundingClientRect().top;
+      return bar - element.getBoundingClientRect().bottom;
+    }, target);
+    expect(gap, `${target} sits under the strip after it is scrolled into view`).toBeGreaterThanOrEqual(0);
+  }
+
   expect(problems).toEqual([]);
 });

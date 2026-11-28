@@ -6,6 +6,10 @@
 }
 
 html {
+  /* The room the sticky strip takes at the bottom; app/Workspace.tsx keeps it equal to the strip's height. A scroll that
+     stops at the nearest edge (focus, anchors) then ends above the strip, not under it. */
+  --strip-reserve: 6rem;
+  scroll-padding-bottom: var(--strip-reserve);
   font-family: var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);

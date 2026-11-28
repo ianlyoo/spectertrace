@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import type { Dispatch } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { bundledSamples } from '../core';
@@ -30,9 +31,25 @@ export function focusRow(index: number): void {
 
 export const EMPTY_STATE_TEXT = 'No log is loaded. Pick a file, drop a file here, or choose a bundled sample to see what rule A and rule B would have decided for each recorded request.';
 
+// Keeps `--strip-reserve` (app.css) equal to the height of the sticky strip, which changes when its cells wrap.
+function useStripReserve(): void {
+  useEffect(() => {
+    const strip = document.getElementById('strip');
+    if (strip === null || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      const height = strip.getBoundingClientRect().height;
+      // 8px of air above the strip. A hidden strip has no height: keep the default so that nothing collapses to zero.
+      if (height > 0) document.documentElement.style.setProperty('--strip-reserve', `${Math.ceil(height) + 8}px`);
+    });
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, []);
+}
+
 // The three regions (11.1) and the loader above them. This is the part that the error boundary guards.
 export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
   const { a, b, view, mode, rootHint } = useComparison(state);
+  useStripReserve();
   const incident = isIncident(state.sampleId) ? bundledSamples.find((x) => x.id === state.sampleId) : undefined;
   const reset = (): void => {
     const rules = incident === undefined ? null : incidentRulesFor(incident);
