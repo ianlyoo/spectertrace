@@ -367,8 +367,8 @@ Rules for every task:
   - [x] 41.1 Rewrite `IncidentCaption`, ids behind "details", no second "differs" tag
     - _Requirements: 10.6, 10.11, 4.11_
 
-- [ ] 42. Plain words for Core's messages and copy reasons (design 5.1 "Words"; 3.4a, 4.7, 9.2, 9.3)
-  - [ ] 42.1 `plain`, `CheckedAgainst`, refused-file explanation, copy reasons, singular and plural
+- [x] 42. Plain words for Core's messages and copy reasons (design 5.1 "Words"; 3.4a, 4.7, 9.2, 9.3)
+  - [x] 42.1 `plain`, `CheckedAgainst`, refused-file explanation, copy reasons, singular and plural
     - _Requirements: 3.4a, 4.7, 9.2, 9.3_
 
 - [ ] 43. Narrow layout fixes (design 5.1; 11.7, 11.17)

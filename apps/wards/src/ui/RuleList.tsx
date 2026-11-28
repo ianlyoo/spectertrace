@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
+import { copyReason } from '../model/copy-reason';
 import { joinVersions } from '../model/profile';
 import type { Candidate, RuleEntry } from '../rules/candidate';
+import { CheckedAgainst } from './CheckedAgainst';
 
 export interface RuleListProps {
   readonly candidate: Candidate;
@@ -24,14 +26,13 @@ export function RuleList({ candidate, renderCopy }: RuleListProps) {
           {entry.copy.checked ? (
             <>
               <p class="checked">checked in {joinVersions(entry.copy.versions)}</p>
-              <details>
-                <summary>Recorded rows</summary>
-                <p>{entry.copy.rows.join(', ')}</p>
-              </details>
+              <CheckedAgainst ids={entry.copy.rows} />
               {renderCopy === undefined ? null : renderCopy(entry)}
             </>
           ) : (
-            <p class="unchecked">local simulation only</p>
+            <p class="unchecked">
+              local simulation only. {copyReason(entry.copy)}.
+            </p>
           )}
         </li>
       ))}

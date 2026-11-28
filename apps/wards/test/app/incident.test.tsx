@@ -130,4 +130,23 @@ describe('the Incident in the app', () => {
     expect(document.getElementById('mode-announcement')?.textContent).toContain('request 2: A and B differ here');
     // The README row and the shared moment are different rows.
     expect(rows.findIndex((r) => r.isPoint)).not.toBe(3);
-  });});
+  });
+  it('[3.4a, 4.7] a refused file explains only the refusal, and no id is main text', async () => {
+    await chooseIncident();
+    setText('A', 'rules:\n  - capability: fs_write\n    match: ".gitignore"\n    effect: ask\n');
+    await waitFor(() => expect(document.querySelector('[data-word="refused-file"]')).not.toBeNull());
+    const chip = document.querySelector('[data-word="refused-file"]') as HTMLElement;
+    await userEvent.click(chip);
+    const why = document.getElementById(chip.getAttribute('aria-controls') as string) as HTMLElement;
+    expect(why.textContent).toContain('Kiro refused the permissions file');
+    expect(why.textContent).not.toContain('Decided by');
+    expect(why.textContent).not.toContain("built-in default");
+    // The editor error says the sentence once, and no id is main text anywhere on the page.
+    const errors = document.querySelector('[aria-label="Errors in rule set A"]') as HTMLElement;
+    expect(errors.textContent?.match(/Kiro refuses a file/g)).toHaveLength(1);
+    const clone = document.body.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('details.checked-against, textarea').forEach((d) => d.remove());
+    expect(clone.textContent).not.toMatch(/CT-[A-Z]+-\d|APPROVAL-\d/);
+    expect(document.querySelector('.checked-against')).not.toBeNull();
+  });
+});

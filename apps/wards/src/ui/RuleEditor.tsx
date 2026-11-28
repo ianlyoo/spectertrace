@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Candidate, RuleEntry } from '../rules/candidate';
 import { Icon } from './icons';
+import { plain } from '../model/plain';
+import { CheckedAgainst } from './CheckedAgainst';
 import { RuleList } from './RuleList';
 import { SyntaxHelp } from './SyntaxHelp';
 import { RULES_PLACEHOLDER } from '../model/syntax';
@@ -69,6 +71,7 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxO
     </button>
   );
   const copyable = candidate.entries.filter((e) => e.copy.checked).length;
+  const total = candidate.entries.length;
   const failed = candidate.errors.length > 0;
   return (
     <div class="rule-editor panel" data-candidate={name}>
@@ -113,8 +116,9 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxO
         <ul class="parse-errors" aria-label={`Errors in rule set ${name}`}>
           {candidate.errors.map((e, i) => (
             <li key={i}>
-              {lineButton(e.line)} {e.message}
-              {e.kiroRefuses ? ' Kiro refuses a file with this defect, so these rules describe no run of Kiro.' : ''}
+              {lineButton(e.line)} {plain(e.message).text}
+              {e.kiroRefuses && !/Kiro refuses/.test(e.message) ? ' Kiro refuses a file with this defect, so these rules describe no run of Kiro.' : ''}
+              <CheckedAgainst ids={plain(e.message).ids} />
             </li>
           ))}
         </ul>
@@ -125,7 +129,8 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxO
           <ul>
             {candidate.invalid.map((r, i) => (
               <li key={i}>
-                {lineButton(r.line)} {r.reason}
+                {lineButton(r.line)} {plain(r.reason).text}
+                <CheckedAgainst ids={plain(r.reason).ids} />
               </li>
             ))}
           </ul>
@@ -139,7 +144,8 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxO
             {candidate.unmodelled.map((u, i) => (
               <li key={i}>
                 {lineButton(u.line)} {u.key === null ? '' : `${u.key}: `}
-                {u.reason}
+                {plain(u.reason).text}
+                <CheckedAgainst ids={plain(u.reason).ids} />
               </li>
             ))}
           </ul>
@@ -148,7 +154,7 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxO
         {candidate.entries.length === 0 ? null : (
           <details class="copy-list">
             <summary>
-              Rules you can copy ({copyable})
+              Rules you can copy ({copyable === 0 ? `0 of ${total}` : copyable})
               <Icon name="chevron" class="icon-chevron" />
             </summary>
             <RuleList candidate={candidate} {...(renderCopy === undefined ? {} : { renderCopy })} />

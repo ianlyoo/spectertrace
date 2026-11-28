@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
+import { plain } from '../../src/model/plain';
 import { parseCandidate } from '../../src/rules/candidate';
 import type { Candidate, RuleEntry } from '../../src/rules/candidate';
 import { Frame } from '../../src/ui/Frame';
@@ -50,7 +51,7 @@ describe('RuleEditor', () => {
     const error = candidate.errors[0];
     expect(error).toBeDefined();
     const items = screen.getByRole('list', { name: 'Errors in rule set A' });
-    expect(items.textContent).toContain(error?.message);
+    expect(items.textContent).toContain(plain(error?.message ?? '').text);
     await userEvent.click(screen.getByRole('button', { name: `line ${error?.line}` }));
     const area = screen.getByLabelText('Rule set A (permissions.yaml)') as HTMLTextAreaElement;
     const { start, end } = lineRange(text, error?.line ?? 1);
@@ -71,7 +72,7 @@ describe('RuleEditor', () => {
     const section = screen.getByRole('heading', { name: /Invalid rules/ }).parentElement as HTMLElement;
     for (const r of candidate.invalid) {
       expect(section.textContent).toContain(`line ${r.line}`);
-      expect(section.textContent).toContain(r.reason);
+      expect(section.textContent).toContain(plain(r.reason).text);
     }
   });
 
@@ -128,11 +129,13 @@ describe('RuleEditor', () => {
   });
 
   it('[9.3] any other entry says "local simulation only" and has no button', () => {
-    const candidate = withCopy({ checked: false, reason: 'not-in-profile' });
+    const candidate = withCopy({ checked: false, reason: 'not-in-profile', shape: { capability: 'fs_write', effect: 'allow', match: 'absent', exclude: ['dotfile', 'globstar'] } });
     const { container } = render(<RuleEditor candidate={candidate} text="" onText={() => undefined} renderCopy={() => <button type="button">Copy rule</button>} />);
     expect(container.textContent).toContain('local simulation only');
+    expect(container.textContent).toContain('no copy button: an allow rule on fs_write with no match and exclude patterns (dotfile, globstar) was not among the shapes checked against Kiro');
     expect(screen.queryByRole('button', { name: 'Copy rule' })).toBeNull();
     expect(container.querySelector('.rule-entry details')).toBeNull();
+    expect(container.querySelector('.copy-list summary')?.textContent).toContain('Rules you can copy (0 of 1)');
   });
 
   it('P-W13 [4.3, 4.12] hostile rule text and rule list content is rendered as text and adds no element', () => {

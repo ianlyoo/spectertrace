@@ -11,7 +11,8 @@ export type ShapeReason = Extract<ShapeLookup, { checked: false }>['reason'];
 
 export type CopyState =
   | { readonly checked: true; readonly versions: readonly string[]; readonly rows: readonly string[] }
-  | { readonly checked: false; readonly reason: ShapeReason };
+  // `shape` is Core's reading of the rule's shape, null when it is not a rule (9.3).
+  | { readonly checked: false; readonly reason: ShapeReason; readonly shape: Extract<ShapeLookup, { checked: false }>['shape'] };
 
 // One valid rule of a Candidate (3.9).
 export interface RuleEntry {
@@ -38,7 +39,7 @@ export interface Candidate {
 
 function entryOf(rule: Rule): RuleEntry {
   const shape = lookupCheckedShape(rule);
-  const copy: CopyState = shape.checked ? { checked: true, versions: shape.versions, rows: shape.rows } : { checked: false, reason: shape.reason };
+  const copy: CopyState = shape.checked ? { checked: true, versions: shape.versions, rows: shape.rows } : { checked: false, reason: shape.reason, shape: shape.shape };
   return { rule, line: rule.position.line, text: formatRules([rule]), copy };
 }
 

@@ -44,7 +44,7 @@ describe('copy-out', () => {
       if (lookup.checked) {
         expect(entry.textContent).toContain(`checked in ${joinVersions(lookup.versions)}`);
         expect(copyButtons()).toHaveLength(1);
-        expect(within(entry).getByText('Recorded rows')).toBeTruthy();
+        expect(within(entry).getByText('checked against')).toBeTruthy();
         expect(entry.querySelector('details')?.textContent).toContain(lookup.rows.join(', '));
         expect(entry.textContent).not.toContain('local simulation only');
       } else {
