@@ -442,3 +442,19 @@ kbd {
 .trail-counts {
   margin: 0 0 var(--size-gap);
 }
+
+/* Long option text must not widen the page (10.4). */
+.load-controls label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.load-controls select,
+.load-controls input[type='file'] {
+  max-width: 100%;
+  min-width: 0;
+}

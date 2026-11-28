@@ -235,8 +235,8 @@ Rules for every task:
     - For every Autopsy sample (manifest entry) and every Core sample (`bundledSamples`): loads through Core's `loadLog` with no throw, `validateEvents` is empty (13.10). For every manifest entry, every declared `covers` tag is true of the computed `LoadedLog` (facts such as unresolved request, rejected class `blank`, run status are read from Core's result); the union of computed facts across Core and Autopsy samples covers the 3.2 list; for entries labelled `sanitized from a real Kiro session`, Core's `sanitize(text).text` equals `text` (3.10). Shared-sample check (3.7, 3.8): no manifest id equals a `bundledSamples` id, and no file in `fixtures/` has text equal to a Core sample's text, so the Incident and other shared samples cannot be copied into the app. Test the checkers against defective temporary entries (including a copied Core sample) so they are known to fail. Tests may import `@spectertrace/core` directly (design: import boundary).
     - _Requirements: 3.2, 3.7, 3.8, 3.10, 13.9, 13.10_
 
-- [ ] 21. Playwright smoke test (WAITS ON a working app)
-  - [ ] 21.1 Add `playwright.config.ts`, `e2e/serve.mjs` and `e2e/smoke.spec.ts`
+- [x] 21. Playwright smoke test (WAITS ON a working app)
+  - [x] 21.1 Add `playwright.config.ts`, `e2e/serve.mjs` and `e2e/smoke.spec.ts`
     - Static server for `dist/` only under `/spectertrace/autopsy/`, bound to 127.0.0.1. One test runs `checkAtSize` at 1280x800 and 390x844: open the sub-path, fail on `pageerror` or console errors, choose the first `synthetic` sample read from the manifest, assert no horizontal page scroll, save a full-page screenshot to the git-ignored `test-results/screens/`, focus the timeline, press Home then ArrowRight at least twice and assert after each key that the drawer heading's `data-event-order` equals the active marker's and changed. Add a repo check that `test-results/` and `playwright-report/` are not tracked. Run only through `npm run e2e:smoke` after the one-time `npx playwright install chromium`.
     - _Requirements: 10.3, 10.4, 12.2, 13.12, 13.13_
     - _Design: Browser smoke test_

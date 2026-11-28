@@ -115,7 +115,9 @@ export function App(props: AppProps = {}) {
     else if (e.key === 'Enter' || e.key === ' ') target = tl.cursor >= 0 ? tl.cursor : null;
     else return;
     e.preventDefault();
-    if (target !== null && target !== undefined) dispatch({ type: 'navigate', eventIndex: target });
+    // At an edge there is no other marker, but the key still selects the event at the cursor (5.3, 5.4).
+    const to = target ?? tl.cursor;
+    if (to >= 0) dispatch({ type: 'navigate', eventIndex: to });
   }, []);
 
   const loading = state.load.phase !== 'idle';

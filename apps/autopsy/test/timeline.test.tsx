@@ -121,6 +121,17 @@ describe('keyboard', () => {
   });
 });
 
+describe('edges', () => {
+  it('[5.4] Home on a fresh load selects the first event even though the cursor is already there', async () => {
+    renderLoaded(TOUR);
+    listbox().focus();
+    expect(document.querySelector('.marker.is-selected')).toBeNull();
+    await userEvent.keyboard('{Home}');
+    expect(cursorMarker().classList.contains('is-selected')).toBe(true);
+    expect(document.getElementById('drawer-heading')!.getAttribute('data-event-order')).toBe('0');
+  });
+});
+
 describe('pointer', () => {
   const slotX = (n: number) => n * 44 + 10;
   it('[5.2] dragging across markers moves the cursor to the marker under the pointer', () => {
