@@ -5,7 +5,9 @@ import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Namespace strings that Preact writes into elements. They are names, not addresses that the page loads.
-export const ALLOWED_URLS = ['http://www.w3.org/1998/Math/MathML', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/2000/svg'];
+// The last entry is the "Source" link of the top bar (src/app/links.ts): a link the reader may follow, not a request.
+export const SOURCE_URL = 'https://github.com/ianlyoo/spectertrace';
+export const ALLOWED_URLS = ['http://www.w3.org/1998/Math/MathML', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/2000/svg', SOURCE_URL];
 
 const CDN = /(cdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis|gstatic|cloudflare|fastly|bootstrapcdn)/i;
 const URL_RE = /https?:\/\/[^\s"'`)<>\\]+/g;

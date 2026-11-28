@@ -72,10 +72,12 @@ describe('static shell', () => {
     for (const h of screen.getAllByRole('heading')) expect(h.textContent).not.toMatch(/scrubber|cursor|drawer|timeline/i);
   });
 
-  it('[8.1, 8.3] the header holds the fixed statement and the profile line; skip links reach each region', () => {
+  it('[8.1, 8.3] the footer holds the fixed statement and the profile line in one place; skip links reach each region', () => {
     const { container } = render(<App />);
-    const header = within(container.querySelector('header') as HTMLElement);
-    expect(header.getByText(STATEMENT)).toBeTruthy();
+    const footer = within(container.querySelector('footer') as HTMLElement);
+    expect(footer.getByText(STATEMENT)).toBeTruthy();
+    expect(screen.getAllByText(STATEMENT)).toHaveLength(1);
+    expect(container.querySelector('header')?.textContent).not.toContain('does not predict');
     expect(container.querySelector('#profile-line')?.textContent).toMatch(/No Kiro behaviour is recorded|Verdicts follow behaviour recorded/);
     const links = [...container.querySelectorAll<HTMLAnchorElement>('.skip-links a')].map((a) => a.getAttribute('href'));
     expect(links).toEqual(['#editors', '#results', '#strip']);

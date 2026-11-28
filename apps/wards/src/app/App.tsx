@@ -3,10 +3,12 @@ import { bundledSamples, conformanceInfo } from '../core';
 import { incidentRulesFor } from '../model/incident';
 import { profileLine } from '../model/profile';
 import { Frame } from '../ui/Frame';
+import { Icon } from '../ui/icons';
 import { Loader } from '../ui/Loader';
 import { Notice } from '../ui/Notice';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Golf } from './Golf';
+import { AUTOPSY_HREF, SOURCE_HREF } from './links';
 import { useLoading } from './loading';
 import { appReducer, initialState } from './state';
 import { Workspace } from './Workspace';
@@ -56,23 +58,24 @@ export function App() {
           <a href="#strip">Skip to the divergence strip</a>
         </nav>
       ) : null}
-      <header class="app-header">
-        <h1>Wards</h1>
+      <header class="app-header topbar">
+        <h1 class="wordmark">
+          <Icon name="mark" class="wordmark-mark" />
+          Wards
+        </h1>
         <p class="purpose">Test a permissions.yaml rule against a run that already happened.</p>
-        <p class="statement" id="statement">
-          {STATEMENT}
-        </p>
-        <p class="profile-line" id="profile-line">
-          {profile.text}
-        </p>
-        <button
-          type="button"
-          class="screen-switch target"
-          aria-controls={screen === 'compare' ? 'wards' : 'golf-main'}
-          onClick={() => setScreen(screen === 'compare' ? 'golf' : 'compare')}
-        >
-          {screen === 'compare' ? GOLF_OPEN : GOLF_CLOSE}
-        </button>
+        <nav class="tabs" aria-label="Screens">
+          <button type="button" class="tab target" aria-current={screen === 'compare' ? 'page' : undefined} onClick={() => setScreen('compare')}>
+            {GOLF_CLOSE}
+          </button>
+          <button type="button" class="tab target" aria-current={screen === 'golf' ? 'page' : undefined} onClick={() => setScreen('golf')}>
+            {GOLF_OPEN}
+          </button>
+        </nav>
+        <nav class="site-links" aria-label="Related">
+          <a href={AUTOPSY_HREF}>Autopsy</a>
+          <a href={SOURCE_HREF}>Source</a>
+        </nav>
       </header>
       {screen === 'compare' ? (
         <main class="app-main" id="wards" aria-label="Wards">
@@ -85,12 +88,21 @@ export function App() {
           <Golf />
         </main>
       )}
+      <footer class="app-footer">
+        <p class="statement" id="statement">
+          {STATEMENT}
+        </p>
+        <p class="profile-line" id="profile-line">
+          {profile.text}
+        </p>
+      </footer>
     </>
   );
 }
 
-export const GOLF_OPEN = 'Play Permission Golf';
-export const GOLF_CLOSE = 'Back to the comparison';
+// The two tabs of the top bar (14.8): the second opens Permission Golf, the first returns to the comparison.
+export const GOLF_OPEN = 'Permission Golf';
+export const GOLF_CLOSE = 'Compare';
 
 export const FAILED_TEXT = 'Wards could not compute this view';
 

@@ -78,7 +78,7 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   }
 
   // Permission Golf: open it from the header, solve one run at par, and come back to the same comparison.
-  await page.getByRole('button', { name: 'Play Permission Golf' }).click();
+  await page.getByRole('button', { name: 'Permission Golf' }).click();
   await expect(page.getByRole('heading', { name: 'Permission Golf' })).toBeFocused();
   await page.getByRole('button', { name: /^The release pipeline/ }).click();
   await page.getByLabel('Your rules (permissions.yaml)').fill('rules:\n  - capability: fs_write\n    exclude: [".github/**", ".kiro/**"]\n    effect: allow\n');
@@ -86,7 +86,7 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await expect(page.locator('.golf-row')).toHaveCount(6);
   await noHorizontalScroll();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-golf.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Back to the comparison' }).click();
+  await page.getByRole('button', { name: 'Compare' }).click();
   await expect(rows).toHaveCount(5);
   await expectReadmePoint('unanswered', 'allow');
 

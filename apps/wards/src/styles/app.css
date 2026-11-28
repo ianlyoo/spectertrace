@@ -241,28 +241,100 @@ details[open] > summary .icon-chevron {
   position: static;
 }
 
-.app-header {
-  padding: var(--size-pad);
+/* Top bar: one row of about 56 px on the raised surface. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: var(--size-topbar);
+  padding: 0 20px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
 }
 
-.app-header h1 {
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: var(--text-md);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.wordmark-mark {
+  width: 22px;
+  height: 22px;
+  color: var(--color-accent);
+}
+
+.purpose {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.tabs,
+.site-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.site-links {
+  gap: 16px;
+  font-size: var(--text-sm);
+}
+
+.site-links a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.site-links a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.tab,
+button.target.tab {
+  padding: 4px 14px;
+  border-color: transparent;
+  color: var(--color-text-muted);
+}
+
+.tab:hover,
+button.target.tab:hover {
+  background: transparent;
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+.tab[aria-current='page'],
+button.target.tab[aria-current='page'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+/* The footer holds the fixed statement (8.1) and the profile line (8.3). */
+.app-footer {
+  max-width: 1760px;
+  margin: 24px auto 0;
+  padding: 16px 20px 24px;
+  border-top: 1px solid var(--color-border);
 }
 
 .statement,
 .profile-line {
-  margin: 4px 0;
-  max-width: 80ch;
-  font-size: var(--text-sm);
-}
-
-.profile-line {
+  max-width: 90ch;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
-.screen-switch {
+.profile-line {
   margin-top: 4px;
 }
 
@@ -279,8 +351,11 @@ details[open] > summary .icon-chevron {
 .app-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--size-gap);
-  padding: var(--size-pad);
+  gap: 16px;
+  width: 100%;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 16px 20px;
 }
 
 .app-main > * {
@@ -505,6 +580,30 @@ details[open] > summary .icon-chevron {
 
 /* The narrow layout: the editors stack and the table rows become cards. */
 @media (max-width: 719px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 8px 12px;
+  }
+
+  .purpose {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .wordmark {
+    flex: 1 1 auto;
+  }
+
+  .tabs {
+    order: 3;
+    flex: 1 0 100%;
+  }
+
   .region-editors .editors {
     grid-template-columns: minmax(0, 1fr);
   }

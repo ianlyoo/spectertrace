@@ -307,8 +307,8 @@ Rules for every task:
     - Dark tokens, the type scale, the `--pair-*` list (every text pair 4.5:1, every indicator pair 3:1), `color-scheme`, selection, caret, scrollbars, placeholder, focus ring, buttons (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-quiet`), the 150 to 200 ms transitions inside the reduced-motion block. Add `src/ui/icons.tsx` with the one icon set, and show the verdict as an icon and a word in `VerdictCell` and `GolfBoard` (no text glyph). Tests: the contrast test lists the new pairs (including the accent and the tone edges); a test fails on a hex literal outside `tokens.css`, on `gradient(`, `box-shadow` with a blur radius, `backdrop-filter` and `border-left` accent bars; a test fails on the characters of the old glyphs in `src/ui`; each verdict word renders an `svg` with the shared stroke width.
     - _Requirements: 11.12, 11.13, 11.15_
 
-- [ ] 30. Top bar, skip links, footer (design 5.1; 11.13)
-  - [ ] 30.1 Rebuild the page frame in `App.tsx`
+- [x] 30. Top bar, skip links, footer (design 5.1; 11.13)
+  - [x] 30.1 Rebuild the page frame in `App.tsx`
     - One-row top bar with the mark, the wordmark, the purpose, the tabs "Compare" and "Permission Golf" (`aria-current`), and the links "Autopsy" and "Source" (constants in `src/app/links.ts`); skip links hidden until focused and first in the DOM; footer with the fixed statement, the profile line and the version line. Tests: the statement and the profile line are in the footer and still in one place (8.1, 8.3); the tabs switch screens and keep the comparison's state (14.8); the links come from the constants; skip links are the first focusable elements.
     - _Requirements: 8.1, 8.3, 11.9, 11.12, 14.8_
 

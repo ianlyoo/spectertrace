@@ -33,7 +33,7 @@ const scoreText = (): string => document.getElementById('golf-score')?.textConte
 const chooseHole = async (name: string): Promise<void> => userEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
 
 describe('[14.8] the Golf entry point', () => {
-  it('[14.8] the comparison screen shows one header button and no other Golf content', () => {
+  it('[14.8] the comparison screen shows the Golf tab in the top bar and no other Golf content', () => {
     render(<App />);
     const header = document.querySelector('header') as HTMLElement;
     expect(within(header).getByRole('button', { name: GOLF_OPEN })).toBeTruthy();
