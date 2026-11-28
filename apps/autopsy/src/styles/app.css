@@ -831,6 +831,43 @@ button.link {
   background: var(--color-bg);
 }
 
+.moment-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-accent);
+  border-radius: 4px;
+}
+
+.moment-callout .icon {
+  color: var(--color-accent);
+}
+
+.moment-text {
+  flex: 1 1 14rem;
+  font-weight: 600;
+}
+
+.moment-callout button {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.marker-moment {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0 var(--space-2);
+  font-weight: 600;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: 3px;
+}
+
 .marker.tone-nobody,
 .trail-row.tone-nobody {
   background-image: var(--hatch-nobody);

@@ -16,6 +16,10 @@ import { NO_TARGET, nextIssue, nextPermission } from '../nav/jumps';
 import type { JumpName } from '../nav/jumps';
 import { moveByMarker, moveToEdge } from '../nav/moves';
 import { selectView } from './view';
+import { MomentCallout } from '../components/MomentCallout';
+import { parseDeepLink } from '../load/deeplink';
+import type { DeepLink } from '../load/deeplink';
+import { toolCallEventOf } from '../session/moment';
 import { NoticeBar } from '../components/NoticeBar';
 import { createLoader } from '../load/loader';
 import type { Loader } from '../load/loader';
@@ -27,6 +31,8 @@ export interface AppProps {
   /** Tests inject a loader; the app builds its own otherwise. */
   readonly makeLoader?: (dispatch: (a: Parameters<typeof appReducer>[1]) => void) => Loader;
   readonly initial?: AppState;
+  /** The query string to read once at start. Defaults to the page's own. */
+  readonly search?: string;
 }
 
 export function App(props: AppProps = {}) {
@@ -36,6 +42,9 @@ export function App(props: AppProps = {}) {
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const drawerHeading = useRef<HTMLHeadingElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Read once, at the first render, and never again (12.7).
+  const deepLink = useRef<DeepLink | null>(null);
+  if (deepLink.current === null) deepLink.current = parseDeepLink(props.search ?? (typeof window !== 'undefined' ? window.location.search : ''));
 
   const startFile = useCallback(
     (file: File) => {
@@ -53,6 +62,14 @@ export function App(props: AppProps = {}) {
   );
   const dragging = useFileDrop(onFiles);
 
+  // `?sample=` opens a bundled sample once, at start. An unknown id leaves the page as it is and says so (10.12).
+  useEffect(() => {
+    const wanted = deepLink.current?.sample ?? null;
+    if (wanted === null) return;
+    if (samples.some((o) => o.id === wanted)) void loader.start({ kind: 'sample', id: wanted });
+    else dispatch({ type: 'notice', notice: { type: 'error', message: `No sample is named ${wanted}.` } });
+  }, []);
+
   // After a successful load, focus goes to the summary heading (11.5).
   const session = state.session;
   const first = useRef(true);
@@ -62,6 +79,16 @@ export function App(props: AppProps = {}) {
       return;
     }
     if (session !== null) summaryRef.current?.focus();
+  }, [session]);
+
+  // `?event=` puts the Cursor on that tool call, once, when the wanted sample has loaded.
+  useEffect(() => {
+    const link = deepLink.current;
+    if (link === null || link.sample === null || session === null || session.sample?.id !== link.sample) return;
+    deepLink.current = { sample: null, event: null };
+    if (link.event === null) return;
+    const order = toolCallEventOf(session.events, link.event);
+    if (order !== null) dispatch({ type: 'navigate', eventIndex: order });
   }, [session]);
 
   const view = useMemo(() => selectView(state), [state.session, state.timeline, state.activeIssue]);
@@ -163,6 +190,7 @@ export function App(props: AppProps = {}) {
             </h2>
             <JumpToolbar controls={view.controls} note={note} onJump={jump} />
           </div>
+          {view.moment !== null ? <MomentCallout description={view.moment.description} onGo={() => navigate(view.moment!.event)} /> : null}
           {session !== null && session.events.length > 0 ? (
             <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} />
           ) : (

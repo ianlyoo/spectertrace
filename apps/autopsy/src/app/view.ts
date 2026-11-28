@@ -6,6 +6,7 @@ import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
 import type { MarkerText } from '../session/describe';
 import { shortLabel } from '../session/labels';
+import { momentEventOf } from '../session/moment';
 import { ACTOR_ICON, actorKeyOf, iconOf, toneOf } from '../session/tones';
 import type { IconName, Tone } from '../session/tones';
 import { describeItem, describeMarker } from '../session/describe';
@@ -27,6 +28,8 @@ export interface MarkerView {
   readonly actorIcon: IconName;
   /** A turn boundary is drawn as a rule, not a chip. */
   readonly rule: boolean;
+  /** True for the Marker of the sample's Moment. */
+  readonly moment: boolean;
   readonly cursor: boolean;
   readonly selected: boolean;
   readonly open: boolean;
@@ -99,6 +102,8 @@ export interface ViewModel {
   readonly issues: readonly IssueRowView[];
   readonly empty: EmptyState;
   readonly controls: Record<JumpName, JumpState>;
+  /** Order of the Moment's Event and the sentence for the callout, or null. */
+  readonly moment: { readonly event: number; readonly description: string } | null;
 }
 
 const ANSWER: Record<string, AnswerWord> = { accept: 'accepted', reject: 'rejected', answered: 'answered', cancelled: 'cancelled', unknown: 'unknown' };
@@ -154,7 +159,7 @@ function emptyKind(session: SessionModel | null): EmptyState {
   return 'zero-events';
 }
 
-function slotViews(session: SessionModel, cursorItem: number, selectedItem: number): SlotView[] {
+function slotViews(session: SessionModel, cursorItem: number, selectedItem: number, momentItem: number): SlotView[] {
   const gapKey = new Map(session.issues.map((i) => [i.key, i] as const));
   const out: SlotView[] = [];
   const slots = session.slots;
@@ -188,8 +193,10 @@ function slotViews(session: SessionModel, cursorItem: number, selectedItem: numb
       icon: iconOf(first),
       actorIcon: ACTOR_ICON[actorKeyOf(first)],
       rule: first.kind === 'turn_boundary',
+      moment: slot.itemIndex === momentItem,
       label:
         describeItem(first, { position: firstEvent + 1, total: session.events.length, mergedCount: item.eventOrders.length, issueCount }) +
+        (slot.itemIndex === momentItem ? ', the moment of this sample' : '') +
         (slot.itemIndex === selectedItem ? ', selected' : ''),
       cursor: slot.itemIndex === cursorItem,
       selected: slot.itemIndex === selectedItem,
@@ -249,13 +256,15 @@ export function selectView(state: AppState): ViewModel {
   const session = state.session;
   const timeline = state.timeline;
   if (session === null || timeline === null) {
-    return { hasSession: false, slots: [], cursor: -1, drawer: { kind: 'empty' }, trail: [], trailCounts: NO_COUNTS, issues: [], empty: 'no-session', controls: NO_JUMPS };
+    return { hasSession: false, slots: [], cursor: -1, drawer: { kind: 'empty' }, trail: [], trailCounts: NO_COUNTS, issues: [], empty: 'no-session', controls: NO_JUMPS, moment: null };
   }
   const cursorItem = timeline.cursor >= 0 ? session.itemOfEvent[timeline.cursor]! : -1;
   const selectedItem = timeline.selected !== null ? session.itemOfEvent[timeline.selected.order]! : -1;
+  const momentEvent = momentEventOf(session);
+  const momentItem = momentEvent === null ? -1 : session.itemOfEvent[momentEvent]!;
   return {
     hasSession: true,
-    slots: slotViews(session, cursorItem, selectedItem),
+    slots: slotViews(session, cursorItem, selectedItem, momentItem),
     cursor: timeline.cursor,
     drawer: drawerView(state, session),
     trail: trailRows(timeline.trail),
@@ -263,5 +272,6 @@ export function selectView(state: AppState): ViewModel {
     issues: session.issues.map((issue) => ({ issue, active: issue.key === state.activeIssue })),
     empty: emptyKind(session),
     controls: jumpStates(session, timeline.cursor, state.activeIssue),
+    moment: momentEvent === null ? null : { event: momentEvent, description: session.sample!.moment!.description },
   };
 }

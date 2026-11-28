@@ -22,6 +22,7 @@ export function sampleOptions(): SampleOption[] {
     format: s.format,
     fileLabel: s.fileLabel,
     description: s.description,
+    moment: s.moment,
     loadText: () => Promise.resolve(s.text),
   }));
   const own: SampleOption[] = SAMPLES.map((s) => ({
@@ -32,6 +33,7 @@ export function sampleOptions(): SampleOption[] {
     format: s.format,
     fileLabel: s.file,
     description: s.description,
+    moment: null,
     loadText: () => loadSampleText(s),
   }));
   return [...core, ...own];
@@ -44,6 +46,6 @@ export function optionText(o: Pick<SampleOption, 'name' | 'provenance'>): string
 
 /** Plain data for the session model: no function. */
 export function infoOf(o: SampleOption): SampleInfo {
-  const { id, name, origin, provenance, format, fileLabel, description } = o;
-  return { id, name, origin, provenance, format, fileLabel, description };
+  const { id, name, origin, provenance, format, fileLabel, description, moment } = o;
+  return { id, name, origin, provenance, format, fileLabel, description, moment };
 }

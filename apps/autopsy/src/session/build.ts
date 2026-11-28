@@ -2,7 +2,7 @@
 // and derives every view once. It has no format detection, adapter choice or fallback code: those are Core's.
 // It never throws, and a failure carries a fixed code, never an exception message (8.11).
 import { coalesceChunks, createTimeline, loadLog, validateEvents } from '../core';
-import type { DisplayItem, Event, LoadFormat, Rejected, RunStatus, SourcePointer, TimelineState, UnsupportedSchema, Warning } from '../core';
+import type { DisplayItem, Event, LoadFormat, Rejected, RunStatus, SampleMoment, SourcePointer, TimelineState, UnsupportedSchema, Warning } from '../core';
 import { buildItems, itemsPartitionEvents } from './items';
 import { buildIssues, countIssues, gapInputs } from './issues';
 import type { Issue, IssueCounts } from './issues';
@@ -26,6 +26,8 @@ export interface SampleInfo {
   readonly format: Format;
   readonly fileLabel: string;
   readonly description: string;
+  /** What the sample is about (Core's `moment`), or null for a sample that has none. */
+  readonly moment: SampleMoment | null;
 }
 
 export interface RejectedView {

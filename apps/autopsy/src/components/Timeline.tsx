@@ -46,6 +46,7 @@ function Marker({ m, slotIndex }: { m: MarkerView; slotIndex: number }) {
       </span>
       <span class="marker-kind">{m.short}</span>
       {m.open ? <span class="marker-open">open</span> : null}
+      {m.moment ? <span class="marker-moment">moment</span> : null}
       <span class="marker-state visually-hidden">
         {m.cursor ? 'cursor' : ''}
         {m.cursor && m.selected ? ' ' : ''}

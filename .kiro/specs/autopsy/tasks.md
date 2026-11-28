@@ -297,8 +297,8 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Tests: `[10.11]` each chip has an icon, `.marker-top` with the order, `.marker-kind` with the Short label; `[4.4]` cursor and selected classes coexist on one chip and the state words are `cursor` and `selected`; `[4.6]` unrecognized and request chips differ by class and icon; `[4.7]` unresolved shows `open`; `[11.7]` no chip text is a bare letter; the existing keyboard, pointer and virtualisation tests pass with the new pitch; `[13.11]` the jump group exposes four buttons with names.
     - _Requirements: 4.4, 4.6, 4.7, 10.5, 10.9, 10.11, 11.7_
 
-- [ ] 29. The Moment and the deep link (10.12, 12.7)
-  - [ ] 29.1 Moment callout and `?sample=&event=`
+- [x] 29. The Moment and the deep link (10.12, 12.7)
+  - [x] 29.1 Moment callout and `?sample=&event=`
     - `moment` on `SampleInfo` (from Core's `moment`; null for Autopsy samples), `momentEvent` in the view model, the callout with "Go to it", the `moment` tag on the chip, `parseDeepLink`, the once-only read in `App`, and the notice for an unknown sample id.
     - Tests: `[10.12]` the Incident shows "The moment: the .gitignore write that adds /.kiro/", "Go to it" puts the Cursor and selection on the tool call whose Source pointer is the Moment's and the chip carries the tag; a sample without a Moment shows no callout; `parseDeepLink` accepts, trims nothing, and rejects empty, repeated, over-long and non-string input; `[10.12]` `?sample=incident-gitignore&event=tool-0004` opens with the Cursor on that Event; an unknown event id leaves the Cursor on the first Event; an unknown sample id shows a notice; the URL is read once (a rerender does not reload). `P-26 [10.12]` for any query string `parseDeepLink` never throws and returns only strings of at most 200 characters or null.
     - _Requirements: 10.12, 12.7_
