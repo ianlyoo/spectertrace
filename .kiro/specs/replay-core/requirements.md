@@ -11,7 +11,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 - **Core**: the package at `packages/core`, imported only through its public entry.
 - **Event**: one normalized record in the log contract.
 - **Source pointer**: the reference from an Event back to its raw record. For session files it is the file and 1-based line number. For streams it is the 0-based stream index.
-- **Session JSONL**: the per-session `messages.jsonl` file that Kiro writes. Record types: `user`, `assistant`, `tool_call`, `tool_result`, `pending_interaction`, `interaction_resolved`, `usage_summary`.
+- **Session JSONL**: the per-session `messages.jsonl` file that Kiro writes, and the `sub-executions/<id>.jsonl` file of a sub-agent, which has the same line shape. Record types: `user`, `assistant`, `tool_call`, `tool_result`, `pending_interaction`, `interaction_resolved`, `usage_summary`.
 - **ACP stream**: the stream-json output of `kiro-cli chat --no-interactive --output-format stream-json`. It starts with `runStarted` (with `payloadSchema: "acp"`), carries `sessionUpdate` records, and ends with `runFinished` or `runError`.
 - **Rule**: an entry in `permissions.yaml` with `capability`, `match`, `exclude` and `effect`.
 - **Rule set**: the Rules to evaluate together, each labelled with the scope it came from. It also lists the invalid Rules and the unmodelled content of the file it was parsed from (5.13, 5.19).
@@ -91,6 +91,10 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 2.13 WHEN a `pending_interaction` is a user question, a turn approval or any other interaction that gates no tool call, THE Core SHALL keep the `permission_request` Event with no gated tool call and SHALL NOT add a warning for the missing link.
 
 2.14 WHEN an `interaction_resolved` record shows that an option was selected or a question was answered, THE Core SHALL set the decider to `user` with the basis `ide-option-selected`, and otherwise THE Core SHALL set it to `unknown`.
+
+2.15 WHEN a record has type `ContextualHookInvoked`, THE Core SHALL produce a `hook_run` Event with actor `hook`. `hookName` SHALL come from `name`, `status` from `status`, `actionType` from `hookActionType`, `operationId` from `operationId`, and `hookId` from `hookId` reduced to the part after the last `/.kiro/hooks/`, so that no absolute path is kept in that field. WHEN `hookId` is missing, is not a string or has no `/.kiro/hooks/` in it, THE Core SHALL set `hookId` to null. WHEN any other of the five fields is missing or is not a string, THE Core SHALL set it to null, SHALL still produce the `hook_run` Event, and SHALL NOT throw. The record shape was observed in Kiro IDE 1.5.11 (design 2.4) and is recorded in the observation list there.
+
+2.16 THE Core SHALL read a sub-execution file (`sub-executions/<id>.jsonl` next to a session) with the Session JSONL adapter, as a file of the same line shape, and SHALL detect it by content (12.6), as it does a session file. THE Core SHALL NOT read the sub-execution files of a session on its own; the caller passes each file's text and label.
 
 ### Requirement 3: ACP stream adapter
 
