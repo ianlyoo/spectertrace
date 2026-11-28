@@ -18,6 +18,11 @@
     "build": "npm run build --workspaces --if-present",
     "scan": "node scripts/scan.mjs",
     "hooks": "git config core.hooksPath .githooks",
-    "compare": "node packages/core/tools/compare.mjs"
+    "compare": "node packages/core/tools/compare.mjs",
+    "site:shots": "npm run build && node scripts/site-shots.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "fast-check": "4.11.0"
   }
 }
