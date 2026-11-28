@@ -350,7 +350,7 @@ function checkOneEvent(ev: PlainObject, order: number | null, report: Report, ct
   }
 
   if (Object.hasOwn(ev, 'origin') && !(typeof ev['origin'] === 'string' && (ORIGINS as readonly string[]).includes(ev['origin']))) {
-    report('origin', 'bad-origin', 'origin must be session-jsonl or acp-stream');
+    report('origin', 'bad-origin', 'origin must be session-jsonl, acp-stream or approval-log');
   }
 
   // time (1.5)

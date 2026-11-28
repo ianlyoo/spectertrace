@@ -264,6 +264,29 @@ function boundaryMapper(boundary: TurnBoundaryData['boundary']): Mapper {
   };
 }
 
+// A hook that the IDE delivered into the running agent's own context (2.15). `hookId` is an absolute path to the hook
+// file in the record; only the part after the last `/.kiro/hooks/` is kept. A value without that marker gives null,
+// because Core cannot tell that it holds no absolute path.
+const HOOKS_DIR = '/.kiro/hooks/';
+
+function hookIdWithoutPath(hookId: string | null): string | null {
+  if (hookId === null) return null;
+  const at = hookId.lastIndexOf(HOOKS_DIR);
+  return at === -1 ? null : hookId.slice(at + HOOKS_DIR.length);
+}
+
+function mapContextualHook(rec: NormalizedRecord): EventBody {
+  const f = rec.fields;
+  const data: HookRunData = {
+    hookName: str(get(f, 'name')),
+    status: str(get(f, 'status')),
+    actionType: str(get(f, 'hookActionType')),
+    hookId: hookIdWithoutPath(str(get(f, 'hookId'))),
+    operationId: str(get(f, 'operationId')),
+  };
+  return { kind: 'hook_run', actor: 'hook', data };
+}
+
 // Record types of the session file (the IDE vocabulary). The ACP front end writes its records in this vocabulary too.
 export const SESSION_MAPPERS: MapperTable = new Map<string, Mapper>([
   ['user', mapPrompt],
@@ -277,6 +300,7 @@ export const SESSION_MAPPERS: MapperTable = new Map<string, Mapper>([
   ['turn_start', boundaryMapper('turn_start')],
   ['turn_end', boundaryMapper('turn_end')],
   ['session_start', boundaryMapper('session_start')],
+  ['ContextualHookInvoked', mapContextualHook],
 ]);
 
 // ACP run records. Their types exist only in the ACP stream, so a session file with a record of the same name

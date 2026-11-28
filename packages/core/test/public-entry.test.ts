@@ -51,7 +51,7 @@ describe('the public entry', () => {
   it('[10.1] the runtime exports are exactly the listed functions and values', () => {
     expect(Object.keys(core).sort()).toEqual([
       'MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'lookupCheckedShape',
-      'parseAcpStream', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents',
+      'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents',
     ]);
     for (const name of Object.keys(core)) expect(typeof (core as Record<string, unknown>)[name], name).toMatch(/^(function|object|number)$/);
   });

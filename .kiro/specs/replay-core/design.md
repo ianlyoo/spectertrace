@@ -39,6 +39,16 @@ I read two files outside the repo (sample A: a session JSONL written by the Kiro
 - `consent.resource` is workspace-relative for a file write. `consent.matchedRule` shows built-in protected-path rules (scope `kiro`) whose patterns include trailing-slash directory forms and spelling variants. This is evidence for the pending glob and path decisions (P3), not a decision.
 - The absolute workspace root appears in `consent.workspaceRoot`, in `hookId`, and elsewhere. It sits under a mounted-volume path, not a home directory.
 
+### 2.4 Observation list: records seen in Kiro IDE (added after task 45)
+
+| Id | Kiro | Seen | Record | Effect on the design |
+|---|---|---|---|---|
+| OBS-IDE-001 | IDE 1.5.11 | 2026-11-29 | A task that ran as a sub-agent wrote its records to `sub-executions/<sub-execution id>.jsonl` next to the session, in the line shape of `messages.jsonl` (`{ id, timestamp, payload }`). | The session adapter reads such a file as it is (2.16). Nothing in the front end changes. |
+| OBS-IDE-002 | IDE 1.5.11 | 2026-11-29 | One line `payload.type = ContextualHookInvoked` with `hookId`, `operationId`, `name`, `hookActionType` (`askAgent`), `status` (`completed`), `executionId`, `turnId`, `subExecutionId`. `hookId` is an absolute path to the hook file, then `#hook-0`. The line came 101 ms after the `tool_call` `fs_write` that created the file the hook watches, and the agent's next message said the hook fired. | `hook_run` Event (5.3, 2.15). In the IDE an agent-action hook on a file trigger is delivered into the running agent's context, not run on its own, so this line is the only record of it. |
+| OBS-IDE-003 | IDE 1.5.11 | 2026-11-29 | Counts of payload types in one run. Session file: user 1, turn_start 1, steering_inclusion 1, tool_call 4, tool_result 4, session_metadata 26, assistant 4, sub_agent_start 1, pending_interaction 3, interaction_resolved 3, sub_agent_complete 1, usage_summary 1, session_event 1, turn_end 1. Sub-execution file: steering_inclusion 1, assistant 31, tool_call 42, tool_result 42, ContextualHookInvoked 1. | Record types `steering_inclusion`, `sub_agent_start`, `sub_agent_complete` and `session_event` are not mapped (5.3). |
+
+These are observations of record shape. No real file is in the repository; the fixture for them is synthetic (`session-hook.jsonl`).
+
 ### 2.3 Consequences
 
 | Finding | Effect on the design |
@@ -327,7 +337,15 @@ Front end: `payload` must be an object with a string `type`, otherwise rejected 
 | `usage_summary` | `usage` (`turn`) | |
 | `session_metadata` | `usage` (`credits` / `context` by `key`) | Δ3 |
 | `turn_start`, `turn_end`, `session_start` | `turn_boundary` | Δ3 (`session_start` keeps its large `content` only in `raw`) |
-| everything else (`session_event`, `sub_agent_start`, `sub_agent_complete`, `agent_note`, unknown) | `unrecognized` | `recordType` kept; `raw` kept (2.7) |
+| `ContextualHookInvoked` | `hook_run` (actor `hook`) | `hookName` from `name`, `status`, `actionType` from `hookActionType`, `operationId`; `hookId` cut after the last `/.kiro/hooks/` (2.15) |
+| everything else (`session_event`, `sub_agent_start`, `sub_agent_complete`, `steering_inclusion`, `agent_note`, unknown) | `unrecognized` | `recordType` kept; `raw` kept (2.7) |
+
+**Contextual hook records and sub-executions (task 47; 2.15, 2.16).**
+
+- **Mapper.** One row in `SESSION_MAPPERS`, `ContextualHookInvoked`, reads the payload fields as own properties, each through the string reader, so a missing or wrong-typed field is null as in the other mappers. It is a hook run whatever the fields hold, so there is no malformed case and no warning. The ACP table spreads the session table but its front end only produces types it lists, so the row is not reachable from an ACP stream.
+- **`hookId`.** The part after the last `/.kiro/hooks/`, for example `new-adapter-contract.json#hook-0`. A value without that marker (a different layout, a Windows path with backslashes, or no string) gives null, because Core cannot tell that such a value holds no absolute path, and the field must not. The whole record, with the original `hookId`, is still in `raw` (2.7), as it is for every record; the sanitizer, not the adapter, is what removes paths from a real file. The ACP `hook_update` mapping keeps its `hookId` as written (see 2.2); this task leaves it alone.
+- **Sub-execution files.** Detection by content already holds: a sub-execution line has a `payload` with a string `type`, so `detectFormat` says `session-jsonl`. `parseSessionJsonl` and `loadLog` need no change. The two files of a run are two logs. Core does not join them: the sub-execution file's lines carry `executionId`, `turnId` and `subExecutionId` in their payloads, but there is no field in the Event that would hold them, and the apps open one file at a time.
+- **`sub_agent_start` and `sub_agent_complete` stay `unrecognized`.** Decided for task 47. The existing kinds do not fit honestly. `tool_call` and `tool_result`: the session already holds the call of the sub-agent tool and its result as their own records (the observed run has 4 and 4, and `sub_agent_start` carries the tool name `invoke_sub_agent` and its arguments), so a second `tool_call` Event for the same action would show one call twice and would give Wards a second Request. `turn_boundary`: its boundaries are turns, sessions and runs of the log being read, and a sub-agent's turn is in another file; a boundary here would put a turn start in the timeline that has no turn in this log. `message` or `hook_run`: they are not messages or hooks. A new kind would need a requirement, and none asks for it. The records stay in the timeline as `unrecognized` Events with their record type and `raw`, so nothing is hidden. If Autopsy needs to show the link to the sub-execution file, that is a new requirement (a kind or a field for a sub-execution id), not this task.
 
 Δ3 was accepted, so the table above is the mapping. `usage` events keep the record's fields as `values`, without `type`. `session_metadata` has category `credits` for key `creditSplit`, `context` for `contextUsage`, and `session` for any other key.
 
@@ -1056,7 +1074,8 @@ The matching change for the adapter is requirement 3.16 and is built in task 39:
 2. **Per line.** If the line parses as a JSON object, walk every string value and every key (iteratively, depth-capped) and replace. If anything changed, re-serialize with `JSON.stringify` (key order preserved); an unchanged line keeps its original bytes. If the line is not JSON, apply the same replacements to the text (7.9).
 3. **Private key blocks** that span several lines in non-JSON text: each line from the begin marker to the end marker is replaced by the placeholder, so the line count is kept.
 4. Replacement passes run in a fixed order: private-key blocks, GitHub tokens, `sk-` keys, AWS access key ids, emails, AWS account ids, high-entropy values after `key|token|secret`, then paths.
-5. Line count and order never change (7.7). Placeholder text contains no quote, backslash or control character, so JSON stays valid.
+5. **Field rule (7.12).** In the walk of step 2, a member whose key is `reasoningSignature` has its value replaced before the value is walked, so nothing inside the blob is counted under another category. A string value, or an array or object value (as its JSON text), is taken as the original for the `opaque-signature` count and distinct count. A value equal to the placeholder is left alone and not counted (this keeps 7.5). A value that is a number, boolean or null holds no blob and is left alone. The placeholder is the same for every value, so `n` plays no part. A line that is not JSON is not covered by the rule.
+6. Line count and order never change (7.7). Placeholder text contains no quote, backslash or control character, so JSON stays valid.
 
 ### 9.2 Categories and placeholders (7.2, 7.3, 7.6)
 
@@ -1072,6 +1091,7 @@ The matching change for the adapter is requirement 3.16 and is built in task 39:
 | `api-key` | `<REDACTED_API_KEY_n>` | `sk-` shape |
 | `private-key` | `<REDACTED_PRIVATE_KEY_n>` | |
 | `secret-value` | `<REDACTED_SECRET_n>` | 32+ characters of a token alphabet with Shannon entropy at least 3.5, after `key`, `token` or `secret` |
+| `opaque-signature` | `<REDACTED_SIGNATURE>` (fixed, no `n`) | the value of every JSON member named `reasoningSignature`, at any depth (7.12). A field rule, not a text pattern: the blob has no shape to match |
 
 `n` is the order of first appearance of that exact original value within the category in this run. Equal values get equal placeholders (7.3). No placeholder matches any pattern in the table (7.6), which is also what makes `sanitize(sanitize(x)) = sanitize(x)` (7.5): a second run learns the placeholder roots, skips them, and finds nothing else to replace. Patterns use bounded quantifiers and have no nested repetition.
 

@@ -43,6 +43,7 @@ export type { Violation, ViolationCode } from './contract/validate.js';
 export type { AcpParseResult, ParseResult, Rejected, RunStatus, UnsupportedSchema, Warning } from './adapters/lines.js';
 
 export { parseSessionJsonl } from './adapters/session-jsonl.js';
+export { parseApprovalLog } from './adapters/approval-log.js';
 export { parseAcpStream } from './adapters/acp-stream.js';
 export { detectFormat, lineAt } from './adapters/source.js';
 export type { Format } from './adapters/source.js';

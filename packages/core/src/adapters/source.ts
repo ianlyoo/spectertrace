@@ -3,7 +3,7 @@
 import type { SourcePointer } from '../contract/source.js';
 import { MAX_LINE_LENGTH, splitLines } from './lines.js';
 
-export type Format = 'session-jsonl' | 'acp-stream' | 'unknown';
+export type Format = 'session-jsonl' | 'acp-stream' | 'approval-log' | 'unknown';
 
 // How much of a text is looked at: the physical lines that are read, and the JSON objects among them that are judged.
 const MAX_LINES = 200;
@@ -26,15 +26,22 @@ function isAcpShaped(record: object): boolean {
   return typeof type === 'string' && ACP_TYPES.has(type) && read(record, 'payload') === undefined;
 }
 
+const APPROVAL_TYPES: ReadonlySet<string> = new Set(['submitted', 'review_requested', 'decided']);
+// An approval-log record has no `payload`, a string `type` of the three record types and a string `itemId` (13.6).
+function isApprovalShaped(record: object): boolean {
+  const type = read(record, 'type');
+  return typeof type === 'string' && APPROVAL_TYPES.has(type) && read(record, 'payload') === undefined && typeof read(record, 'itemId') === 'string';
+}
 // What the content of a text is, never from a file name. It reads the first 200 physical lines, skips every line that is
 // not a JSON object (blank lines, bracketed log lines, junk, a cut last line), and judges the first 20 objects. Only
-// session-shaped records give `session-jsonl`, only ACP-shaped records give `acp-stream`, and none or both give
-// `unknown`. Never throws.
+// session-shaped records give `session-jsonl`, only ACP-shaped records give `acp-stream`, only approval-log-shaped
+// records give `approval-log`, and none or a mix give `unknown`. Never throws.
 export function detectFormat(text: string): Format {
   try {
     if (typeof text !== 'string') return 'unknown';
     let session = false;
     let acp = false;
+    let approval = false;
     let objects = 0;
     for (const line of splitLines(text).slice(0, MAX_LINES)) {
       if (objects >= MAX_RECORDS) break;
@@ -49,8 +56,11 @@ export function detectFormat(text: string): Format {
       objects++;
       if (isSessionShaped(value)) session = true;
       if (isAcpShaped(value)) acp = true;
+      if (isApprovalShaped(value)) approval = true;
     }
-    return session && !acp ? 'session-jsonl' : acp && !session ? 'acp-stream' : 'unknown';
+    if (session && !acp && !approval) return 'session-jsonl';
+    if (acp && !session && !approval) return 'acp-stream';
+    return approval && !session && !acp ? 'approval-log' : 'unknown';
   } catch {
     return 'unknown';
   }

@@ -23,12 +23,16 @@ export interface RequestRow {
   readonly source: SourcePointer;
   readonly toolCallId: string | null;
   readonly tool: ToolRef | null;
+  // The id of the declared row that built the Request (design 5.10), or null.
+  readonly declaredRow: string | null;
   readonly result: { readonly ok: true; readonly request: Request } | { readonly ok: false; readonly code: CannotAssessCode; readonly reason: string };
 }
 
 export interface ExtractOptions {
   // Overrides the root of the log. `null` says that there is none to use.
   readonly workspaceRoot?: string | null;
+  // Rows that an adapter declares. Tried after the recorded table, so a recorded row always wins. Default none.
+  readonly declared?: readonly ToolRow[];
 }
 
 // The one workspace root that every consent block of the log agrees on, or null when none names one or they differ (a
@@ -82,12 +86,15 @@ export function extractRequests(events: readonly Event[], tools: Field<readonly 
     const tool = named === undefined ? null : (named.data.tool as ToolRef);
     const withArgs = [...group].reverse().find((e) => nonEmpty(e.data.args));
     const args = withArgs === undefined ? null : (withArgs.data.args as JsonObject);
-    const row = (result: RequestRow['result']): RequestRow => ({ eventOrder: first.order, source: first.source, toolCallId: first.data.toolCallId, tool, result });
+    let declaredRow: string | null = null;
+    const row = (result: RequestRow['result']): RequestRow => ({ eventOrder: first.order, source: first.source, toolCallId: first.data.toolCallId, tool, declaredRow, result });
     const no = (code: CannotAssessCode, reason: string): RequestRow => row({ ok: false, code, reason });
 
     if (tools === PENDING) return no('conformance-pending', pendingReason(['tools']));
     if (tool === null) return no('unknown-tool', 'the tool call records no tool name, so it cannot be looked up in the tool table');
-    const entry = lookup(tools.value, tool);
+    const recorded = lookup(tools.value, tool);
+    const entry = recorded ?? lookup(options.declared ?? [], tool);
+    if (recorded === undefined && entry !== undefined && entry.declared === true) declaredRow = entry.id;
     if (entry === undefined) return no('unknown-tool', `the tool "${tool.name}" (${tool.nameSource}) is not in the tool table`);
     if (entry.argument === null && entry.pathless === true) {
       return row({ ok: true, request: { capability: entry.capability, path: null, command: null, workspaceRoot: root, origin: { toolName: tool.name, toolCallId: first.data.toolCallId, eventOrder: first.order } } });

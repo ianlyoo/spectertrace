@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { loadLog, parseAcpStream, parseSessionJsonl, validateEvents } from '../src/index.js';
+import { loadLog, parseAcpStream, parseApprovalLog, parseSessionJsonl, validateEvents } from '../src/index.js';
 import type { Format } from '../src/index.js';
 import { listFiles, readText } from './support/files.js';
 import { arbAcpText, arbSessionText } from './support/arbitraries-text.js';
@@ -14,11 +14,12 @@ const files = listFiles(synthetic, '.jsonl').map((path) => ({ name: path.split('
 describe('loadLog: the synthetic fixtures', () => {
   for (const { name, text } of files) {
     const acp = name.startsWith('acp-');
-    it(`[10.11] ${name} loads as ${acp ? 'an ACP stream' : 'a session file'}, with no fallback, and equals the adapter's own result`, () => {
+    const approval = name.startsWith('approval-');
+    it(`[10.11] ${name} loads as ${acp ? 'an ACP stream' : approval ? 'an approval log' : 'a session file'}, with no fallback, and equals the adapter's own result`, () => {
       const loaded = loadLog(text, name);
-      expect(loaded.format).toBe(acp ? 'acp-stream' : 'session-jsonl');
+      expect(loaded.format).toBe(acp ? 'acp-stream' : approval ? 'approval-log' : 'session-jsonl');
       expect(loaded.fellBack).toBe(false);
-      const direct = acp ? parseAcpStream(text, name) : parseSessionJsonl(text, name);
+      const direct = acp ? parseAcpStream(text, name) : approval ? parseApprovalLog(text, name) : parseSessionJsonl(text, name);
       jsonEqual({ events: loaded.events, rejected: loaded.rejected, warnings: loaded.warnings, recordsRead: loaded.recordsRead }, { events: direct.events, rejected: direct.rejected, warnings: direct.warnings, recordsRead: direct.recordsRead });
       if (acp) {
         const d = direct as ReturnType<typeof parseAcpStream>;

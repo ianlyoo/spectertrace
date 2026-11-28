@@ -12,6 +12,6 @@ adapterContract({
   origin: 'session-jsonl',
   parse: parseSessionJsonl,
   label: 'session.jsonl',
-  valid: [fixture('session-basic.jsonl'), fixture('session-approvals.jsonl')],
+  valid: [fixture('session-basic.jsonl'), fixture('session-approvals.jsonl'), fixture('session-hook.jsonl')],
   arbText: arbSessionText,
 });
