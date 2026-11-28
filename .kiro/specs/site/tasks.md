@@ -48,3 +48,9 @@ Rules for every task:
 - [x] 6. Public README and a landing-page wording fix
   - [x] 6.1 Replace `README.md` with the public README: one-sentence summary and the problem, live links and a demo-video placeholder, the two screenshots from `site/img`, repository map, quick start, "How we used Kiro" (the landing page links to `#how-we-used-kiro`), who did what, data and privacy, licence. Compute every count from the repository when writing. No private path, email or token.
   - [x] 6.2 In `site/index.html`, change the Wards line from "two candidate rules" to "two candidate permissions.yaml rule sets". Change nothing else on the page.
+
+- [ ] 7. Refresh the screenshots and the README numbers after Wards task 46 and Autopsy tasks 34 to 39
+  - [ ] 7.1 In `scripts/site-shots.mjs`, blur the active element just before each capture, so no `:focus-visible` ring shows (the apps move focus on load, and a visitor who clicks with a mouse never sees it). The apps' focus behaviour does not change. Run `npm run site:shots` on main and look at both images: the Autopsy Cursor is on the moment, Wards shows the headless Incident, no focus ring in either, no personal data. Commit the new `site/img/autopsy.png` and `site/img/wards.png`.
+    - _Requirements: 1.5, 3.1, 3.2, 3.3, 3.5_
+  - [ ] 7.2 In the README section "Repository numbers", recompute every count from the repository (`npm test` per workspace and for the root scripts, and the top-level tasks in each `.kiro/specs/*/tasks.md`, this task included), and check every other count in the README. Change nothing else in the README.
+    - _Requirements: 3.5 (the README shows the same numbers the repository has); task 6.1 (compute every count from the repository)_
