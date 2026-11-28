@@ -112,6 +112,18 @@ function refusedReason(line: number, message: string, rows: readonly string[]): 
   return `Kiro refused the permissions file (line ${line}: ${message}) and denies every tool call, reads included, until the file is fixed (${rows.join(', ')}). This is neither a deny by a rule, nor an ask that nobody answered, nor a rejection by a person`;
 }
 
+// Why Kiro refuses the permissions file that `ruleSet` was read from, in the words of a `refused-file` Verdict (requirement
+// 14.9), or null when the rule set has no refusal. The Verdict of a refused file is worded by the same function.
+export function refusalReason(ruleSet: RuleSet): string | null {
+  try {
+    const refusal = readRefusal(ruleSet);
+    if (refusal === null) return null;
+    return refusedReason(refusal.line, refusal.message, DEFAULT_PROFILE.refusedFile === PENDING ? [] : DEFAULT_PROFILE.refusedFile.rows);
+  } catch {
+    return null;
+  }
+}
+
 // A value as a Request, or the reason that it is not one. A missing text field is read as null; a field of the wrong
 // type is not accepted.
 function readRequest(value: unknown): Request | string {

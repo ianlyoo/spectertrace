@@ -64,7 +64,7 @@ export type { Effect, FileRefusal, InvalidRule, Mode, Rule, RuleRef, RuleSet, Un
 export { MAX_PERMISSIONS_TEXT, formatRules, parsePermissions } from './permissions/parse.js';
 export type { ParseError, ParseErrorCode, PermissionsParse } from './permissions/parse.js';
 
-export { evaluate } from './permissions/evaluate.js';
+export { evaluate, refusalReason } from './permissions/evaluate.js';
 export type { CannotAssessCode, Request, RequestOrigin, Verdict, VerdictEffect } from './permissions/evaluate.js';
 export { conformanceInfo, lookupCheckedShape } from './permissions/default.js';
 export type { ConformanceInfo, DecisionId, PendingDecision, ShapeLookup } from './permissions/profile.js';
@@ -72,6 +72,10 @@ export type { PatternFeature, RuleShape } from './permissions/shape.js';
 
 export { diverge } from './diverge/diverge.js';
 export type { DivergeInput, DivergenceResult, DivergenceRow } from './diverge/diverge.js';
+
+export { compareRun } from './compare/report.js';                              // 14.2 (design 16.1)
+export type { CompareInput, CompareReport, CompareRow, CompareSummary, PointReason } from './compare/report.js';
+export { requestWords, verdictWords } from './compare/words.js';              // 14.3
 
 export { sanitize } from './sanitize/sanitize.js';
 export type { SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult } from './sanitize/sanitize.js';

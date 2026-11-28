@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 import * as core from '../src/index.js';
 // A compile-only check: every exported type is imported here, so a name that the entry stops exporting breaks `tsc -p tsconfig.test.json`.
 import type {
-  AcpParseResult, Actor, BundledSample, CannotAssessCode, ConformanceInfo, DecisionId, Decider, DeciderBasis, DisplayItem, DivergeInput, DivergenceResult, DivergenceRow,
+  AcpParseResult, Actor, BundledSample, CannotAssessCode, CompareInput, CompareReport, CompareRow, CompareSummary, ConformanceInfo, DecisionId, Decider, DeciderBasis, DisplayItem, DivergeInput, DivergenceResult, DivergenceRow,
   Effect, Event, EventBase, EventKind, FileRefusal, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
   ParseError, ParseErrorCode, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
-  PermissionRequestEvent, PermissionTrigger, PermissionsParse, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
+  PermissionRequestEvent, PermissionTrigger, PermissionsParse, PointReason, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
   SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData,
   ToolCallEvent, ToolNameSource, ToolRef, ToolResultData, ToolResultEvent, TrailEntry, TurnBoundaryData, TurnBoundaryEvent, UnmodelledItem, UnmodelledKind,
   UnrecognizedData, UnrecognizedEvent, UnsupportedSchema, UsageData, UsageEvent, Verdict, VerdictEffect, Violation, ViolationCode, Warning,
@@ -17,19 +17,19 @@ import { listFiles, readText, rel } from './support/files.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const NAMES = [
-  'AcpParseResult', 'Actor', 'BundledSample', 'CannotAssessCode', 'ConformanceInfo', 'DecisionId', 'Decider', 'DeciderBasis', 'DisplayItem', 'DivergeInput', 'DivergenceResult', 'DivergenceRow',
+  'AcpParseResult', 'Actor', 'BundledSample', 'CannotAssessCode', 'CompareInput', 'CompareReport', 'CompareRow', 'CompareSummary', 'ConformanceInfo', 'DecisionId', 'Decider', 'DeciderBasis', 'DisplayItem', 'DivergeInput', 'DivergenceResult', 'DivergenceRow',
   'Effect', 'Event', 'EventBase', 'EventKind', 'FileRefusal', 'Format', 'HookRunData', 'HookRunEvent', 'InvalidRule', 'JsonObject', 'JsonValue', 'LoadFormat', 'LoadedLog', 'MessageData', 'MessageEvent', 'Mode', 'Origin',
   'ParseError', 'ParseErrorCode', 'ParseResult', 'PatternFeature', 'PendingDecision', 'PermissionDecision', 'PermissionOption', 'PermissionOutcomeData', 'PermissionOutcomeEvent', 'PermissionRequestData',
-  'PermissionRequestEvent', 'PermissionTrigger', 'PermissionsParse', 'PromptData', 'PromptEvent', 'Rejected', 'Request', 'RequestOrigin', 'Rule', 'RuleRef', 'RuleSet', 'RuleShape', 'RunStatus',
+  'PermissionRequestEvent', 'PermissionTrigger', 'PermissionsParse', 'PointReason', 'PromptData', 'PromptEvent', 'Rejected', 'Request', 'RequestOrigin', 'Rule', 'RuleRef', 'RuleSet', 'RuleShape', 'RunStatus',
   'SampleMoment', 'SanitizeCategory', 'SanitizeOptions', 'SanitizeReport', 'SanitizeResult', 'ShapeLookup', 'SourcePointer', 'Time', 'TimelineAction', 'TimelineState', 'ToolCallData',
   'ToolCallEvent', 'ToolNameSource', 'ToolRef', 'ToolResultData', 'ToolResultEvent', 'TrailEntry', 'TurnBoundaryData', 'TurnBoundaryEvent', 'UnmodelledItem', 'UnmodelledKind',
   'UnrecognizedData', 'UnrecognizedEvent', 'UnsupportedSchema', 'UsageData', 'UsageEvent', 'Verdict', 'VerdictEffect', 'Violation', 'ViolationCode', 'Warning',
 ];
 // Keeps the type imports in use.
-export type Imported = [AcpParseResult, Actor, BundledSample, CannotAssessCode, ConformanceInfo, DecisionId, Decider, DeciderBasis, DisplayItem, DivergeInput, DivergenceResult, DivergenceRow,
+export type Imported = [AcpParseResult, Actor, BundledSample, CannotAssessCode, CompareInput, CompareReport, CompareRow, CompareSummary, ConformanceInfo, DecisionId, Decider, DeciderBasis, DisplayItem, DivergeInput, DivergenceResult, DivergenceRow,
   Effect, Event, EventBase, EventKind, FileRefusal, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
   ParseError, ParseErrorCode, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
-  PermissionRequestEvent, PermissionTrigger, PermissionsParse, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
+  PermissionRequestEvent, PermissionTrigger, PermissionsParse, PointReason, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
   SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData,
   ToolCallEvent, ToolNameSource, ToolRef, ToolResultData, ToolResultEvent, TrailEntry, TurnBoundaryData, TurnBoundaryEvent, UnmodelledItem, UnmodelledKind,
   UnrecognizedData, UnrecognizedEvent, UnsupportedSchema, UsageData, UsageEvent, Verdict, VerdictEffect, Violation, ViolationCode, Warning];
@@ -50,8 +50,8 @@ function exportedTypes(): string[] {
 describe('the public entry', () => {
   it('[10.1] the runtime exports are exactly the listed functions and values', () => {
     expect(Object.keys(core).sort()).toEqual([
-      'MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'loadSampleText', 'lookupCheckedShape',
-      'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents',
+      'MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'compareRun', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'loadSampleText', 'lookupCheckedShape',
+      'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'refusalReason', 'requestWords', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents', 'verdictWords',
     ]);
     for (const name of Object.keys(core)) expect(typeof (core as Record<string, unknown>)[name], name).toMatch(/^(function|object|number)$/);
   });

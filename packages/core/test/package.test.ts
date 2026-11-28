@@ -12,7 +12,7 @@ const DATA_FOLDER = 'src/samples/real/';
 
 describe('scaffold', () => {
   it('[10.1] the public entry exports only what the finished tasks add', () => {
-    expect(Object.keys(core).sort()).toEqual(['MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'loadSampleText', 'lookupCheckedShape', 'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents']);
+    expect(Object.keys(core).sort()).toEqual(['MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'compareRun', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'loadSampleText', 'lookupCheckedShape', 'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'refusalReason', 'requestWords', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents', 'verdictWords']);
   });
 
   it('[9.2] fast-check runs a trivial property with the configured run count', () => {
