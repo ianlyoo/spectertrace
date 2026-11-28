@@ -352,6 +352,46 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 11.5 THE scan script SHALL have a fixed test case for each of 11.1, 11.2 and 11.3, and each test SHALL build its forbidden sample at run time from fragments, so that no test file contains a literal that the scan flags.
 
+### Requirement 12: Adapter extension and the hooks of the repository
+
+**User story:** As a maintainer, I want a new log format to need one adapter module and no change to the reducer, the evaluator or the apps, so that Core is a skeleton for formats other than Kiro's, and I want the repository's hooks to do the routine work of adding one.
+
+#### Acceptance Criteria
+
+12.1 THE Core SHALL hold the properties that every adapter must meet in one shared adapter contract, `packages/core/test/support/adapterContract.ts`, which takes an adapter's parse function, the label it uses, a set of valid texts and a text generator, and SHALL check, for each adapter: (a) every Event passes `validateEvents`, every unreadable record is reported as rejected, and the adapter never throws, for valid, truncated and garbage text; (b) parsing the same text twice gives deeply equal results, and `createTimeline` and a move to every cursor do not throw; (c) for every Event, `JSON.parse(lineAt(text, event.source))` equals `event.raw`, and for every rejected record `lineAt(text, r.source)` gives the line that its excerpt was cut from; (d) the Events carry the origin of the adapter and no other.
+
+12.2 THE two existing adapters SHALL have a contract test that calls the shared adapter contract.
+
+12.3 THE repository SHALL have a Kiro hook, `.kiro/hooks/new-adapter-contract.kiro.hook`, that fires when a file under `packages/core/src/adapters/` is saved, and that asks the agent, WHEN the file is a new adapter module (not a helper, not one of the existing adapters, not a test, and with no contract test yet), to create that adapter's contract test from the shared adapter contract, to add a synthetic fixture with its manifest entry, and to register the adapter with `detectFormat` and `loadLog`. WHEN the file is not a new adapter module, the hook SHALL ask the agent to do nothing.
+
+12.4 THE hook SHALL use a trigger that was seen to fire in Kiro IDE 1.5.11 (file save), and SHALL NOT use a manual trigger.
+
+12.5 THE repository SHALL keep the secret and path scan hook (`.kiro/hooks/scan-on-stop.json`) and the pre-commit scan unchanged, and the design SHALL say which hooks exist and what each does.
+
+12.6 WHEN an adapter is registered, `detectFormat` SHALL return its format only from the content of the text, SHALL keep every existing result for session and ACP texts, and SHALL return `unknown` for a text that has the shape of two formats. `loadLog` SHALL use the registered adapter for that format and SHALL keep 10.11 for the others. 10.6 and 10.11 are read as extended by this criterion.
+
+### Requirement 13: Approval log adapter
+
+**User story:** As a developer of a review workflow that is not Kiro, I want Autopsy to replay my approval log and Wards to test rules against its requests, so that I can see that the same skeleton serves another source.
+
+#### Acceptance Criteria
+
+13.1 THE Core SHALL read an approval log: JSONL, one record per line, each record an object with a string `type` of `submitted`, `review_requested` or `decided`, a string `itemId`, and a string `at` (a UTC timestamp in the format of 4.3). A `submitted` record SHALL have `requestedBy`, `action` and `target`, and MAY have `summary`. A `review_requested` record SHALL have `reviewer`. A `decided` record SHALL have `reviewer` and `decision` (`approve`, `reject` or `no_answer`), and MAY have `note`. Records of one item share the `itemId` and MAY be interleaved with those of other items.
+
+13.2 THE adapter SHALL produce a `tool_call` Event from a `submitted` record (the requested action, with the `target` as the argument), a `permission_request` Event of interaction `tool_approval` from a `review_requested` record, linked to the `tool_call` of the same `itemId`, and a `permission_outcome` Event from a `decided` record, linked to that request. Each record SHALL produce one Event, so every Event has its own source line.
+
+13.3 THE adapter SHALL record who decided: `approve` and `reject` give decision `accept` and `reject` with decider `user` and a basis code that says the log names a reviewer; `no_answer` gives decision `unknown` with decider `unknown` and a basis code that says the log records no answer. A review request with no `decided` record SHALL stay unresolved, and the adapter SHALL NOT add a warning for it.
+
+13.4 THE adapter SHALL give each Event the origin `approval-log`, the source pointer unit `line`, and a time from `at` by the rules of 4.3.
+
+13.5 THE adapter SHALL reject, with the shared classes and the 200-character excerpt, a line that is not JSON, not an object, of an unknown `type`, or with a field of the wrong type, and SHALL keep every other line. A `decided` or `review_requested` record whose `itemId` has no `submitted` record before it SHALL be kept with no link and a warning. THE adapter SHALL NOT throw for any text.
+
+13.6 THE Core SHALL detect the format `approval-log` from content (12.6): a record is approval-log-shaped WHEN it has no `payload`, a string `type` of the three values, and a string `itemId`.
+
+13.7 WHEN the action of a `submitted` record is `read` or `write`, THE Core SHALL give the tool call the capability `fs_read` or `fs_write` and the `target` as its path, so that Wards can build a Request from it. Any other action SHALL give a `cannot-assess` Verdict with the code `unknown-tool`. THE mapping SHALL be declared by the adapter and SHALL be reported as declared, not as observed in Kiro (5.21), because the rule semantics of Kiro are applied to a log that Kiro did not write.
+
+13.8 THE fixtures of the adapter SHALL be synthetic: invented items, reviewers and targets under a placeholder root, and no value that the scan reports.
+
 ## Open points (status after design review)
 
 Resolved on review:

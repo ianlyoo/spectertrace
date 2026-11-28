@@ -467,6 +467,45 @@ Each call is written as Kiro's stream writes it: a `tool_call` record with the t
 
 **The `success` flag.** The ACP mapping sets `success` on the `tool_result` that a `completed` update produces (`true`) and on a `failed` update (`false`); a progress record produces no result. A test on the Incident checks that all five results are linked to their calls and carry `success: true`.
 
+### 5.9 Adapter extension, the shared adapter contract and the hooks (Requirement 12)
+
+An adapter is one module in `adapters/` that exports `parse<Name>(text, label)` and returns the shape of `ParseResult` (5.1), built on `readLines`, one record per Event, and the shared mapper where the format allows it. Adding one touches four places and nothing else: the adapter, its origin in `ORIGINS`, `detectFormat` and `loadLog` (5.6, 5.7), and the public entry (3.2). The reducer, the link pass, the evaluator and `diverge` read Events only and are not touched; this is what makes Core a skeleton.
+
+**The shared adapter contract** is `test/support/adapterContract.ts`, a function that registers a `describe` block for one adapter: `adapterContract({ name, origin, parse, label, valid: string[], arbText: Arbitrary<string> })`. It holds the four checks of 12.1: validator-clean Events, reported rejections and no throw for valid, truncated (every line prefix, and a cut last line) and garbage text; determinism (two parses deeply equal, a timeline and every cursor); source pointers that round-trip through `lineAt` for Events and for rejected records; the origin. It is a test helper and is not exported. Task 44 builds it from the checks that the two existing adapters already have, and the two existing adapters call it (12.2).
+
+**Registration.** `Format` and `LoadFormat` gain the adapter's name; `detectFormat` gains a third shape test (a record has the shape when it matches the adapter's own test, and a text with records of two shapes is `unknown`, as today); `loadLog` gains a branch. For an adapter with no run, `runStatus` and `unsupportedSchema` are `null`. The existing results are unchanged (12.6): the shape tests are disjoint (session records have a `payload`; ACP records have the four run and update types; approval records have `itemId`).
+
+**Hooks of the repository** (all in `.kiro/hooks/`):
+
+| Hook | Trigger | What it does |
+|---|---|---|
+| `scan-on-stop.json` | agent stop | Runs `npm run scan -- --all`. A finding is reported to the agent in the same turn. It guards 11 and `data-safety.md`. Unchanged. |
+| `new-adapter-contract.kiro.hook` | file save (`fileEdited`) under `packages/core/src/adapters/*.ts` | Asks the agent to check whether the saved file is a new adapter module. If not (a helper, an existing adapter, a test, or an adapter that already has `test/<name>.contract.test.ts`), it does nothing, so the agent's own edits to `load.ts` and `source.ts` do not start it again. If so, it asks for the contract test from the shared adapter contract, a synthetic fixture with its manifest entry, and the registration of 12.6, then the narrow test, `npm test` and the scan. |
+
+The pre-commit hook (`.githooks/pre-commit`, enabled with `npm run hooks`) runs the same scan on staged files and blocks a commit on a finding; it is the other hook with a real job and is unchanged (12.5). The trigger of the new hook is a file save because the gate recorded file-save, prompt-submit and stop hooks firing in Kiro IDE 1.5.11, and a Manual hook that was newly created stayed inactive (12.4). A file-save pattern cannot exclude names, which is why the prompt carries the test for "new adapter module". The hook file uses the Kiro IDE hook format (`when` and `then`); the file format was written from the documented IDE schema and the firing is to be confirmed on screen when task 45 runs.
+
+### 5.10 Approval log adapter (Requirement 13)
+
+A neutral format for any human review workflow. Three record types, one line each, so that every Event has its own source line (the validator requires strictly increasing positions per label, 4.4):
+
+```jsonl
+{"type":"submitted","itemId":"R-1","at":"2026-01-01T09:00:00Z","requestedBy":"build-bot","action":"write","target":"/workspace/project/docs/a.md","summary":"update the page"}
+{"type":"review_requested","itemId":"R-1","at":"2026-01-01T09:00:05Z","reviewer":"reviewer-1"}
+{"type":"decided","itemId":"R-1","at":"2026-01-01T09:04:00Z","reviewer":"reviewer-1","decision":"approve","note":"fine"}
+```
+
+| Record | Event | Fields |
+|---|---|---|
+| `submitted` | `tool_call` (actor `agent`: the requester, in the terms of the contract) | `toolCallId = itemId`; `tool = { name: action, nameSource: 'approval-action' }`; `args = { path: target }` for `read` and `write`, else the record's `target` as `{ target }`; phase `start` |
+| `review_requested` | `permission_request`, interaction `tool_approval` | `askId = itemId`, `toolCallId = itemId`, `gatesOrder` set by the link pass (5.5) from the matching `submitted`; `trigger` null; `resolved` set when a `decided` record links to it |
+| `decided` | `permission_outcome` | `approve` is `accept`, `reject` is `reject`, decider `user`, basis `approval-reviewer-recorded`; `no_answer` is `unknown`, decider `unknown`, basis `approval-no-answer`; `selectedOption`, `optionKind`, `appliesTo` null |
+
+Contract changes (task 45): `ORIGINS` gains `approval-log`; `ToolNameSource` gains `approval-action`; `DeciderBasis` gains the two codes above (each is added with the rule that produces it, as 29c requires); `Format` and `LoadFormat` gain `approval-log`. The link pass already pairs on `askId`, `toolCallId` and the keys of the outcome, so it is reused unchanged, and an unmatched record gets no link and the warning `unlinked-record` of 13.5 (the existing warning code if there is one; otherwise the task adds it with its test).
+
+**Wards.** A Request is built from a `tool_call` through the tool table (7.6). The table gets two rows with ids `APPROVAL-1` and `APPROVAL-2`: name source `approval-action`, tool names `read` and `write`, capabilities `fs_read` and `fs_write`, argument `path`. They are marked `declared` in the profile information (5.21), because no Kiro recording stands behind them; `ConformanceInfo` lists them apart from the observed rows, and a Verdict on an approval-log request says so in its reason. Any other action has no row and gives `unknown-tool`. Which of the existing profile structures holds a declared row is settled in task 45 before code, and the choice is written here. A log has no workspace root, so Wards passes one (5.18); without it a Verdict is `no-workspace-root`, as for any log with no consent block.
+
+**Autopsy.** Nothing in Autopsy is specific to the format: the three Event kinds are the ones it already draws, and the source drawer shows the line through `lineAt`. A bundled sample (task 45) shows it.
+
 ## 6. Reducer (Requirement 4)
 
 ### 6.1 State and actions
@@ -1215,6 +1254,8 @@ Also, a small clarification that needs no change: 2.8 rejects empty lines while 
 | 8 | 10 | P-10, divergence tests |
 | 9 | 11 | all |
 | 10 | 3 | boundary and purity tests |
+| 12 | 5.9 | adapter contract (task 44), hook file check |
+| 13 | 5.10 | approval-log tests, adapter contract (task 45) |
 
 ## 15. Decisions
 
