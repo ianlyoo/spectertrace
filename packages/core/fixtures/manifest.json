@@ -75,6 +75,11 @@
       "path": "synthetic/session-basic.jsonl",
       "kind": "synthetic",
       "description": "Session JSONL with one record of every type the adapter maps, a shell approval pair, and two records of types it does not know (session_event, sub_agent_start). Field names follow design 2.1; every value is invented."
+    },
+    {
+      "path": "synthetic/session-hook.jsonl",
+      "kind": "synthetic",
+      "description": "Sub-execution style session JSONL (the line shape of messages.jsonl): an fs_write tool call, a ContextualHookInvoked line 101 ms later, its result and the agent's next message. Shape observed in Kiro IDE 1.5.11 (design 2.4); every value is invented."
     }
   ]
 }

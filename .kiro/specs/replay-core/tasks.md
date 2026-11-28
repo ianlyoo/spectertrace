@@ -346,7 +346,7 @@ Task 45 stays reserved for the IDE. Task 46 does not touch the adapters folder.
 
 ## Part M. Added after a task ran as a sub-agent in Kiro IDE 1.5.11 (Requirements 2.15 and 2.16)
 
-- [ ] 47. Contextual hook records
+- [x] 47. Contextual hook records
   - Implement design 5.3 (contextual hook records and sub-executions): a `ContextualHookInvoked` row in `SESSION_MAPPERS` that gives a `hook_run` Event with actor `hook` and the five fields, `hookId` reduced to the part after the last `/.kiro/hooks/`. `sub_agent_start` and `sub_agent_complete` stay `unrecognized` (decision in design 5.3). Add `fixtures/synthetic/session-hook.jsonl` (an `fs_write` tool call, then the hook line 101 ms later, invented ids, `/workspace/project` paths) with its manifest entry. Do not touch the sanitizer and add no real session file; a sanitized real sample is a later task after a person has read it.
   - _Requirements: 2.15, 2.16, 2.7, 2.9_
   - Tests: the hook line becomes a `hook_run` with actor `hook` and the five fields; `hookId` keeps no absolute path (marker present, absent, backslashes, an id with the marker twice); missing and wrong-typed fields give null for each field and never throw; the shared adapter contract on the new fixture; `detectFormat` says `session-jsonl` and `loadLog` equals the adapter; `sub_agent_start` and `sub_agent_complete` lines are `unrecognized` with their record type; the fixture passes the scan. `npm test` builds Autopsy and Wards.
