@@ -130,4 +130,4 @@ Built for Kiroween 2026, Skeleton Crew.
 
 ## Repository numbers
 
-Tests passing (`npm test`): core 1609, autopsy 388, wards 346, root scripts 43. Top-level tasks: replay-core 55, autopsy 34, wards 45, site 6.
+Tests passing (`npm test`): core 1626, autopsy 424, wards 346, root scripts 43. Top-level tasks: replay-core 56, autopsy 40, wards 46, site 7.
