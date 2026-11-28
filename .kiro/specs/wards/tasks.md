@@ -166,11 +166,11 @@ Rules for every task:
     - `[11.1]` the three regions are in the order editors, results, strip in the DOM; `[11.2]` no landmark or label named scrubber, cursor or drawer (by role and name); `[11.10]` every pair in the token list meets WCAG 2.2 AA contrast (a function checked on the pairs); `[11.7, 11.8]` the stylesheet has the 720 px rule, the sticky strip and the card rules, and the markup carries the row roles (a CSS text check, as Autopsy's static CSS test); `[2.4]` no `http(s)://` or `//` URL and no `@import` of another origin in the CSS; `[1.13]` the empty state shows the three ways to load and no table.
     - _Requirements: 1.13, 2.4, 11.1, 11.2, 11.7, 11.8, 11.10_
 
-- [ ] 14. Loader components (START NOW; components take their data and handlers as props)
-  - [ ] 14.1 Add `Loader`, `Notice`, the root field and the drop target
+- [x] 14. Loader components (START NOW; components take their data and handlers as props)
+  - [x] 14.1 Add `Loader`, `Notice`, the root field and the drop target
     - `Loader.tsx`: file picker with a label, drop target with a visible drag state (a nesting counter for enter and leave), sample chooser that shows each sample's title and its Provenance label, the format selector (`Auto`, `Session JSONL`, `ACP stream`), the loaded-session line (label, format used, counts of rejected records, `unrecognized` Events and warnings, the `synthetic` label while a sample is open and none for a picked file, 1.7), the retry button of 1.6, a busy state that keeps the old table, the "Workspace root of the recorded run" field with its placeholder ("empty: use the root the log shows, if any") and the hint of `rootHint`. `Notice.tsx` (`role="alert"`): load error naming the file, ignored files, the size prompt with sizes, "Load anyway" and "Cancel".
     - _Requirements: 1.1, 1.2, 1.4, 1.6, 1.7, 1.9, 1.10, 1.11, 1.13, 1.14, 10.1, 11.9_
-  - [ ] 14.2 Tests
+  - [x] 14.2 Tests
     - `[1.2]` a dropped file calls the same handler as the picker; `[1.9]` three dropped files call it with the first and show that two were ignored; `[1.10]` a read failure shows a notice naming the file; `[1.11]` the size prompt shows both numbers and Cancel keeps the session; `[1.6]` the retry button appears only when the session fell back; `[1.7]` counts are shown and are not links; `[10.1]` the `synthetic` label is shown for a sample and not for a picked file; `[1.14]` typing in the root field calls the handler with the text, and the hint shows without a number when the prop says so; `[11.9]` every control is reachable and operable with the keyboard, drop state on and off.
     - _Requirements: 1.2, 1.6, 1.7, 1.9, 1.10, 1.11, 1.14, 10.1, 11.9_
 
