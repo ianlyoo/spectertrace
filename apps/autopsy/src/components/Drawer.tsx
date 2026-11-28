@@ -1,6 +1,5 @@
 // The drawer (design: "Drawer content"). Every value is a Preact text child, never markup (6.14).
 import type { RefObject } from 'preact';
-import { lineAt } from '../core';
 import type { Event, PermissionOutcomeEvent, SourcePointer } from '../core';
 import type { DrawerView, MergedView } from '../app/view';
 import type { SessionModel } from '../session/build';
@@ -11,9 +10,9 @@ import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
 import { RELATION_LABEL } from '../session/links';
 import { shortLabel } from '../session/labels';
-import { tokenizeRecord } from '../session/tokenize';
 import { ACTOR_ICON, DECIDER_ICON, actorKeyOf, iconOf, toneOf } from '../session/tones';
-import { CopyButton } from './CopyButton';
+import { Raw } from './Raw';
+import { SourceRecords } from './SourceRecords';
 import { Icon } from './Icon';
 import { timeText } from '../session/time';
 
@@ -35,28 +34,6 @@ function headingText(view: DrawerView, session: SessionModel | null): string {
   }
   const e = view.event;
   return session === null ? `#${e.order} ${kindLabelOf(e)}` : `#${e.order} ${shortLabel(e, session.labels)}`;
-}
-
-function Raw({ text, pointer, caption }: { text: string; pointer: SourcePointer; caption?: string }) {
-  const line = lineAt(text, pointer);
-  const where = pointer.unit === 'line' ? `line ${pointer.position}` : `stream index ${pointer.position}`;
-  return (
-    <section class="raw" aria-label={caption ?? 'Source record'}>
-      <h3>
-        {caption ?? 'Source record'}, {where} of {pointer.label}
-      </h3>
-      {line === null ? (
-        <p>The source line is not available.</p>
-      ) : (
-        <>
-          <CopyButton text={line} label={`Copy ${(caption ?? 'source record').toLowerCase()}`} />
-          <pre class="raw-view source-block">
-            {tokenizeRecord(line).map((t, i) => (t.cls === 'plain' ? t.text : <span key={i} class={`tok-${t.cls}`}>{t.text}</span>))}
-          </pre>
-        </>
-      )}
-    </section>
-  );
 }
 
 function DeciderBlock({ outcome, requestResolved }: { outcome: PermissionOutcomeEvent | null; requestResolved: boolean }) {
@@ -354,7 +331,11 @@ export function Drawer({ view, session, headingRef, onNavigate }: DrawerProps) {
             }}
           />
           {view.merged !== null ? <Stepper merged={view.merged} onNavigate={onNavigate} /> : null}
-          <Raw text={session.text} pointer={view.event.source} />
+          {view.event.kind === 'tool_call' && view.event.data.updates.length > 0 ? (
+            <SourceRecords key={view.event.order} event={view.event} text={session.text} />
+          ) : (
+            <Raw text={session.text} pointer={view.event.source} />
+          )}
         </div>
       ) : null}
     </>

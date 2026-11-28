@@ -335,7 +335,7 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
 
 Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples. Requirements 3.13, 5.13, 6.16 to 6.19, 10.16 to 10.18, 11.9 and 11.10. The reviewer's dark theme is not taken: the two apps stay two products (`product.md`). Committed by the agent, locally, one commit for each task, after the spec commit. Task 34 needs replay-core task 53. After each task: `npm test`, `npm run e2e:smoke` in both apps, `npm run scan -- --all`. Wards keeps its five requests and its divergence point for the Incident.
 
-- [ ] 34. One call in the Drawer (needs replay-core 53; 6.16)
+- [x] 34. One call in the Drawer (needs replay-core 53; 6.16)
   - Show the folded call's `args` as Arguments and list the contributing records, each with its pointer, status and a control that shows its source line. The Timeline, the Linked events, the labels and the Moment use the one call Event; update the tests that counted the two cards.
   - _Requirements: 6.16, 4.1, 10.12_
   - Tests: the Incident's Moment shows `/.kiro/` in its Arguments, one Marker for the call, and two listed records (the announcement and the update, not the result) with their stream indexes; each control shows its line (equal to `lineAt`); a call with no updates lists one record; `Go to it`, the deep link and the callout still land on the call; hostile text in an update stays text (6.14); `P-14` and the Decider properties still hold on the folded Events.
