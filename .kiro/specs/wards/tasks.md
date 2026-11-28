@@ -97,11 +97,11 @@ Rules for every task:
     - Unit tests: `[3.8]` empty text gives `empty: true`; `[3.13]` a text over Core's limit keeps the previous candidate and shows Core's error; `[3.6]` the file `permissions-mixed.yaml` (copied from Core's synthetic fixtures into `test/fixtures/`) lists its `policies`, `workspaceTrusted`, unknown key and unmodelled capability items with lines.
     - _Requirements: 3.4, 3.5, 3.6, 3.8, 3.9, 3.13, 9.1, 9.8_
 
-- [ ] 7. Verdict words (START NOW)
-  - [ ] 7.1 Add `src/model/verdict.ts`
+- [x] 7. Verdict words (START NOW)
+  - [x] 7.1 Add `src/model/verdict.ts`
     - `cellOf(verdict, candidate)` as in design 4.2: `word`, `label`, `tone`, `ruleEffect`, `decidedBy` text ("A line 3", or "no rule matched: Kiro's built-in default"), `reason` (Core's, verbatim, preceded by the fixed sentence for `unanswered`), both flags. A total function over Core's `Verdict`; it never throws.
     - _Requirements: 4.4, 4.5, 4.6, 4.7, 4.8, 6.9, 8.4_
-  - [ ] 7.2 Tests
+  - [x] 7.2 Tests
     - P-W12 `[4.4, 4.5, 4.6]` `cellOf` is defined for every generated verdict; the labels of `allow`, `ask`, `deny`, `evaluate`, `unanswered` and `cannot-assess` are pairwise different, and so are their glyph and border class names; `Cannot assess` always carries Core's reason; `evaluate` is labelled "Kiro decides at run time".
     - `[6.9]` a verdict with the effect `unanswered` has the label `unanswered`, holds the fixed sentence "The call does not run because nobody could answer the prompt." and `ruleEffect` `ask`, and none of its text contains `denied`, `blocked`, `rejected`; a rule's `deny` has the label `deny` and not that sentence.
     - `[8.4]` `conformance-pending` shows as Cannot assess with Core's reason, not a default; `[4.7]` the decided-by text names the candidate and the line.
