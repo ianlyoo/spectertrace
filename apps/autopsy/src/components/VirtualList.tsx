@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChild } from 'preact';
-import { scrollToReveal, visibleRange } from '../nav/window';
+import { scrollToPlace, scrollToReveal, visibleRange } from '../nav/window';
 
 export interface VirtualListProps {
   readonly count: number;
@@ -12,6 +12,8 @@ export interface VirtualListProps {
   readonly mustInclude: number | null;
   /** Slot to scroll into view whenever this value changes, or null. */
   readonly reveal: number | null;
+  /** A counter. When it changes together with `reveal`, the slot is placed at 40 % of the track and not just revealed (5.13). */
+  readonly place?: number;
   readonly renderItem: (index: number) => ComponentChild;
   readonly containerProps?: Record<string, unknown>;
   readonly containerRef?: (el: HTMLDivElement | null) => void;
@@ -27,6 +29,7 @@ export function VirtualList(props: VirtualListProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [offset, setOffset] = useState(0);
   const [viewport, setViewport] = useState(0);
+  const lastPlace = useRef(props.place ?? 0);
 
   const measure = () => {
     const el = ref.current;
@@ -43,14 +46,16 @@ export function VirtualList(props: VirtualListProps) {
     if (reveal === null || !el) return;
     const size = horizontal ? el.clientWidth : el.clientHeight;
     const current = horizontal ? el.scrollLeft : el.scrollTop;
-    const next = scrollToReveal(current, size, pitch, reveal);
+    const placed = (props.place ?? 0) !== lastPlace.current;
+    lastPlace.current = props.place ?? 0;
+    const next = placed ? scrollToPlace(current, size, pitch, reveal, count) : scrollToReveal(current, size, pitch, reveal);
     if (next !== current) {
       if (horizontal) el.scrollLeft = next;
       else el.scrollTop = next;
     }
     setViewport(size);
     setOffset(next);
-  }, [reveal, pitch, horizontal]);
+  }, [reveal, props.place, pitch, horizontal]);
 
   const segments = visibleRange(offset, viewport, pitch, count, props.overscan ?? OVERSCAN, mustInclude);
   const slots: ComponentChild[] = [];

@@ -56,3 +56,22 @@ export function scrollToReveal(offset: number, viewport: number, pitch: number, 
   if (offset + viewport < slotEnd) return Math.max(0, slotEnd - viewport);
   return offset;
 }
+
+/** Where a jump puts the target: the middle of its slot at this share of the visible track (5.13). */
+export const PLACE_AT = 0.4;
+/** A target already between these shares of the visible track stays where it is (5.13). */
+const PLACE_BAND = [0.3, 0.5] as const;
+
+/**
+ * Scroll offset that puts the middle of slot `index` at `PLACE_AT` of the visible track, clamped to the track
+ * `[0, count * pitch - viewport]`, so a target near either end lands as near 40 % as the track allows. A target whose
+ * middle is already between 30 % and 50 % keeps `offset`. Pure and total: a bad size gives back `offset`.
+ */
+export function scrollToPlace(offset: number, viewport: number, pitch: number, index: number, count: number): number {
+  if (!(viewport > 0) || !(pitch > 0) || !(count > 0) || !Number.isFinite(index) || !Number.isFinite(offset)) return offset;
+  const middle = index * pitch + pitch / 2;
+  const share = (middle - offset) / viewport;
+  if (share >= PLACE_BAND[0] && share <= PLACE_BAND[1]) return offset;
+  const longest = Math.max(0, count * pitch - viewport);
+  return Math.min(Math.max(Math.round(middle - PLACE_AT * viewport), 0), longest);
+}

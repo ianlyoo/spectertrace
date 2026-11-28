@@ -15,11 +15,12 @@ const listbox = () => screen.getByRole('listbox', { name: 'Timeline' });
 const live = () => screen.getByTestId('live-region');
 
 describe('markers', () => {
-  it('[4.4] after a load the cursor is on the first marker and nothing is selected; a click marks both on one marker, distinguishably', async () => {
+  it('[4.4, 6.18] after a load the cursor and the selection are on the first marker; both marks sit on one marker, distinguishably', async () => {
     renderLoaded(TOUR);
     expect(cursorMarker().dataset.eventOrder).toBe('0');
-    expect(document.querySelector('.marker.is-selected')).toBeNull();
-    await userEvent.click(markers()[0]!.closest('.marker-hit')!);
+    expect(document.querySelector('.marker.is-selected')!.getAttribute('data-event-order')).toBe('0');
+    await userEvent.click(markers()[1]!.closest('.marker-hit')!);
+    expect(document.querySelectorAll('.marker.is-selected')).toHaveLength(1);
     const m = cursorMarker();
     expect(m.classList.contains('is-selected')).toBe(true);
     expect(m.querySelector('.marker-state')!.textContent).toBe('cursor selected');
@@ -75,11 +76,11 @@ describe('keyboard', () => {
   it('[5.1] Enter and Space select the event at the cursor', async () => {
     renderLoaded(TOUR);
     listbox().focus();
-    expect(document.querySelector('.marker.is-selected')).toBeNull();
+    await userEvent.keyboard('{ArrowRight}');
     await userEvent.keyboard('{Enter}');
     expect(cursorMarker().classList.contains('is-selected')).toBe(true);
     await userEvent.keyboard('{ArrowRight}{ }');
-    expect(cursorMarker().dataset.eventOrder).toBe('1');
+    expect(cursorMarker().dataset.eventOrder).toBe('2');
   });
 
   it('[5.5, 5.7] p and Shift+P jump between permission requests; with no target the message shows and nothing moves', async () => {
@@ -127,11 +128,10 @@ describe('keyboard', () => {
 });
 
 describe('edges', () => {
-  it('[5.4] Home on a fresh load selects the first event even though the cursor is already there', async () => {
+  it('[5.4] Home on a fresh load keeps the first event selected, and after a move it selects the first event again', async () => {
     renderLoaded(TOUR);
     listbox().focus();
-    expect(document.querySelector('.marker.is-selected')).toBeNull();
-    await userEvent.keyboard('{Home}');
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{Home}');
     expect(cursorMarker().classList.contains('is-selected')).toBe(true);
     expect(document.getElementById('drawer-heading')!.getAttribute('data-event-order')).toBe('0');
   });
@@ -161,7 +161,7 @@ describe('pointer', () => {
     fireEvent.pointerEnter(markers()[2]!);
     fireEvent.mouseOver(markers()[2]!);
     expect(cursorMarker().dataset.eventOrder).toBe('0');
-    expect(document.querySelector('.marker.is-selected')).toBeNull();
+    expect(document.querySelector('.marker.is-selected')!.getAttribute('data-event-order')).toBe('0');
   });
 });
 

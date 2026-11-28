@@ -84,6 +84,14 @@ export interface MessageData {
   turnId: string | null;
 }
 
+// A later record that was folded into a tool call (2.17, 2.18): where it is, the record, and two of its fields.
+export interface ToolCallUpdate {
+  source: SourcePointer;
+  raw: JsonObject;
+  phase: 'start' | 'progress';
+  status: string | null;
+}
+
 // 1.6: tool name and arguments as recorded. `null` when the record does not give them.
 export interface ToolCallData {
   toolCallId: string | null;
@@ -94,6 +102,8 @@ export interface ToolCallData {
   status: string | null;
   // ACP `kind`, kept verbatim.
   toolKind: string | null;
+  // The later records of the same call, folded into this Event in stream order (2.17). `[]` for a one-record call.
+  updates: ToolCallUpdate[];
 }
 
 export interface ToolResultData {

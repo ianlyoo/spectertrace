@@ -1,7 +1,7 @@
 import type { RefObject } from 'preact';
 import { optionText } from '../load/options';
 import type { SampleOption } from '../load/options';
-import { INCIDENT_SAMPLE_ID } from '../app/constants';
+import { HERO_SAMPLE_IDS, INCIDENT_SAMPLE_ID } from '../app/constants';
 import { Icon } from './Icon';
 
 export interface WelcomeProps {
@@ -15,7 +15,19 @@ export interface WelcomeProps {
 /** The empty state: what Autopsy is for, one first action, and the drop target around the panel. */
 export function Welcome({ samples, dragging, fileRef, onSample }: WelcomeProps) {
   const incident = samples.find((s) => s.id === INCIDENT_SAMPLE_ID) ?? samples[0];
-  const others = samples.filter((s) => s !== incident);
+  const hero = samples.filter((s) => s !== incident && HERO_SAMPLE_IDS.includes(s.id));
+  const more = samples.filter((s) => !HERO_SAMPLE_IDS.includes(s.id));
+  const list = (items: readonly SampleOption[]) => (
+    <ul>
+      {items.map((s) => (
+        <li key={s.id}>
+          <button type="button" class="link" onClick={() => onSample(s.id)}>
+            {optionText(s)}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section class={dragging ? 'welcome is-over' : 'welcome'} aria-labelledby="welcome-heading" data-testid="welcome">
       <div class="welcome-panel">
@@ -36,19 +48,17 @@ export function Welcome({ samples, dragging, fileRef, onSample }: WelcomeProps) 
             <span>Open a log file</span>
           </button>
         </div>
-        {others.length > 0 ? (
+        {hero.length > 0 ? (
           <div class="welcome-others">
-            <h3>Other samples</h3>
-            <ul>
-              {others.map((s) => (
-                <li key={s.id}>
-                  <button type="button" class="link" onClick={() => onSample(s.id)}>
-                    {optionText(s)}
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <h3>More ways in</h3>
+            {list(hero)}
           </div>
+        ) : null}
+        {more.length > 0 ? (
+          <details class="welcome-more">
+            <summary>More samples</summary>
+            {list(more)}
+          </details>
         ) : null}
       </div>
     </section>

@@ -56,7 +56,7 @@ describe('state: loads, failures and stale tokens', () => {
     );
   });
 
-  it('P-8 [1.7] after sessionLoaded the cursor is the first event (or -1), nothing is selected, no active issue', () => {
+  it('P-8 [1.7] after sessionLoaded the cursor and the selection are the first event (or -1 and nothing), no active issue', () => {
     fc.assert(
       fc.property(arbSession, (v) => {
         let s = loaded(v.text, v.label);
@@ -64,9 +64,9 @@ describe('state: loads, failures and stale tokens', () => {
         const t = appReducer(s, { type: 'loadStarted', token: 2, label: 'n' });
         const u = appReducer(t, { type: 'sessionLoaded', token: 2, session: v.session, timeline: v.timeline, choice: 'auto' });
         expect(u.timeline!.cursor).toBe(v.session.events.length === 0 ? -1 : 0);
-        expect(u.timeline!.selected).toBeNull();
+        expect(u.timeline!.selected).toBe(v.session.events[0] ?? null);
         expect(u.activeIssue).toBeNull();
-        expect(selectView(u).drawer.kind).toBe('empty');
+        expect(selectView(u).drawer.kind).toBe(v.session.events.length === 0 ? 'empty' : 'event');
       }),
       { numRuns: 40 },
     );
@@ -177,9 +177,10 @@ describe('trail view', () => {
     expect(after[entry.outcome!.data.decider]).toBe(before[entry.outcome!.data.decider] + 1);
   });
 
-  it('[6.13] the drawer is empty before the first action and shows the event after it', () => {
+  it('[6.13, 6.18] the drawer shows the first event on load and the event of the cursor after an action', () => {
     let s = incidentState();
-    expect(selectView(s).drawer.kind).toBe('empty');
+    const first = selectView(s).drawer;
+    expect(first.kind === 'event' && first.index).toBe(0);
     s = appReducer(s, { type: 'navigate', eventIndex: 2 });
     const d = selectView(s).drawer;
     expect(d.kind === 'event' && d.index).toBe(2);

@@ -25,6 +25,7 @@ export type {
   PromptData,
   PromptEvent,
   ToolCallData,
+  ToolCallUpdate,
   ToolCallEvent,
   ToolNameSource,
   ToolRef,

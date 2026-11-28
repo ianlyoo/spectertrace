@@ -8,6 +8,7 @@ import type { Event, ParseResult } from '../src/index.js';
 import { readText } from './support/files.js';
 import { jsonEqual } from './support/jsonEqual.js';
 import { arbSessionText } from './support/arbitraries-text.js';
+import { recordsAccounted } from './support/accounted.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const basicText = readText(join(root, 'fixtures/synthetic/session-basic.jsonl'));
@@ -385,7 +386,7 @@ describe('mapSessionLines: properties', () => {
     fc.assert(
       fc.property(arbSessionText, (text) => {
         const r = parse(text);
-        expect(r.events.length + r.rejected.length).toBe(r.recordsRead);
+        expect(recordsAccounted(r)).toBe(r.recordsRead);
         const positions = [...r.events.map((e) => e.source.position), ...r.rejected.map((x) => x.source.position)].sort((a, b) => a - b);
         expect(new Set(positions).size).toBe(positions.length);
         expect(positions).toEqual(positions.map((_, i) => i + 1)); // 1..N: nothing skipped

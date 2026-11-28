@@ -96,6 +96,10 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 2.16 THE Core SHALL read a sub-execution file (`sub-executions/<id>.jsonl` next to a session) with the Session JSONL adapter, as a file of the same line shape, and SHALL detect it by content (12.6), as it does a session file. THE Core SHALL NOT read the sub-execution files of a session on its own; the caller passes each file's text and label.
 
+2.17 WHEN two or more `tool_call` Events have the same non-null `toolCallId`, THE Core SHALL give one `tool_call` Event for that call, at the position of its first record, and SHALL fold the later records into it. This holds for the ACP stream, where `kiro-cli` announces a call (`tool_call`, title, `rawInput` `{}`) and then fills it in with `tool_call_update` records of status `in_progress`, and for the Session JSONL adapter, whose own files have not been seen to do it. The folded Event takes its `tool` from the first record that has one, its `args` from the last record whose arguments are not empty (else the first record's), its `status` from the last record that has one, and its `toolKind` from the first record that has one. Its `phase`, `source`, `raw` and `time` are those of the first record. A record with a null `toolCallId` is never folded. A `tool_result` is never folded: it stays its own Event.
+
+2.18 THE `tool_call` Event SHALL list every later record that was folded into it in `data.updates`, in stream order, each with its Source pointer, its parsed record, its `phase` and its `status`, so that an app can show every record that contributed and link each to its line. `updates` is `[]` for a call that was one record. The Event orders stay contiguous from 0 after folding, and the Source pointers of the Events and of all `updates` together are strictly increasing.
+
 ### Requirement 3: ACP stream adapter
 
 **User story:** As a user of either app, I want to load the stream-json output of a headless Kiro run, so that I can replay and test rules against it.

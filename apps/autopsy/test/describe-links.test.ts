@@ -10,6 +10,7 @@ import {
   describeMarker,
   describeSource,
   markerText,
+  describeNameSource,
   describeToolName,
   explainEvent,
   kindLabelOf,
@@ -37,7 +38,7 @@ function sample(kind: EventKind, order = 0): Event {
   const data: Record<EventKind, object> = {
     prompt: { text: 'hi' },
     message: { text: 'x', channel: 'say', partial: false, turnId: null },
-    tool_call: { toolCallId: 'c1', tool: tool('read_file'), args: null, phase: 'start', status: null, toolKind: null },
+    tool_call: { toolCallId: 'c1', tool: tool('read_file'), args: null, phase: 'start', status: null, toolKind: null, updates: [] },
     tool_result: { toolCallId: 'c1', tool: tool('read_file'), args: null, success: true, status: null },
     permission_request: {
       interaction: 'tool_approval', askId: null, toolCallId: 'c1', modelToolUseId: null, consentRound: null, question: null,
@@ -82,8 +83,10 @@ describe('describe tables', () => {
     expect(explainEvent(sample('tool_call'))).toBe('The agent called read_file.');
   });
 
-  it('[6.2] the ACP-title name source is shown', () => {
-    expect(describeToolName(tool('Read file', 'acp-title') as never)).toContain('acp-title');
+  it('[6.2, 6.19] the name is the name alone, and the name source has its own text', () => {
+    expect(describeToolName(tool('Read file', 'acp-title') as never)).toBe('Read file');
+    expect(describeNameSource(tool('Read file', 'acp-title') as never)).toBe('acp-title');
+    expect(describeNameSource(null)).toContain('no tool name');
     expect(describeToolName(null)).toContain('no tool name');
   });
 

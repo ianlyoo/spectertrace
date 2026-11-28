@@ -7,6 +7,7 @@ import type { Event, PermissionOutcomeEvent, PermissionRequestEvent, ToolCallEve
 import { jsonEqual } from './support/jsonEqual.js';
 import { arbApprovalLogText } from './support/arbitraries-text.js';
 import { listFiles, readText } from './support/files.js';
+import { recordsAccounted } from './support/accounted.js';
 const synthetic = join(fileURLToPath(new URL('..', import.meta.url)), 'fixtures', 'synthetic');
 const text = readText(join(synthetic, 'approval-log.jsonl'));
 const parse = (t: string) => parseApprovalLog(t, 'a.jsonl');
@@ -24,7 +25,7 @@ describe('approval log: record types', () => {
     expect(e.origin).toBe('approval-log');
     expect(e.source).toEqual({ label: 'a.jsonl', unit: 'line', position: 1 });
     expect(e.time).toEqual({ known: true, epochMs: Date.UTC(2026, 0, 1, 9) });
-    expect(e.data).toEqual({ toolCallId: 'R-1', tool: { name: 'write', nameSource: 'approval-action' }, args: { path: '/workspace/project/a.md' }, phase: 'start', status: null, toolKind: null });
+    expect(e.data).toEqual({ toolCallId: 'R-1', tool: { name: 'write', nameSource: 'approval-action' }, args: { path: '/workspace/project/a.md' }, phase: 'start', status: null, toolKind: null, updates: [] });
   });
   it('[13.7] read has a path too; any other action keeps the target under `target`', () => {
     const [r] = parse(lines(submitted({ action: 'read' }))).events as [ToolCallEvent];
@@ -213,7 +214,7 @@ describe('approval log: properties', () => {
       fc.property(arbApprovalLogText, (t) => {
         const r = parse(t);
         expect(validateEvents(r.events)).toEqual([]);
-        expect(r.events.length + r.rejected.length).toBe(r.recordsRead);
+        expect(recordsAccounted(r)).toBe(r.recordsRead);
       }),
     );
   });

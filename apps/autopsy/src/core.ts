@@ -37,6 +37,7 @@ export type {
   TimelineState,
   ToolCallData,
   ToolCallEvent,
+  ToolCallUpdate,
   ToolNameSource,
   ToolRef,
   ToolResultData,

@@ -9,7 +9,7 @@ import type {
   Effect, Event, EventBase, EventKind, FileRefusal, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
   ParseError, ParseErrorCode, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
   PermissionRequestEvent, PermissionTrigger, PermissionsParse, PointReason, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
-  SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData,
+  SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData, ToolCallUpdate,
   ToolCallEvent, ToolNameSource, ToolRef, ToolResultData, ToolResultEvent, TrailEntry, TurnBoundaryData, TurnBoundaryEvent, UnmodelledItem, UnmodelledKind,
   UnrecognizedData, UnrecognizedEvent, UnsupportedSchema, UsageData, UsageEvent, Verdict, VerdictEffect, Violation, ViolationCode, Warning,
 } from '../src/index.js';
@@ -21,7 +21,7 @@ const NAMES = [
   'Effect', 'Event', 'EventBase', 'EventKind', 'FileRefusal', 'Format', 'HookRunData', 'HookRunEvent', 'InvalidRule', 'JsonObject', 'JsonValue', 'LoadFormat', 'LoadedLog', 'MessageData', 'MessageEvent', 'Mode', 'Origin',
   'ParseError', 'ParseErrorCode', 'ParseResult', 'PatternFeature', 'PendingDecision', 'PermissionDecision', 'PermissionOption', 'PermissionOutcomeData', 'PermissionOutcomeEvent', 'PermissionRequestData',
   'PermissionRequestEvent', 'PermissionTrigger', 'PermissionsParse', 'PointReason', 'PromptData', 'PromptEvent', 'Rejected', 'Request', 'RequestOrigin', 'Rule', 'RuleRef', 'RuleSet', 'RuleShape', 'RunStatus',
-  'SampleMoment', 'SanitizeCategory', 'SanitizeOptions', 'SanitizeReport', 'SanitizeResult', 'ShapeLookup', 'SourcePointer', 'Time', 'TimelineAction', 'TimelineState', 'ToolCallData',
+  'SampleMoment', 'SanitizeCategory', 'SanitizeOptions', 'SanitizeReport', 'SanitizeResult', 'ShapeLookup', 'SourcePointer', 'Time', 'TimelineAction', 'TimelineState', 'ToolCallData', 'ToolCallUpdate',
   'ToolCallEvent', 'ToolNameSource', 'ToolRef', 'ToolResultData', 'ToolResultEvent', 'TrailEntry', 'TurnBoundaryData', 'TurnBoundaryEvent', 'UnmodelledItem', 'UnmodelledKind',
   'UnrecognizedData', 'UnrecognizedEvent', 'UnsupportedSchema', 'UsageData', 'UsageEvent', 'Verdict', 'VerdictEffect', 'Violation', 'ViolationCode', 'Warning',
 ];
@@ -30,7 +30,7 @@ export type Imported = [AcpParseResult, Actor, BundledSample, CannotAssessCode, 
   Effect, Event, EventBase, EventKind, FileRefusal, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
   ParseError, ParseErrorCode, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
   PermissionRequestEvent, PermissionTrigger, PermissionsParse, PointReason, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
-  SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData,
+  SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData, ToolCallUpdate,
   ToolCallEvent, ToolNameSource, ToolRef, ToolResultData, ToolResultEvent, TrailEntry, TurnBoundaryData, TurnBoundaryEvent, UnmodelledItem, UnmodelledKind,
   UnrecognizedData, UnrecognizedEvent, UnsupportedSchema, UsageData, UsageEvent, Verdict, VerdictEffect, Violation, ViolationCode, Warning];
 

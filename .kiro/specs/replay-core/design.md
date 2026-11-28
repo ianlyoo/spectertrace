@@ -405,6 +405,14 @@ For `session_info_update` the front end passes `update._meta.kiro` as `fields` (
 
 **Headless attribution (3.11, open point 6).** The stream has no decider field. Outcomes from this adapter get `decider: 'unknown'`, `deciderBasis: 'acp-no-decider-field'` and the actor `policy`. The mapper does this, from `NormalizedRecord.origin`, so the session file's rule (the user, when an option was selected) cannot leak into the ACP stream. If the Conformance recording shows a distinct headless-denial shape, the adapter marks that shape `policy` and cites the row. **⏳ pending**
 
+### 5.4a One tool call, one Event (2.17, 2.18)
+
+**What `kiro-cli` writes for one call** (design 2.2 and the fixtures `acp-tools.jsonl`, `acp-approvals.jsonl` and the Incident): a `tool_call` update with the `title` and a `rawInput` that is `{}` or partial; zero or more `tool_call_update` records with status `in_progress` and a fuller `rawInput`, which carry no `title`; and a last `tool_call_update` with status `completed` or `failed`, which carries the `title`, the final `rawInput`, `rawOutput` and `content`. All have one `toolCallId`. Before this section each of the first two kinds became a `tool_call` Event (the update with `tool: null`), so the timeline showed two cards for one call and the Moment, which is the first record, had empty arguments.
+
+**The pass.** `foldToolCalls(events)` runs in `parseAcpStream` and `parseSessionJsonl` after the mapping and before `link`. It is a pure function. It groups `tool_call` Events by non-null `toolCallId`; the first Event of a group is the host; each later Event is folded into it by the rules of 2.17 and removed; the remaining Events are renumbered 0..n-1 and keep their Source pointers. `ToolCallData` gains `updates: ToolCallUpdate[]` with `ToolCallUpdate = { source: SourcePointer; raw: JsonObject; phase: 'start' | 'progress'; status: string | null }`, which the validator checks (`missing-field` for a log written before the change). `link` runs on the folded Events, so a request gates the one call. `extractRequests` already takes the name from the first Event with a `tool` and the arguments from the last non-empty ones, so the five requests of the Incident and their divergence point do not change.
+
+**Moment.** The Moment's Source pointer is that of the call's first record, which the folded Event keeps, so `momentEvent` and the Wards caption still agree with no change to the sample declaration. A test checks it against the Events that `loadLog` returns.
+
 ### 5.5 Linking permission requests, outcomes and tool calls
 
 A pure post-pass `link(events)` that returns new Events (inputs are not mutated).

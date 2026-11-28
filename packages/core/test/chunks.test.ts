@@ -21,7 +21,7 @@ const chunk = (order: number, text: string, extra: { channel?: 'say' | 'reasonin
 describe('coalesceChunks: the fixtures', () => {
   it('[4.10, 4.11] acp-tools: the fragments of a message become one item, and every other Event has its own', () => {
     const events = parseAcpStream(fixture('acp-tools.jsonl'), 'f').events;
-    expect(events).toHaveLength(15);
+    expect(events).toHaveLength(13); // a call and its two progress records are one Event (2.17)
     expect(shape(coalesceChunks(events))).toEqual([
       ['event', [0], null, null], // run start
       ['chunks', [1], 'I should list the folder.', 'reasoning'], // a fragment with no neighbour
@@ -34,9 +34,7 @@ describe('coalesceChunks: the fixtures', () => {
       ['event', [9], null, null],
       ['event', [10], null, null],
       ['event', [11], null, null],
-      ['event', [12], null, null],
-      ['event', [13], null, null],
-      ['event', [14], null, null], // run end
+      ['event', [12], null, null], // run end
     ]);
   });
 

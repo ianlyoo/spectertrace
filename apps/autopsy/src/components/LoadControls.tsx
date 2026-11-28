@@ -1,8 +1,9 @@
 import type { ComponentChildren, RefObject } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import type { Format } from '../session/build';
 import { optionText } from '../load/options';
 import type { SampleOption } from '../load/options';
-import { REPO_URL, WARDS_HREF } from '../app/constants';
+import { HERO_SAMPLE_IDS, REPO_URL, WARDS_HREF } from '../app/constants';
 import { Icon } from './Icon';
 
 export interface LoadControlsProps {
@@ -35,7 +36,40 @@ function Select({ label, value, onChange, children }: { label: string; value: st
   );
 }
 
+/**
+ * The Options popover is a `details` element. It closes on a click or focus outside it, on Escape (focus goes back to
+ * its button) and when another sample is chosen (11.10).
+ */
+function useClosingPopover(sampleId: string) {
+  const ref = useRef<HTMLDetailsElement | null>(null);
+  useEffect(() => {
+    const details = ref.current;
+    if (details === null) return;
+    const outside = (e: Event) => {
+      if (details.open && e.target instanceof Node && !details.contains(e.target)) details.open = false;
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !details.open) return;
+      details.open = false;
+      details.querySelector('summary')?.focus();
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
+  useEffect(() => {
+    if (ref.current !== null) ref.current.open = false;
+  }, [sampleId]);
+  return ref;
+}
+
 export function LoadControls(props: LoadControlsProps) {
+  const options = useClosingPopover(props.sampleId);
   return (
     <div class={props.open ? 'controls is-open' : 'controls'} id={props.id}>
       <label class="btn open-file target">
@@ -64,18 +98,27 @@ export function LoadControls(props: LoadControlsProps) {
         }}
       >
         <option value="">Choose a sample</option>
-        {props.samples.map((s) => (
-          <option key={s.id} value={s.id}>
-            {optionText(s)}
-          </option>
-        ))}
+        <optgroup label="Samples">
+          {props.samples.filter((s) => HERO_SAMPLE_IDS.includes(s.id)).map((s) => (
+            <option key={s.id} value={s.id}>
+              {optionText(s)}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="More samples">
+          {props.samples.filter((s) => !HERO_SAMPLE_IDS.includes(s.id)).map((s) => (
+            <option key={s.id} value={s.id}>
+              {optionText(s)}
+            </option>
+          ))}
+        </optgroup>
       </Select>
       {props.canRetryAsAcp ? (
         <button type="button" onClick={() => props.onFormat('acp-stream')}>
           Try as ACP stream
         </button>
       ) : null}
-      <details class="options">
+      <details class="options" ref={options}>
         <summary class="btn target">
           <span>Options</span>
           <Icon name="chevron" />

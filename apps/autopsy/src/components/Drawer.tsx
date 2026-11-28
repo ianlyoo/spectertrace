@@ -1,19 +1,20 @@
 // The drawer (design: "Drawer content"). Every value is a Preact text child, never markup (6.14).
 import type { RefObject } from 'preact';
-import { lineAt } from '../core';
 import type { Event, PermissionOutcomeEvent, SourcePointer } from '../core';
 import type { DrawerView, MergedView } from '../app/view';
 import type { SessionModel } from '../session/build';
 import { DECIDER_EXPLANATION } from '../session/deciders';
-import { KIND_WORDS, actorWordOf, describeSource, describeToolName, explainEvent, kindLabelOf } from '../session/describe';
+import { KIND_WORDS, actorWordOf, describeNameSource, describeSource, describeToolName, explainEvent, kindLabelOf } from '../session/describe';
 import { blankLinesSummary } from '../session/issues';
 import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
 import { RELATION_LABEL } from '../session/links';
 import { shortLabel } from '../session/labels';
-import { tokenizeRecord } from '../session/tokenize';
 import { ACTOR_ICON, DECIDER_ICON, actorKeyOf, iconOf, toneOf } from '../session/tones';
-import { CopyButton } from './CopyButton';
+import { ArgumentsView } from './ArgumentsView';
+import { LongText } from './LongText';
+import { Raw } from './Raw';
+import { SourceRecords } from './SourceRecords';
 import { Icon } from './Icon';
 import { timeText } from '../session/time';
 
@@ -35,28 +36,6 @@ function headingText(view: DrawerView, session: SessionModel | null): string {
   }
   const e = view.event;
   return session === null ? `#${e.order} ${kindLabelOf(e)}` : `#${e.order} ${shortLabel(e, session.labels)}`;
-}
-
-function Raw({ text, pointer, caption }: { text: string; pointer: SourcePointer; caption?: string }) {
-  const line = lineAt(text, pointer);
-  const where = pointer.unit === 'line' ? `line ${pointer.position}` : `stream index ${pointer.position}`;
-  return (
-    <section class="raw" aria-label={caption ?? 'Source record'}>
-      <h3>
-        {caption ?? 'Source record'}, {where} of {pointer.label}
-      </h3>
-      {line === null ? (
-        <p>The source line is not available.</p>
-      ) : (
-        <>
-          <CopyButton text={line} label={`Copy ${(caption ?? 'source record').toLowerCase()}`} />
-          <pre class="raw-view source-block">
-            {tokenizeRecord(line).map((t, i) => (t.cls === 'plain' ? t.text : <span key={i} class={`tok-${t.cls}`}>{t.text}</span>))}
-          </pre>
-        </>
-      )}
-    </section>
-  );
 }
 
 function DeciderBlock({ outcome, requestResolved }: { outcome: PermissionOutcomeEvent | null; requestResolved: boolean }) {
@@ -116,7 +95,7 @@ function Stepper({ merged, onNavigate }: { merged: MergedView; onNavigate: (i: n
         Next part
       </button>
       <h3>Merged text</h3>
-      <pre class="raw-view">{merged.text}</pre>
+      <LongText text={merged.text} />
     </section>
   );
 }
@@ -173,7 +152,7 @@ function Facts({ event, session, outcome }: { event: Event; session: SessionMode
           <dt>Target</dt>
           <dd>{targetOfEvent(event, session)}</dd>
           <dt>Arguments</dt>
-          <dd>{tool.args === null ? 'none recorded' : <pre class="raw-view">{json(tool.args)}</pre>}</dd>
+          <dd>{tool.args === null ? 'none recorded' : <ArgumentsView args={tool.args} />}</dd>
         </>
       ) : null}
       {decided !== null ? (
@@ -189,6 +168,19 @@ function Facts({ event, session, outcome }: { event: Event; session: SessionMode
       ) : null}
       <dt>Source</dt>
       <dd>{describeSource(event.source)}</dd>
+      {tool !== null ? (
+        <>
+          <dt class="details-row">Details</dt>
+          <dd class="details-row">
+            <details class="event-details">
+              <summary>Name source</summary>
+              <p>
+                <code>{describeNameSource(tool.tool)}</code>
+              </p>
+            </details>
+          </dd>
+        </>
+      ) : null}
     </dl>
   );
 }
@@ -252,7 +244,7 @@ function RequestDetails({ event, outcome }: { event: Extract<Event, { kind: 'per
             <dt>Resource</dt>
             <dd>{t.resource ?? 'not recorded'}</dd>
             <dt>Matched rule</dt>
-            <dd>{t.matchedRule === null ? 'none recorded' : <pre class="raw-view">{json(t.matchedRule)}</pre>}</dd>
+            <dd>{t.matchedRule === null ? 'none recorded' : <LongText text={json(t.matchedRule)} />}</dd>
           </>
         ) : null}
       </dl>
@@ -335,7 +327,7 @@ export function Drawer({ view, session, headingRef, onNavigate }: DrawerProps) {
       ) : view.kind === 'issue' && session !== null ? (
         <IssueView issue={view.issue} session={session} />
       ) : view.kind === 'event' && session !== null ? (
-        <div class="event-view">
+        <div class="event-view" key={view.event.order}>
           <p class="explain">{view.event.kind === 'unrecognized' ? 'This record is unrecognized. Autopsy does not interpret it.' : explainEvent(view.event)}</p>
           <Facts event={view.event} session={session} outcome={view.outcome} />
           {view.event.kind === 'permission_request' ? <RequestDetails event={view.event} outcome={view.outcome} /> : null}
@@ -354,7 +346,11 @@ export function Drawer({ view, session, headingRef, onNavigate }: DrawerProps) {
             }}
           />
           {view.merged !== null ? <Stepper merged={view.merged} onNavigate={onNavigate} /> : null}
-          <Raw text={session.text} pointer={view.event.source} />
+          {view.event.kind === 'tool_call' && view.event.data.updates.length > 0 ? (
+            <SourceRecords key={view.event.order} event={view.event} text={session.text} />
+          ) : (
+            <Raw text={session.text} pointer={view.event.source} />
+          )}
         </div>
       ) : null}
     </>

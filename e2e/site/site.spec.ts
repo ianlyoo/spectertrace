@@ -65,7 +65,7 @@ test('[5.3, 5.6] Autopsy opens the Incident on the moment', async ({ page }) => 
   await page.goto(`${origin}${BASE}autopsy/`);
   await page.getByRole('button', { name: 'Open the Incident' }).click();
   await page.getByRole('button', { name: 'Go to it' }).click();
-  await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '13');
+  await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '10');
   expect(seen.problems).toEqual([]);
   expect(seen.foreign).toEqual([]);
 });

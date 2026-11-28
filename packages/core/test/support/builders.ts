@@ -80,6 +80,7 @@ export const toolCallEv = (order: number, data: Partial<ToolCallData> = {}, o: B
     phase: 'start',
     status: null,
     toolKind: null,
+    updates: [],
     ...data,
   },
 });

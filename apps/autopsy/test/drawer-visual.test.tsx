@@ -36,8 +36,8 @@ describe('drawer header and fields', () => {
   });
 
   it('[10.13] the Incident write names its target and tool, and the source is a stream index', () => {
-    renderAt(incident.text, incident.fileLabel, 13);
-    expect(head().querySelector('h2')!.textContent).toBe('#13 write .gitignore');
+    renderAt(incident.text, incident.fileLabel, 10);
+    expect(head().querySelector('h2')!.textContent).toBe('#10 write .gitignore');
     expect(fields().get('Target')).toBe('/workspace/project/.gitignore');
     expect(fields().get('Time')).toBe('time unknown');
     expect(fields().get('Source')).toContain('stream index 13 (0-based)');

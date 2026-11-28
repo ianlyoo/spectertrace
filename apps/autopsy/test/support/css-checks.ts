@@ -38,11 +38,16 @@ export function parseRules(css: string): Rule[] {
 const isReducedMotion = (r: Rule): boolean =>
   r.context.some((c) => /^media\b.*prefers-reduced-motion\s*:\s*no-preference/.test(c));
 
+/** The selector of the heading that a script focuses and that is not a tab stop (11.9). */
+export const PROGRAMMATIC_FOCUS_ONLY = '#summary-heading:focus-visible';
+
 /** 11.2: every `outline: none|0` has an outline replacement (box-shadow or border) in the same rule, and a :focus-visible rule with a visible outline exists. */
 export function checkFocus(css: string): string[] {
   const problems: string[] = [];
   const rules = parseRules(css);
   for (const r of rules) {
+    // The one element that only a script focuses (11.9) is exempt: it is not a tab stop.
+    if (r.selector.trim() === PROGRAMMATIC_FOCUS_ONLY) continue;
     if (/(^|;|\s)outline\s*:\s*(none|0)\s*(;|$|!)/.test(r.body) || /outline-style\s*:\s*none/.test(r.body)) {
       if (!/box-shadow\s*:|border\s*:/.test(r.body)) problems.push(`outline removed without replacement in "${r.selector}"`);
     }

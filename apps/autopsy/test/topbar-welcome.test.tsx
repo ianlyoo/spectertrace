@@ -34,7 +34,7 @@ describe('top bar', () => {
     const header = document.querySelector('header')!;
     expect(header.querySelector('.provenance')!.textContent).toBe('synthetic');
     expect(header.querySelector('.format')!.textContent).toMatch(/^Format: /);
-    expect(header.querySelector('.counts')!.textContent).toMatch(/21 events/);
+    expect(header.querySelector('.counts')!.textContent).toMatch(/16 events/);
   });
 
   it('[10.10] the file input is a hidden-by-CSS control inside a button-like label, and keeps a name', () => {
@@ -60,7 +60,7 @@ describe('top bar', () => {
 
   it('[13.11] the controls and the narrow toggle are both in the DOM, and the toggle follows aria-expanded', async () => {
     renderApp();
-    const toggle = screen.getByRole('button', { name: 'Open menu' });
+    const toggle = screen.getByRole('button', { name: 'Menu' });
     const group = document.getElementById(toggle.getAttribute('aria-controls')!)!;
     expect(group.contains(sampleSelect())).toBe(true);
     expect(group.contains(screen.getByLabelText('Format'))).toBe(true);

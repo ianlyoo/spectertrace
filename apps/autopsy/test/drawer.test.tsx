@@ -44,8 +44,12 @@ describe('one example per event kind', () => {
     expect([...seen].sort()).toEqual(['hook_run', 'message', 'permission_outcome', 'permission_request', 'prompt', 'tool_call', 'tool_result', 'turn_boundary', 'unrecognized']);
   });
 
-  it('[6.13] before any action the drawer says how to select an event', () => {
+  it('[6.13, 6.18] right after a load the drawer shows the first event, and an empty log says how to select one', () => {
     renderLoaded(SESSION, 's.jsonl');
+    expect(drawer().textContent).not.toContain('No event is selected.');
+    expect(heading().getAttribute('data-event-order')).toBe('0');
+    cleanup();
+    renderLoaded('', 'empty.jsonl');
     expect(drawer().textContent).toContain('No event is selected.');
     expect(heading().getAttribute('data-event-order')).toBeNull();
   });
@@ -54,7 +58,10 @@ describe('one example per event kind', () => {
     const events = loadLog(ACP, 'a.jsonl').events;
     const call = events.findIndex((e) => e.kind === 'tool_call');
     renderAt(ACP, 'a.jsonl', call);
-    expect(drawer().textContent).toContain('name source: acp-title');
+    const details = drawer().querySelector<HTMLDetailsElement>('details.event-details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('acp-title');
+    expect(drawer().querySelector('.facts')!.textContent).not.toContain('name source:');
   });
 
   it('[6.4] the pointer text names the unit for both formats', () => {

@@ -10,6 +10,7 @@ import { readText } from './support/files.js';
 import { jsonEqual } from './support/jsonEqual.js';
 import { arbAcpText, arbRunBlock, runBlockLines } from './support/arbitraries-text.js';
 import type { RunBlock } from './support/arbitraries-text.js';
+import { recordsAccounted } from './support/accounted.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureText = (name: string): string => readText(join(root, 'fixtures/synthetic', name));
@@ -293,7 +294,7 @@ describe('mapAcpLines: properties', () => {
     fc.assert(
       fc.property(arbAcpText, (text) => {
         const r = parse(text);
-        expect(r.events.length + r.rejected.length).toBe(r.recordsRead);
+        expect(recordsAccounted(r)).toBe(r.recordsRead);
         const positions = [...r.events.map((e) => e.source.position), ...r.rejected.map((x) => x.source.position)].sort((a, b) => a - b);
         expect(positions).toEqual(positions.map((_, i) => i));
         const rejectedPositions = r.rejected.map((x) => x.source.position);
@@ -352,7 +353,7 @@ describe('mapAcpLines: properties', () => {
       const r = parse(text.slice(0, cut));
       expect(r.runStatus, `cut ${cut}`).toBe(cut >= endOfRun ? 'finished' : 'incomplete');
       expect(r.events.every((e, i) => jsonEqual(e, full.events[i])), `cut ${cut}`).toBe(true);
-      expect(r.events.length + r.rejected.length).toBe(r.recordsRead);
+      expect(recordsAccounted(r)).toBe(r.recordsRead);
     }
   });
 

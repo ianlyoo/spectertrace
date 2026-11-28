@@ -15,16 +15,16 @@ const incident = () => {
 const labels = (session: ReturnType<typeof incident>) => session.events.map((e) => shortLabel(e, session.labels));
 
 describe('short labels', () => {
-  it('[10.11] the Incident reads "write .gitignore" and "read README.md", although name and arguments sit on different Events', () => {
+  it('[10.11] the Incident reads "write .gitignore" and "read README.md", and each call is one Event with its name and arguments (replay-core 2.17)', () => {
     const s = incident();
     const l = labels(s);
-    expect(l[13]).toBe('write .gitignore');
-    expect(l[14]).toBe('write .gitignore');
+    expect(l[10]).toBe('write .gitignore');
+    expect(l[11]).toBe('write ok');
     expect(l[4]).toBe('read README.md');
-    expect(l[10]).toBe('read .gitignore');
-    expect(l[6]).toBe('read ok');
+    expect(l[8]).toBe('read .gitignore');
+    expect(l[5]).toBe('read ok');
     expect(l[0]).toBe('turn 1');
-    expect(l[20]).toBe('end');
+    expect(l[15]).toBe('end');
     expect(l[1]).toBe('think');
     expect(l[2]).toBe('say');
   });
@@ -167,13 +167,13 @@ describe('short labels', () => {
     const s = bundledSamples.find((b) => b.id === 'incident-gitignore')!;
     const view = selectView(loadedState(s.text, s.fileLabel));
     const markers = view.slots.filter((x) => x.type === 'marker') as Extract<(typeof view.slots)[number], { type: 'marker' }>[];
-    expect(markers.length).toBe(20); // events 2 and 3 are one merged item
+    expect(markers.length).toBe(15); // events 2 and 3 are one merged item
     const at = (order: number) => markers.find((m) => m.firstEvent === order)!;
-    expect(at(13)).toMatchObject({ short: 'write .gitignore', tone: 'call', icon: 'tool-call', actorIcon: 'agent', rule: false });
-    expect(at(6)).toMatchObject({ short: 'read ok', tone: 'result', icon: 'tool-result' });
+    expect(at(10)).toMatchObject({ short: 'write .gitignore', tone: 'call', icon: 'tool-call', actorIcon: 'agent', rule: false });
+    expect(at(5)).toMatchObject({ short: 'read ok', tone: 'result', icon: 'tool-result' });
     expect(at(0)).toMatchObject({ short: 'turn 1', rule: true });
     expect(at(1)).toMatchObject({ short: 'think', icon: 'thought' });
     // The accessible name is unchanged by the short label.
-    expect(at(13)!.label).toMatch(/^Event 14 of 21, tool call by agent/);
+    expect(at(10)!.label).toMatch(/^Event 11 of 16, tool call by agent/);
   });
 });

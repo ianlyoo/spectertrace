@@ -80,6 +80,7 @@ export function parseApprovalLog(text: string, label: string): ParseResult {
           phase: 'start',
           status: null,
           toolKind: null,
+          updates: [],
         },
       });
     } else if (type === 'review_requested') {

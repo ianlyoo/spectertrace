@@ -12,6 +12,7 @@ import {
   arbApprovalSession,
   arbSessionText,
 } from './support/arbitraries-text.js';
+import { recordsAccounted } from './support/accounted.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixture = (name: string): string => readText(join(root, 'fixtures/synthetic', name));
@@ -172,8 +173,9 @@ describe('parseSessionJsonl: properties', () => {
     fc.assert(
       fc.property(arbSessionText, (text) => {
         const r = parseSessionJsonl(text, 'g.jsonl');
-        expect(r.events.length + r.rejected.length).toBe(r.recordsRead);
-        const positions = [...r.events.map((e) => e.source.position), ...r.rejected.map((x) => x.source.position)].sort((a, b) => a - b);
+        expect(recordsAccounted(r)).toBe(r.recordsRead);
+        const folded = r.events.flatMap((e) => (e.kind === 'tool_call' ? e.data.updates.map((u) => u.source.position) : []));
+        const positions = [...r.events.map((e) => e.source.position), ...folded, ...r.rejected.map((x) => x.source.position)].sort((a, b) => a - b);
         expect(positions).toEqual(positions.map((_, i) => i + 1));
         return true;
       }),

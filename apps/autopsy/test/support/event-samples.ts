@@ -11,7 +11,7 @@ export const toolRef = (name: string, nameSource = 'ide-tool-name') => ({ name, 
 const DEFAULTS: Record<EventKind, Record<string, unknown>> = {
   prompt: { text: 'hi' },
   message: { text: 'x', channel: 'say', partial: false, turnId: null },
-  tool_call: { toolCallId: 'c1', tool: toolRef('read_file'), args: null, phase: 'start', status: null, toolKind: null },
+  tool_call: { toolCallId: 'c1', tool: toolRef('read_file'), args: null, phase: 'start', status: null, toolKind: null, updates: [] },
   tool_result: { toolCallId: 'c1', tool: toolRef('read_file'), args: null, success: true, status: null },
   permission_request: {
     interaction: 'tool_approval', askId: null, toolCallId: 'c1', modelToolUseId: null, consentRound: null, question: null,

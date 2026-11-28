@@ -65,9 +65,14 @@ export function kindLabelOf(event: Event): string {
   return event.kind === 'message' && event.data.channel === 'reasoning' ? 'think' : KIND_LABEL[event.kind];
 }
 
-// The tool name with where it came from (6.2). `acp-title` is shown because an ACP title is not a tool id.
+// The tool name as recorded. Where it came from is `describeNameSource`, shown under the Event's details (6.2, 6.19).
 export function describeToolName(tool: ToolRef | null): string {
-  return tool === null ? 'no tool name recorded' : `${tool.name} (name source: ${tool.nameSource})`;
+  return tool === null ? 'no tool name recorded' : tool.name;
+}
+
+// Where a tool name came from. `acp-title` is named because an ACP title is not a tool id.
+export function describeNameSource(tool: ToolRef | null): string {
+  return tool === null ? 'none, the record has no tool name' : tool.nameSource;
 }
 
 function toolName(tool: ToolRef | null): string {
@@ -94,7 +99,6 @@ function actorWord(event: Event): string {
 // One plain-words sentence that uses only fields of the event (6.1).
 export function explainEvent(event: Event): string {
   const who = actorWord(event);
-  const subject = who.charAt(0).toUpperCase() + who.slice(1);
   switch (event.kind) {
     case 'prompt':
       return `The ${who} sent a prompt.`;
@@ -118,7 +122,7 @@ export function explainEvent(event: Event): string {
       return d === 'unknown' ? 'A permission request got an answer that the log does not classify.' : `A permission request was answered: ${d}.`;
     }
     case 'hook_run':
-      return `${subject} ran the hook ${event.data.hookName ?? 'with no recorded name'}.`;
+      return `Hook fired: ${event.data.hookName ?? 'no recorded name'}.`;
     case 'usage':
       return `Kiro recorded ${event.data.category} usage.`;
     case 'turn_boundary':

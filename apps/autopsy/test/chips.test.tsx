@@ -13,13 +13,13 @@ const chipAt = (order: number) => chips().find((m) => m.dataset.eventOrder === S
 describe('chips', () => {
   it('[10.11] each chip has its kind icon, its order and its short label', () => {
     renderLoaded(incident.text, incident.fileLabel);
-    const call = chipAt(7);
+    const call = chipAt(6);
     expect(call.querySelector('.marker-top [data-icon=tool-call]')).not.toBeNull();
-    expect(call.querySelector('.marker-top')!.textContent).toBe('#7');
+    expect(call.querySelector('.marker-top')!.textContent).toBe('#6');
     expect(call.querySelector('.marker-kind')!.textContent).toBe('write README.md');
     expect(call.classList.contains('tone-call')).toBe(true);
-    expect(chipAt(6).querySelector('.marker-kind')!.textContent).toBe('read ok');
-    expect(chipAt(6).classList.contains('tone-result')).toBe(true);
+    expect(chipAt(5).querySelector('.marker-kind')!.textContent).toBe('read ok');
+    expect(chipAt(5).classList.contains('tone-result')).toBe(true);
   });
 
   it('[11.7] the actor is an icon with its word, never a bare letter', () => {
@@ -40,11 +40,11 @@ describe('chips', () => {
 
   it('[4.4] the cursor and the selected mark are two classes on one chip, with words', async () => {
     renderLoaded(incident.text, incident.fileLabel);
-    expect(chipAt(0).classList.contains('is-cursor')).toBe(true);
-    expect(chipAt(0).classList.contains('is-selected')).toBe(false);
-    await userEvent.click(chipAt(0).closest('.marker-hit')!);
     expect(chipAt(0).classList.contains('is-cursor') && chipAt(0).classList.contains('is-selected')).toBe(true);
-    expect(chipAt(0).querySelector('.marker-state')!.textContent).toBe('cursor selected');
+    await userEvent.click(chipAt(1).closest('.marker-hit')!);
+    expect(chipAt(0).classList.contains('is-cursor') || chipAt(0).classList.contains('is-selected')).toBe(false);
+    expect(chipAt(1).classList.contains('is-cursor') && chipAt(1).classList.contains('is-selected')).toBe(true);
+    expect(chipAt(1).querySelector('.marker-state')!.textContent).toBe('cursor selected');
   });
 
   it('[4.6, 4.7] a permission request is amber with the request icon, and an unresolved one says open', () => {

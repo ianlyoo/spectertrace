@@ -67,7 +67,7 @@ function log(): Loose[] {
   return [
     ev(0, 'prompt', { text: 'hello' }, { actor: 'user' }),
     ev(1, 'message', { text: 'hi', channel: 'say', partial: false, turnId: 't1' }),
-    ev(2, 'tool_call', { toolCallId: 'c1', tool: toolRef, args: { path: 'a.txt' }, phase: 'start', status: 'pending', toolKind: null }),
+    ev(2, 'tool_call', { toolCallId: 'c1', tool: toolRef, args: { path: 'a.txt' }, phase: 'start', status: 'pending', toolKind: null, updates: [] }),
     ev(
       3,
       'permission_request',
