@@ -56,7 +56,7 @@ Rules for every task:
     - _Requirements: 3.5 (the README shows the same numbers the repository has); task 6.1 (compute every count from the repository)_
 
 - [ ] 8. Refresh the screenshots after Autopsy tasks 40 to 44, link the screenshots, fit the fold, update the README
-  - [ ] 8.1 Run `npm run site:shots` on main and look at both images before committing: the Autopsy Cursor is on the moment (#10 write .gitignore), the expanded source record is the one whose `newStr` holds `/.kiro/`, Wards shows the headless Incident, no focus ring in either, no personal data. Commit the PNGs only if they changed.
+  - [x] 8.1 Run `npm run site:shots` on main and look at both images before committing: the Autopsy Cursor is on the moment (#10 write .gitignore), the expanded source record is the one whose `newStr` holds `/.kiro/`, Wards shows the headless Incident, no focus ring in either, no personal data. Commit the PNGs only if they changed.
     - _Requirements: 1.5, 3.1, 3.2, 3.3, 3.5_
   - [ ] 8.2 In `site/index.html`, make each screenshot a link to its app (alt text stays as the accessible name, the "Open" links stay). In `site/site.css`, tighten the header spacing so that at 1280x720 both app headings and Open links are above the fold; check 390x844 and 1920x1080. Keep the page rules (no script, no remote source, contrast, `:focus-visible`). Update `scripts/site-page.test.mjs` and `e2e/site/site.spec.ts` (image links, fold at 1280x720).
     - _Requirements: 1.4, 1.4a, 1.4b, 2.1 to 2.3, 2.5, 2.6_
