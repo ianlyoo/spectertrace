@@ -27,7 +27,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 - **Issues list**: the list of rejected records, `unrecognized` Events, Core warnings and blank-line entries of the Loaded session.
 - **Blank-line entry**: one Issues list entry that stands for a run of one or more consecutive blank lines, with the first line number, the last line number and the number of lines in the run.
 - **Bundled sample**: a session file shipped inside the app build, with a provenance label. It is either a Core sample (an item of Core's `bundledSamples`, used by both apps) or an Autopsy sample (a file in `apps/autopsy/fixtures/`, used by Autopsy only).
-- **Provenance label**: one of `synthetic` or `sanitized from a real Kiro session`, attached to a Bundled sample.
+- **Provenance label**: one of `synthetic` or `real, sanitized`, attached to a Bundled sample.
 - **Narrow layout**: the layout used when the viewport is narrower than the breakpoint set in the design (target: usable at 390 px wide).
 - **Base path**: the sub-path under which the static site is served on GitHub Pages.
 - **Moment**: the Event that a Bundled sample is about, given by the sample's `moment` in Core (a tool call id, a Source pointer and one line of description). The Incident's Moment is the `.gitignore` write that adds `/.kiro/`.
@@ -107,15 +107,19 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 3.5 WHILE a file chosen or dropped by the user is open, THE Autopsy SHALL NOT show a Provenance label.
 
-3.6 THE Autopsy SHALL contain only Bundled samples that are written by hand or generated (`synthetic`), or that Core's sanitizer has processed and the maintainer has reviewed (`sanitized from a real Kiro session`).
+3.6 THE Autopsy SHALL contain only Bundled samples that are written by hand or generated (`synthetic`), or that Core's sanitizer has processed and the maintainer has reviewed (`real, sanitized`).
 
-3.7 THE Autopsy SHALL keep each Autopsy sample in a `fixtures/` folder in `apps/autopsy`, with its Provenance label recorded in a manifest next to it. A sample that both apps use, including the synthetic Incident, SHALL come from Core's `bundledSamples` and SHALL NOT be copied into `apps/autopsy`; its Provenance label is the one Core gives it (`synthetic` or `sanitized`), shown as `synthetic` or `sanitized from a real Kiro session`.
+3.7 THE Autopsy SHALL keep each Autopsy sample in a `fixtures/` folder in `apps/autopsy`, with its Provenance label recorded in a manifest next to it. A sample that both apps use, including the synthetic Incident, SHALL come from Core's `bundledSamples` and SHALL NOT be copied into `apps/autopsy`; its Provenance label is the one Core gives it (`synthetic` or `sanitized`), shown as `synthetic` or `real, sanitized`.
 
 3.8 THE Autopsy repository checks SHALL fail WHEN an Autopsy sample has no entry in the manifest, or an entry with a label other than the two allowed values, WHEN a sample id appears in both the manifest and Core's `bundledSamples`, or WHEN a file in `fixtures/` has the same text as an item of Core's `bundledSamples`.
 
 3.9 THE Autopsy SHALL pass `npm run scan -- --all` with every Autopsy sample present.
 
-3.10 WHERE an Autopsy sample is labelled `sanitized from a real Kiro session`, THE Autopsy repository checks SHALL fail WHEN sanitizing the sample's text with Core returns different text (the sanitizer is idempotent, `replay-core` 7.5).
+3.10 WHERE an Autopsy sample is labelled `real, sanitized`, THE Autopsy repository checks SHALL fail WHEN sanitizing the sample's text with Core returns different text (the sanitizer is idempotent, `replay-core` 7.5).
+
+3.11 WHEN a Core sample is lazy (its `text` is empty and Core's `loadSampleText` returns the text), THE Loader SHALL get the text through `loadSampleText`, SHALL show the loading state while it resolves, and SHALL show the read error state if it rejects. It SHALL NOT load an empty file.
+
+3.12 THE Autopsy SHALL list the Incident first and the real sample (`real-t45-approval-log`, replay-core 10.17) second, in the empty state and in the sample select, and SHALL show the real sample's Provenance label as `real, sanitized`. The synthetic samples keep `synthetic`.
 
 ### Requirement 4: Timeline
 
@@ -303,13 +307,13 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 10.10 THE Autopsy SHALL show no native-looking control, and SHALL theme the browser surfaces (selection, caret, scrollbar, placeholder, focus ring).
 
-10.11 THE Autopsy SHALL give each Marker its kind's icon and a Short label read from its Event (tool word and target base name for tool calls and permission requests), and SHALL show the loaded sample in the sample select.
+10.11 THE Autopsy SHALL give each Marker its kind's icon and a Short label read from its Event (tool word and target base name for tool calls and permission requests; for a hook run, the hook name up to its first colon, then cut to 18 characters, so `New adapter: contract test, fixture, registration` reads `New adapter`), and SHALL show the loaded sample in the sample select.
 
-10.12 WHEN a bundled sample with a Moment is loaded, THE Autopsy SHALL offer a control that moves the Cursor to the Moment's Event, and SHALL mark that Marker. WHEN the URL names a bundled sample and an Event, THE Autopsy SHALL open it with the Cursor there.
+10.12 WHEN a bundled sample with a Moment is loaded, THE Autopsy SHALL offer a control that moves the Cursor to the Moment's Event, and SHALL mark that Marker. WHEN the URL names a bundled sample and an Event, THE Autopsy SHALL open it with the Cursor there. THE moment callout SHALL say in plain words what happened. For the real sample it reads `The moment: Kiro writes approval-log.ts, and this repository's hook fires 48 ms later`, where the file name comes from the tool call and the delay is the difference of the tool call's and the hook run's recorded times (when either time is unknown, the callout drops the delay).
 
 10.13 THE Drawer SHALL show the Event's fields as labelled values and the raw record as a wrapped, key-highlighted mono block with a copy button.
 
-10.14 THE smoke test SHALL save screenshots of the empty state, the Incident loaded with the Cursor on the Moment, and a session with a permission request selected, at 1920x1080, 1536x864 at device scale 1.25, 2560x1440 and 390x844, into `apps/autopsy/test-results/screens/`.
+10.14 THE smoke test SHALL save screenshots of the empty state, the Incident loaded with the Cursor on the Moment, the real sample loaded with the Cursor on its Moment, and a session with a permission request selected, at 1920x1080, 1536x864 at device scale 1.25, 2560x1440 and 390x844, into `apps/autopsy/test-results/screens/`. The real sample's Moment is saved at 1920x1080 and 390x844 at least.
 
 10.15 THE Autopsy SHALL keep requirements 10.1 to 10.8, 11 and 13 true under the Visual system: the layout, copy meaning, accessible names, keyboard model and existing tests do not change except where this requirement set names the change (the Marker text, the Drawer heading text, the focus ring width, the drawer breakpoint and the URL read in 12.7).
 

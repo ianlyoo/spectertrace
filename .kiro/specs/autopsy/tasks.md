@@ -170,7 +170,7 @@ Rules for every task:
     - _Requirements: 1.1, 1.3, 1.4, 1.9, 1.10, 1.11, 1.12, 1.13, 1.15, 8.11_
     - _Design: Data flow_
   - [x] 13.2 Load controls and notices
-    - Add `LoadControls` (file picker with label, sample chooser showing `name (provenance)` for Core samples (from `bundledSamples`, labelled `synthetic` or `sanitized from a real Kiro session`) first and then Autopsy samples, Format selector `Auto | Session JSONL | ACP stream`), `DropOverlay` (drag enter/leave with nesting counter, first file loaded, others ignored with notice), `NoticeBar` (errors, ignored files, oversize prompt with sizes, "Load anyway" and "Cancel"), loading state that keeps the previous session visible, "Try as ACP stream" retry offer after fallback. Mount these in the header region of `App.tsx`.
+    - Add `LoadControls` (file picker with label, sample chooser showing `name (provenance)` for Core samples (from `bundledSamples`, labelled `synthetic` or `real, sanitized`) first and then Autopsy samples, Format selector `Auto | Session JSONL | ACP stream`), `DropOverlay` (drag enter/leave with nesting counter, first file loaded, others ignored with notice), `NoticeBar` (errors, ignored files, oversize prompt with sizes, "Load anyway" and "Cancel"), loading state that keeps the previous session visible, "Try as ACP stream" retry offer after fallback. Mount these in the header region of `App.tsx`.
     - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 1.9, 1.10, 1.11, 1.13, 1.14, 1.15, 3.3, 9.3, 9.4, 11.3, 11.4_
   - [x] 13.3 Tests for loading
     - Named tests: `[1.8]` three files dropped loads the first and says two were ignored; `[1.9]` rejecting `file.text()` names the file and keeps the previous session; `[1.10]` lowered limit shows sizes, Cancel keeps the previous session; `[1.15]` Load anyway loads; `[1.11]` deferred promise shows the loading state with the previous session visible; `[1.6]` drag state on and off with nested events; `[1.14]` unknown content falls back to Session JSONL and offers the retry; `[1.13]` selector rebuilds the open file; `[8.11]` thrown adapter shows an error naming the file and keeps the previous session.
@@ -232,7 +232,7 @@ Rules for every task:
 
 - [x] 20. Core-dependent manifest checks (needs 7.1; uses Core's `loadLog`, `validateEvents`, `sanitize` and `bundledSamples`, all exported)
   - [x] 20.1 Extend the manifest check
-    - For every Autopsy sample (manifest entry) and every Core sample (`bundledSamples`): loads through Core's `loadLog` with no throw, `validateEvents` is empty (13.10). For every manifest entry, every declared `covers` tag is true of the computed `LoadedLog` (facts such as unresolved request, rejected class `blank`, run status are read from Core's result); the union of computed facts across Core and Autopsy samples covers the 3.2 list; for entries labelled `sanitized from a real Kiro session`, Core's `sanitize(text).text` equals `text` (3.10). Shared-sample check (3.7, 3.8): no manifest id equals a `bundledSamples` id, and no file in `fixtures/` has text equal to a Core sample's text, so the Incident and other shared samples cannot be copied into the app. Test the checkers against defective temporary entries (including a copied Core sample) so they are known to fail. Tests may import `@spectertrace/core` directly (design: import boundary).
+    - For every Autopsy sample (manifest entry) and every Core sample (`bundledSamples`): loads through Core's `loadLog` with no throw, `validateEvents` is empty (13.10). For every manifest entry, every declared `covers` tag is true of the computed `LoadedLog` (facts such as unresolved request, rejected class `blank`, run status are read from Core's result); the union of computed facts across Core and Autopsy samples covers the 3.2 list; for entries labelled `real, sanitized`, Core's `sanitize(text).text` equals `text` (3.10). Shared-sample check (3.7, 3.8): no manifest id equals a `bundledSamples` id, and no file in `fixtures/` has text equal to a Core sample's text, so the Incident and other shared samples cannot be copied into the app. Test the checkers against defective temporary entries (including a copied Core sample) so they are known to fail. Tests may import `@spectertrace/core` directly (design: import boundary).
     - _Requirements: 3.2, 3.7, 3.8, 3.10, 13.9, 13.10_
 
 - [x] 21. Playwright smoke test (WAITS ON a working app)
@@ -323,6 +323,10 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
   - [x] 32.1 Extend `e2e/smoke.spec.ts`
     - Keep the 1280x800 and 390x844 checks (updated for the new controls). Add the screenshot run of 10.14: empty state, Incident with the Cursor on the Moment, and the tour with a permission request selected, at 1920x1080, 1536x864 (device scale 1.25), 2560x1440 and 390x844, into `test-results/screens/`. Check no horizontal scroll at each size and that the Cursor Marker is inside the viewport. Update `e2e.test.ts` repo check for the new file names.
     - _Requirements: 10.14, 13.12_
+
+- [ ] 32a. Real sample (replay-core task 49; 3.11, 3.12, 10.11, 10.12, 10.14)
+  - Load Core samples through `loadSampleText`; rename the label to `real, sanitized`; the plain-words moment callout; the hook short label up to the first colon; deep link test; add the real sample's Moment to the screenshots.
+  - _Requirements: 3.11, 3.12, 10.11, 10.12, 10.14_
 
 - [ ] 33. Final checkpoint
   - Run root `npm test`, `npm run build`, `npm run check:dist -w apps/autopsy`, `npm run scan -- --all` and `npm run e2e:smoke -w apps/autopsy`. Look at the saved screenshots. Update `MANUAL_CHECKLIST.md` for the new controls. Confirm no file or token comes from `apps/wards`.
