@@ -6,3 +6,4 @@ coverage/
 .env
 .env.*
 # .kiro/ is part of the project and must stay tracked.
+_site/

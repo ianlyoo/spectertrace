@@ -19,7 +19,8 @@
     "scan": "node scripts/scan.mjs",
     "hooks": "git config core.hooksPath .githooks",
     "compare": "node packages/core/tools/compare.mjs",
-    "site:shots": "npm run build && node scripts/site-shots.mjs"
+    "site:shots": "npm run build && node scripts/site-shots.mjs",
+    "build:site": "node scripts/build-site.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
