@@ -5,7 +5,8 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lineAt, loadLog } from '../src/core';
 import type { EventKind } from '../src/core';
-import { describeSource, explainEvent, kindLabelOf } from '../src/session/describe';
+import { describeSource, explainEvent } from '../src/session/describe';
+import { buildLabelIndex, shortLabel } from '../src/session/labels';
 import { readFixture } from './support/fixture';
 import { arbHostile, arbSession, buildOk } from './support/generators';
 import { renderAt, renderLoaded } from './support/render';
@@ -28,7 +29,7 @@ describe('one example per event kind', () => {
       events.forEach((e, i) => {
         seen.add(e.kind);
         renderAt(text, label, i);
-        expect(heading().textContent).toBe(e.kind === 'unrecognized' ? `#${e.order} unrecognized record` : `#${e.order} ${kindLabelOf(e)}`);
+        expect(heading().textContent).toBe(`#${e.order} ${shortLabel(e, buildLabelIndex(events))}`);
         expect(heading().getAttribute('data-event-order')).toBe(String(e.order));
         expect(drawer().textContent).toContain(e.kind === 'unrecognized' ? 'This record is unrecognized' : explainEvent(e));
         expect(drawer().textContent).toContain(describeSource(e.source));
@@ -184,7 +185,8 @@ describe('text only', () => {
     const count = (text: string) => {
       renderAt(text, 'h.jsonl', 0);
       const n = drawer().querySelectorAll('*').length;
-      const html = drawer().innerHTML;
+      // The authored icons are the only svg elements; strip them so a svg made from hostile text would still show.
+      const html = drawer().innerHTML.replace(/<svg class="icon[^>]*>[\s\S]*?<\/svg>/g, '');
       cleanup();
       return { n, html };
     };

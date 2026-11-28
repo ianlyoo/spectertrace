@@ -77,6 +77,15 @@ export function scanForbidden(source: string, rules: Rule[] = ALL_RULES): string
   return rules.filter((r) => r.re.test(code)).map((r) => r.id);
 }
 
+/** Files that may use a rule that is banned everywhere else. The copy button is the only clipboard user (10.13). */
+export const ALLOWED_IN: Record<string, string[]> = { 'src/components/CopyButton.tsx': ['clipboard'] };
+
+/** Findings for one file of src/, after the per-file allowances. */
+export function scanFile(path: string, source: string): string[] {
+  const allowed = ALLOWED_IN[path] ?? [];
+  return scanForbidden(source).filter((id) => !allowed.includes(id));
+}
+
 const CORE_NAMES = ['lineAt', 'detectFormat', 'coalesceChunks'];
 
 /** Names declared locally that Core already provides (13.14). Imports and calls are fine. */
@@ -173,6 +182,13 @@ describe('forbidden API scanner', () => {
     expect(scanForbidden(text)).toContain(id);
   });
 
+  it('[10.13] the clipboard is allowed in CopyButton.tsx only', () => {
+    const text = j('navigator.clip', 'board.writeText("x")');
+    expect(scanFile('src/components/CopyButton.tsx', text)).toEqual([]);
+    expect(scanFile('src/components/Drawer.tsx', text)).toEqual(['clipboard']);
+    expect(scanFile('src/components/CopyButton.tsx', j('fet', 'ch("x")'))).toEqual(['fetch']);
+  });
+
   it('[2.3] ignores forbidden words inside comments and unrelated identifiers', () => {
     const text = [
       j('// fet', 'ch(', ') is not allowed'),
@@ -187,7 +203,7 @@ describe('forbidden API scanner', () => {
     expect(srcFiles.length).toBeGreaterThan(0);
     const problems: string[] = [];
     for (const f of [...srcFiles, join(ROOT, 'index.html')]) {
-      for (const id of scanForbidden(read(f))) problems.push(`${rel(f)}: ${id}`);
+      for (const id of scanFile(rel(f), read(f))) problems.push(`${rel(f)}: ${id}`);
     }
     expect(problems).toEqual([]);
   });

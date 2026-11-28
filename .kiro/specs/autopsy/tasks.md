@@ -303,12 +303,12 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Tests: `[10.12]` the Incident shows "The moment: the .gitignore write that adds /.kiro/", "Go to it" puts the Cursor and selection on the tool call whose Source pointer is the Moment's and the chip carries the tag; a sample without a Moment shows no callout; `parseDeepLink` accepts, trims nothing, and rejects empty, repeated, over-long and non-string input; `[10.12]` `?sample=incident-gitignore&event=tool-0004` opens with the Cursor on that Event; an unknown event id leaves the Cursor on the first Event; an unknown sample id shows a notice; the URL is read once (a rerender does not reload). `P-26 [10.12]` for any query string `parseDeepLink` never throws and returns only strings of at most 200 characters or null.
     - _Requirements: 10.12, 12.7_
 
-- [ ] 30. Drawer header, fields and source block (10.13, 6.3, 6.14)
-  - [ ] 30.1 Tokenizer and copy button
+- [x] 30. Drawer header, fields and source block (10.13, 6.3, 6.14)
+  - [x] 30.1 Tokenizer and copy button
     - `session/tokenize.ts` and `CopyButton`, with the scanner allowance for `clipboard` in that file only.
     - Tests: `P-27 [6.3, 10.13]` for any string the runs concatenate to the input, never throw, and are linear (a 1 MB line finishes inside a time budget measured in the test with a generous bound); keys and values get different classes in a sample record; a non-JSON line is one plain run; `[10.13]` the copy button writes the exact raw text (the clipboard is stubbed in the test) and reports success or failure; the scanner test allows `clipboard` in `CopyButton.tsx` and flags it anywhere else.
     - _Requirements: 6.3, 6.14, 10.13_
-  - [ ] 30.2 Drawer header and field list
+  - [x] 30.2 Drawer header and field list
     - Header with kind icon, order, Short label as `h2#drawer-heading` (`#13 write .gitignore`), actor and decider as words with icons; the two-column definition list (tool, target, outcome, decider, time or "time unknown", Source pointer); the Source record block built from tokens.
     - Tests: update the heading expectation in `drawer.test.tsx` to `#order <Short label>`; `[10.13]` the field list has the labelled values for a tool call, a request and an outcome; `[6.6]` an unknown decider never reads as user or policy; `[6.14]` hostile text renders as text in the new block; the raw text of the block equals the line from `lineAt`.
     - _Requirements: 6.1, 6.3, 6.5, 6.6, 6.14, 10.13_

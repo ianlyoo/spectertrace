@@ -604,14 +604,175 @@ button.link {
   min-width: 0;
 }
 
-/* Raw record view wraps inside its own region (10.8). */
+/* 5. Drawer (10.13). The raw record wraps inside its own region (10.8). */
 .raw-view {
   margin: 0;
   max-width: 100%;
   overflow: auto;
   font-family: var(--font-mono);
+  font-size: var(--step--1);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.source-block {
+  padding: var(--space-3);
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+  line-height: 1.6;
+}
+
+.tok-key,
+.tok-punct {
+  color: var(--color-muted);
+}
+
+.tok-string,
+.tok-number,
+.tok-literal {
+  color: var(--color-text);
+}
+
+.raw {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.raw h3 {
+  color: var(--color-muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+}
+
+.copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--step--1);
+}
+
+.copy-state {
+  font-size: var(--step--1);
+  color: var(--color-muted);
+}
+
+.drawer-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'icon title'
+    '. who';
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  color: var(--ink, var(--color-text));
+  background: var(--fill, var(--color-bg));
+  border: 1px solid var(--line, var(--color-hairline));
+  border-radius: 4px;
+}
+
+.drawer-head.tone-unrec {
+  border-style: dashed;
+}
+
+.drawer-head.tone-nobody {
+  background-image: var(--hatch-nobody);
+}
+
+.drawer-icon {
+  grid-area: icon;
+  display: inline-flex;
+}
+
+.drawer-head h2 {
+  grid-area: title;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-who {
+  grid-area: who;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--step--1);
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-view {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.event-view > * {
+  margin: 0;
+  min-width: 0;
+}
+
+.explain {
+  font-size: var(--step-1);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+}
+
+.fields dt {
+  color: var(--color-muted);
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.request,
+.outcome,
+.linked,
+.merged {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.request h3,
+.outcome h3,
+.linked h3,
+.merged h3,
+.linked h4 {
+  color: var(--color-muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.warning {
+  padding: var(--space-2) var(--space-3);
+  color: var(--tone-ask-ink);
+  background: var(--tone-ask-fill);
+  border: 1px solid var(--tone-ask-line);
+  border-radius: 4px;
 }
 
 @media (min-width: 900px) {
@@ -987,26 +1148,19 @@ button.link {
   color: var(--color-muted);
 }
 
-.facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px var(--space-3);
-  margin: 0;
-}
 
-.facts dt {
-  color: var(--color-muted);
-}
 
-.facts dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
+
 
 .decider {
+  padding: var(--space-3);
   background: var(--color-panel);
   border: 1px solid var(--color-hairline);
-  padding: var(--space-2) var(--space-3);
+  border-radius: 4px;
+}
+
+.decider p {
+  margin: 0;
 }
 
 .roving {
