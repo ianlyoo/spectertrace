@@ -230,8 +230,8 @@ Rules for every task:
     - Add the `check:dist` script and `test/repo-checks/dist.test.ts` (skips with a clear message when `dist/` is missing): no absolute `http(s)://` URL other than a short commented allow list for Preact namespace strings, no `src=` or `href=` value starting with `/`, no `node:` specifier or `require(`, a Content-Security-Policy meta tag present, no CDN reference. Record the built Preact size from the bundle.
     - _Requirements: 2.2, 2.4, 12.2, 12.6_
 
-- [ ] 20. Core-dependent manifest checks (needs 7.1; uses Core's `loadLog`, `validateEvents`, `sanitize` and `bundledSamples`, all exported)
-  - [ ] 20.1 Extend the manifest check
+- [x] 20. Core-dependent manifest checks (needs 7.1; uses Core's `loadLog`, `validateEvents`, `sanitize` and `bundledSamples`, all exported)
+  - [x] 20.1 Extend the manifest check
     - For every Autopsy sample (manifest entry) and every Core sample (`bundledSamples`): loads through Core's `loadLog` with no throw, `validateEvents` is empty (13.10). For every manifest entry, every declared `covers` tag is true of the computed `LoadedLog` (facts such as unresolved request, rejected class `blank`, run status are read from Core's result); the union of computed facts across Core and Autopsy samples covers the 3.2 list; for entries labelled `sanitized from a real Kiro session`, Core's `sanitize(text).text` equals `text` (3.10). Shared-sample check (3.7, 3.8): no manifest id equals a `bundledSamples` id, and no file in `fixtures/` has text equal to a Core sample's text, so the Incident and other shared samples cannot be copied into the app. Test the checkers against defective temporary entries (including a copied Core sample) so they are known to fail. Tests may import `@spectertrace/core` directly (design: import boundary).
     - _Requirements: 3.2, 3.7, 3.8, 3.10, 13.9, 13.10_
 

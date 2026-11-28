@@ -158,7 +158,7 @@ describe('merged text', () => {
 
 describe('text only', () => {
   it('P-18 [6.14] hostile tool titles and questions in an ACP stream stay text', () => {
-    const make = (v: string) => ACP.replace('"title":"Run Command"', `"title":${JSON.stringify(v)}`).replace('"question":"ls -la"', `"question":${JSON.stringify(v)}`);
+    const make = (v: string) => ACP.replace('"title":"Run Command"', () => `"title":${JSON.stringify(v)}`).replace('"question":"ls -la"', () => `"question":${JSON.stringify(v)}`);
     const events = loadLog(ACP, 'a.jsonl').events;
     const targets = events.map((e, i) => [e.kind, i] as const).filter(([k]) => k === 'tool_call' || k === 'permission_request').map(([, i]) => i);
     const shape = (text: string) =>
@@ -173,7 +173,8 @@ describe('text only', () => {
       fc.property(arbHostile, (h) => {
         expect(shape(make(h))).toEqual(benign);
       }),
-      { numRuns: 30 },
+      // '$&' shrunk from a failure: String.replace read it as a pattern, so the test input was wrong, not the app.
+      { numRuns: 30, examples: [['$&'], ['$&<script>alert(1)</script>']] },
     );
   });
 
