@@ -1,5 +1,8 @@
 import { RovingList } from './RovingList';
 import type { DeciderCounts, TrailRow } from '../app/view';
+import { DECIDER_ICON, decisionTone } from '../session/tones';
+import type { IconName } from '../session/tones';
+import { Icon } from './Icon';
 
 export interface DecisionTrailProps {
   readonly rows: readonly TrailRow[];
@@ -26,6 +29,18 @@ export function trailRowText(row: TrailRow): { question: string; answer: string;
   };
 }
 
+const ANSWER_ICON = { accept: 'outcome-accept', reject: 'outcome-reject', nobody: 'outcome-nobody', ask: 'request' } as const;
+
+/** Tone of a row: green accepted or answered, red rejected, amber pending, violet hatched for unresolved, cancelled or unknown. */
+export function rowTone(row: TrailRow) {
+  return decisionTone(row.answer);
+}
+
+function deciderIcon(row: TrailRow): IconName {
+  if (row.decider === null || row.answer === 'cancelled') return DECIDER_ICON.nobody;
+  return DECIDER_ICON[row.decider];
+}
+
 export function DecisionTrail({ rows, counts, onActivate }: DecisionTrailProps) {
   return (
     <>
@@ -40,14 +55,21 @@ export function DecisionTrail({ rows, counts, onActivate }: DecisionTrailProps) 
           label="Decision trail"
           count={rows.length}
           onActivate={(i) => onActivate(rows[i]!.startOrder)}
+          rowClass={(i) => `trail-row tone-${rowTone(rows[i]!)}`}
           renderRow={(i) => {
             const t = trailRowText(rows[i]!);
             return (
               <>
                 <span class="row-title">{t.question}</span>
-                <span>{t.answer}</span>
-                <span>
-                  {t.gates}; {t.decider}
+                <span class="with-icon">
+                  <Icon name={ANSWER_ICON[rowTone(rows[i]!)]} />
+                  <span>{t.answer}</span>
+                </span>
+                <span class="with-icon">
+                  <Icon name={deciderIcon(rows[i]!)} />
+                  <span>
+                    {t.gates}; {t.decider}
+                  </span>
                 </span>
               </>
             );

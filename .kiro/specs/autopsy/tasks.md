@@ -313,8 +313,8 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Tests: update the heading expectation in `drawer.test.tsx` to `#order <Short label>`; `[10.13]` the field list has the labelled values for a tool call, a request and an outcome; `[6.6]` an unknown decider never reads as user or policy; `[6.14]` hostile text renders as text in the new block; the raw text of the block equals the line from `lineAt`.
     - _Requirements: 6.1, 6.3, 6.5, 6.6, 6.14, 10.13_
 
-- [ ] 31. Decision trail, issues and responsive layout (10.1 to 10.8, 7.3)
-  - [ ] 31.1 Rows, panels and the body grid
+- [x] 31. Decision trail, issues and responsive layout (10.1 to 10.8, 7.3)
+  - [x] 31.1 Rows, panels and the body grid
     - Trail rows with decider icon and word, answer tone and the violet hatched "nobody could answer" tone; issue rows with icons; panel headers; the 1100 px grid with the app as tall as the window and panels scrolling inside; the stacked layout below 1100 px; the narrow top bar and jump row; the empty-state layout.
     - Tests: `[7.3]` rows still show request, answer, gated tool and decider as words; `[11.7]` unresolved and cancelled rows say so in words; `[10.4]` the DOM holds the same controls and regions at any width (no `matchMedia`, no `innerWidth`); the 44 px target rule still holds (`checkTarget`); the raw view still wraps (`checkRawWrap`).
     - _Requirements: 7.3, 10.1 to 10.8, 11.7_

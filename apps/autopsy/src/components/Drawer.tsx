@@ -205,7 +205,7 @@ function RequestDetails({ event, outcome }: { event: Extract<Event, { kind: 'per
   return (
     <section class="request" aria-label="Permission request">
       <h3>Permission request</h3>
-      <dl class="facts">
+      <dl class="facts fields">
         <dt>Interaction</dt>
         <dd>{d.interaction}</dd>
         {d.question !== null ? (
@@ -258,7 +258,7 @@ function OutcomeDetails({ event }: { event: PermissionOutcomeEvent }) {
   return (
     <section class="outcome" aria-label="Permission outcome">
       <h3>Permission outcome</h3>
-      <dl class="facts">
+      <dl class="facts fields">
         <dt>Decision</dt>
         <dd>{d.decision === 'cancelled' ? 'cancelled: nobody could answer this request' : d.decision}</dd>
         <dt>Selected option</dt>

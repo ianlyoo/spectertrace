@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChild } from 'preact';
 import { VirtualList } from './VirtualList';
 
-export const ROW_PITCH = 64;
+export const ROW_PITCH = 96;
 
 export interface RovingListProps {
   readonly id: string;
@@ -12,10 +12,12 @@ export interface RovingListProps {
   readonly onActivate: (index: number) => void;
   /** Row that is the current one (for example the active issue), or null. */
   readonly current?: number | null;
+  /** Extra classes for a row, for example its tone. */
+  readonly rowClass?: (index: number) => string;
 }
 
 /** A windowed list with one tab stop. Up, Down, Home, End move focus; Enter and Space activate (7.4, 8.5, 8.12). */
-export function RovingList({ id, label, count, renderRow, onActivate, current = null }: RovingListProps) {
+export function RovingList({ id, label, count, renderRow, onActivate, current = null, rowClass }: RovingListProps) {
   const box = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState(0);
   const at = Math.min(active, Math.max(0, count - 1));
@@ -54,7 +56,7 @@ export function RovingList({ id, label, count, renderRow, onActivate, current = 
       }}
       renderItem={(i) => (
         <div
-          class="roving-row"
+          class={rowClass === undefined ? 'roving-row' : `roving-row ${rowClass(i)}`}
           role="option"
           id={`${id}-${i}`}
           tabIndex={i === at ? 0 : -1}

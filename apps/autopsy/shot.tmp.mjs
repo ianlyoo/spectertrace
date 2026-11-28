@@ -11,7 +11,7 @@ page.on('console', m => { if (m.type()==='error') console.log('console', m.text(
 await page.goto('http://127.0.0.1:4173/spectertrace/autopsy/' + query);
 if (action === 'incident') { await page.getByRole('button', { name: 'Open the Incident' }).click(); await page.waitForSelector('.marker'); }
 if (action === 'moment') { await page.getByRole('button', { name: 'Open the Incident' }).click(); await page.waitForSelector('.marker'); await page.getByRole('button', { name: 'Go to it' }).click(); }
-if (action === 'perm') { await page.getByLabel('Sample').selectOption({ index: 2 }); await page.waitForSelector('.marker'); await page.keyboard.press('p'); }
+if (action === 'perm') { if (w < 1100) await page.getByRole('button', { name: 'Open menu' }).click(); await page.getByLabel('Sample').selectOption('session-tour'); await page.waitForSelector('.marker'); await page.keyboard.press('p'); }
 await page.waitForTimeout(300);
 await page.screenshot({ path: `/tmp/shots/${name}.png` });
 console.log(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]));

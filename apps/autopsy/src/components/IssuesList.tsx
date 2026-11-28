@@ -3,6 +3,7 @@ import type { IssueRowView } from '../app/view';
 import { describeSource } from '../session/describe';
 import { blankLinesSummary } from '../session/issues';
 import type { Issue } from '../session/issues';
+import { Icon } from './Icon';
 
 export interface IssuesListProps {
   readonly rows: readonly IssueRowView[];
@@ -34,11 +35,15 @@ export function IssuesList({ rows, onActivate }: IssuesListProps) {
       count={rows.length}
       current={current >= 0 ? current : null}
       onActivate={(i) => onActivate(rows[i]!.issue.key)}
+      rowClass={(i) => `issue-row tone-${rows[i]!.issue.type === 'warning' ? 'ask' : 'unrec'}`}
       renderRow={(i) => {
         const t = issueRowText(rows[i]!.issue);
         return (
           <>
-            <span class="row-title">{t.type}</span>
+            <span class="row-title with-icon">
+              <Icon name="unrecognized" />
+              <span>{t.type}</span>
+            </span>
             <span>{t.where}</span>
             <span>{t.detail}</span>
           </>

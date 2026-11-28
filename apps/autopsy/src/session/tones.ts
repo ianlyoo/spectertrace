@@ -87,7 +87,7 @@ export const DECIDER_ICON: Record<'user' | 'policy' | 'hook' | 'nobody' | 'unkno
 };
 
 /** Tone of a permission decision. Accepted and answered are green, rejected is red; nobody, unknown and unresolved are violet. */
-export function decisionTone(decision: string | null): Tone {
+export function decisionTone(decision: string | null): 'accept' | 'reject' | 'nobody' | 'ask' {
   if (decision === 'accept' || decision === 'accepted' || decision === 'answered') return 'accept';
   if (decision === 'reject' || decision === 'rejected') return 'reject';
   if (decision === 'pending') return 'ask';
