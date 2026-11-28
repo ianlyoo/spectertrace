@@ -49,6 +49,8 @@ export type Action =
   | { readonly type: 'sessionLoaded'; readonly token: number; readonly session: LoadedSession }
   // A bundled sample: the root field takes the sample's value, and `rules` (the Incident's) replace both texts (3.11).
   | { readonly type: 'chooseSample'; readonly token: number; readonly session: LoadedSession; readonly workspaceRoot: string; readonly rules: RuleTexts | null }
+  // The same source read again with another format choice (1.6): the session is replaced; texts, root and sample stay.
+  | { readonly type: 'sessionReloaded'; readonly token: number; readonly session: LoadedSession }
   | { readonly type: 'loadFailed'; readonly token: number; readonly file: string; readonly message: string }
   | { readonly type: 'oversize'; readonly token: number; readonly file: string; readonly size: number; readonly limit: number }
   | { readonly type: 'cancelOversize' }
@@ -72,6 +74,9 @@ export function appReducer(state: AppState, action: Action): AppState {
       const texts = action.rules === null ? {} : { textA: action.rules.a, textB: action.rules.b };
       return { ...state, ...texts, session: action.session, sampleId: action.session.sampleId, workspaceRoot: action.workspaceRoot, notice: null, busy: false };
     }
+    case 'sessionReloaded':
+      if (action.token !== state.loadToken) return state;
+      return { ...state, session: action.session, notice: null, busy: false };
     case 'loadFailed':
       if (action.token !== state.loadToken) return state;
       return { ...state, notice: { kind: 'error', file: action.file, message: action.message }, busy: false };

@@ -117,7 +117,7 @@ export function Loader(p: LoaderProps) {
       {p.busy ? <p role="status">Loading. The log that is open stays on screen until the new one is ready.</p> : null}
 
       {session === null ? null : (
-        <div class="session-line">
+        <div class="session-line" id="session-line" tabIndex={-1}>
           <p>
             <strong>{session.label}</strong>
             {p.provenance === null ? null : (

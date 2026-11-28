@@ -199,15 +199,15 @@ Rules for every task:
     - `[7.8]` Enter on a cell calls the handler with the row index and changes nothing else; there is no draggable, no `aria-selected` and no pointer-move handling; `[7.10]` arrow keys move focus, the names include the position and the label, and a capacity below N groups the cells; `[7.2]` the point cell is marked with its reason; `[7.4]` the cells after the point show the fixed label only; `[11.9]` Tab order puts the strip last.
     - _Requirements: 7.2, 7.4, 7.8, 7.10, 11.9_
 
-- [ ] 18. Loading (WAITS ON replay-core: `loadLog`; the sample export for 18.3; G4)
-  - [ ] 18.1 Add `src/load/start.ts`
+- [x] 18. Loading (WAITS ON replay-core: `loadLog`; the sample export for 18.3; G4)
+  - [x] 18.1 Add `src/load/start.ts`
     - `startLoad(source, override, gate)` reads the text of a `File` (or takes the text of a sample), applies the size gate, and calls `loadLog(text, label, override ?? undefined)`. It returns a `LoadedSession` (events, label, format, `fellBack`, counts, `trailAll` from `createTimeline`). No detection, no adapter choice, no fallback of its own. Add `loadLog` to `core.ts`. Pick, drop and sample all use it.
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.10, 1.11, 1.12_
-  - [ ] 18.2 Tests
+  - [x] 18.2 Tests
     - P-W11 `[1.4, 1.12]` picking, dropping and choosing a sample with equal text and label give equal `LoadedSession` values; the format override reaches `loadLog` unchanged; the label is the file or sample name (`[1.5]`).
     - `[1.6]` text that matches neither format loads as Session JSONL with `fellBack`, the rejected count is shown and the retry offer appears; `[1.10]` `file.text()` rejecting names the file and leaves the previous session; `[1.11]` a lowered limit shows the prompt and "Load anyway" loads; truncated and garbage text never throws.
     - _Requirements: 1.4, 1.5, 1.6, 1.10, 1.11, 1.12_
-  - [ ] 18.3 Wire loading into `App.tsx`
+  - [x] 18.3 Wire loading into `App.tsx`
     - Connect `Loader`, the notice, the state reducer and `startLoad` with a monotonic token; move focus to the session line after a load and to the notice after a failure; announce "Loaded NAME: N recorded requests". Add the sample export to `core.ts` and fill the chooser from it. Tests: `[1.3]` choosing a sample loads through the same function as a file; `[1.14]` choosing a sample with a manifest root fills the field.
     - _Requirements: 1.3, 1.8, 1.9, 1.14, 10.1_
 

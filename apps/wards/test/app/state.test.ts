@@ -21,6 +21,14 @@ const fold = (actions: readonly Action[], from: AppState = initialState): AppSta
 const loaded = (token = 1): AppState => fold([{ type: 'loadRequested', token }, { type: 'sessionLoaded', token, session: session('first.jsonl') }, { type: 'setText', name: 'A', text: 'a text' }, { type: 'setText', name: 'B', text: 'b text' }, { type: 'setWorkspaceRoot', text: '/workspace/typed' }]);
 
 describe('app state', () => {
+  it('[1.6] a reload replaces the session only; texts, root and sample stay; a stale token is ignored', () => {
+    const before = fold([{ type: 'loadRequested', token: 2 }, { type: 'chooseSample', token: 2, session: session('s', 'incident'), workspaceRoot: '/r', rules: { a: 'x', b: 'y' } }]);
+    const next = fold([{ type: 'loadRequested', token: 3 }, { type: 'sessionReloaded', token: 3, session: session('s2', 'incident') }], before);
+    expect(next.session?.label).toBe('s2');
+    expect([next.textA, next.textB, next.workspaceRoot, next.sampleId]).toEqual(['x', 'y', '/r', 'incident']);
+    expect(appReducer(next, { type: 'sessionReloaded', token: 2, session: session('late') })).toBe(next);
+  });
+
   it('[1.9, 1.10, 1.11] a failure, an oversize file and a stale token leave session, texts and root unchanged', () => {
     const before = loaded();
     const requested = appReducer(before, { type: 'loadRequested', token: 2 });

@@ -13,7 +13,7 @@ export function Notice({ notice, onDismiss, onLoadAnyway, onCancel }: NoticeProp
   if (notice === null) return null;
   if (notice.kind === 'oversize') {
     return (
-      <div class="notice" role="alert">
+      <div class="notice" role="alert" id="notice" tabIndex={-1}>
         <p>
           The file {notice.file} is {mbText(notice.size)}, over the limit of {mbText(notice.limit)}. It is not loaded unless you choose to. The log that is open stays open.
         </p>
@@ -27,7 +27,7 @@ export function Notice({ notice, onDismiss, onLoadAnyway, onCancel }: NoticeProp
     );
   }
   return (
-    <div class="notice" role="alert">
+    <div class="notice" role="alert" id="notice" tabIndex={-1}>
       {notice.kind === 'error' ? (
         <p>
           The file {notice.file} could not be loaded: {notice.message}. The log that was open stays open.
