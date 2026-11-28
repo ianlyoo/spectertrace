@@ -39,15 +39,15 @@ Rules for every task:
     - `[12.2]` the config test reads `vite.config.ts` and requires `base: './'`; `[12.3]` `package.json` has `test`, `build` and `e2e:smoke`; `[12.6]` `dependencies` equal `@spectertrace/core` and `preact`, and `@playwright/test` is only in `devDependencies`; `[12.3]` the `test` script and the Vitest `include` do not match `e2e/`; render test: `<App/>` mounts under jsdom. Gate: root `npm test` and `npm run build` pass.
     - _Requirements: 12.2, 12.3, 12.6, 13.1_
 
-- [ ] 2. Steering entry and repository checks (START NOW)
-  - [ ] 2.1 Update `.kiro/steering/tech.md`
+- [x] 2. Steering entry and repository checks (START NOW)
+  - [x] 2.1 Update `.kiro/steering/tech.md`
     - Read `tech.md` first. Add the `preact` and `@playwright/test` (dev only) entries for `apps/wards`, with the exact versions of 1.1 and the justification of the design. If Autopsy's entries are already there, extend them to name `apps/wards` instead of adding a second entry. Leave the rule on `packages/core` dependencies unchanged. The file must pass `npm run scan -- --all`.
     - _Requirements: 12.6_
-  - [ ] 2.2 Import-boundary checker and tests
+  - [x] 2.2 Import-boundary checker and tests
     - Add `test/repo-checks/imports.test.ts` with `findImports(source)` and `checkImports(file, specifiers)`: `@spectertrace/core` only in `src/core.ts` and tests; no path containing `packages/core/src`; no path containing `apps/autopsy`; no path leaving `apps/wards`; only `preact`, `preact/hooks` and Core as bare specifiers in `src/`; `e2e/` imports only `@playwright/test` and `node:` modules; dynamic `import()` and `require` are checked too.
     - _Requirements: 11.3, 11.4, 12.6_
     - Tests: `[11.4]` defective snippets fail (deep Core path, `apps/autopsy`, an extra bare package, `core/src`, a dynamic import of Autopsy); valid snippets pass; the checker passes on the real tree.
-  - [ ] 2.3 Static source scanners and tests
+  - [x] 2.3 Static source scanners and tests
     - Add `test/repo-checks/forbidden-apis.test.ts`: `fetch(`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`, `localStorage`, `sessionStorage`, `indexedDB`, `caches`, `document.cookie`, `serviceWorker`, `console.`, the HTML sinks (`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, `srcdoc`); `navigator.clipboard` is allowed only in `src/ui/CopyButton.tsx`.
     - Add `test/repo-checks/no-engine.test.ts` (3.12): `package.json` dependencies are exactly Core and Preact; no YAML, glob, minimatch, picomatch or micromatch import in `src/`; no `new RegExp(` on a non-literal in `src/model/` or `src/rules/`; the words `precedence` and `most restrictive` only in comments.
     - Add `test/repo-checks/no-autopsy-shapes.test.ts` (11.2): no component, file or label in `src/` named scrubber, cursor, drawer, timeline, marker or trail.
