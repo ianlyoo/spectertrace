@@ -280,7 +280,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.6, 5.7, 9.7_
   - Tests: one test per row; `[5.7, 5.8]` P-6 re-runs in its new wording; a skipped rule is not in `alsoMatched` and the reason says that it was skipped.
 
-- [ ] 38. P4: tool table rows
+- [x] 38. P4: tool table rows
   - **Unblocked by:** CT-CAPMAP-001 to 018.
   - Fill `profile.tools` from the capability rows: every row is a table row (the vendor-document rows too, marked by their row id). When two rows name the same tool, they must agree on the capability, and the argument key is the one that a row gives. A tool whose capability is not modelled gives a request with no path (the evaluator says `unsupported-capability` or `shell-deferred`) instead of `missing-argument`. The tools of `unverified` are still `unknown-tool`.
   - **Stays open:** the capability of `grep_search`, `remote_web_search` and `web_fetch`, the IDE `read_file` argument key, and the four spec tools (the IDE probe PR-19).

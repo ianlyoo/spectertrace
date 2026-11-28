@@ -24,6 +24,33 @@ export const RECORDED_PROFILE: ConformanceProfile = {
   // P5: in a headless run an evaluate rule is not active: the record is that of no rule (CT-HEADLESS-008). Not recorded: evaluate
   // in the IDE, and an evaluate rule next to another rule in a headless run (assumed to be skipped the same way).
   headlessEvaluate: { value: 'skipped', rows: ['CT-HEADLESS-008'], versions: CLI },
+  // P4, the tool table: one entry for each tool name that a row records. Two rows that name the same tool (CT-CAPMAP-010 and 015,
+  // 011 and 016) agree on the capability, and the entry carries the row that gives the argument key. Rows that rest on the
+  // vendor document are in too (008 to 014). A tool with no path to evaluate is `pathless`. Open: the capability of
+  // grep_search, remote_web_search and web_fetch (vendor document only), the argument key of the IDE read_file, and the four
+  // spec tools (listed as unverified, so they are not here).
+  tools: {
+    value: [
+      { id: 'CT-CAPMAP-001', nameSource: 'acp-title', toolName: 'Read File', capability: 'fs_read', argument: { kind: 'path', key: 'path' } },
+      { id: 'CT-CAPMAP-002', nameSource: 'acp-title', toolName: 'Replace in File', capability: 'fs_write', argument: { kind: 'path', key: 'path' } },
+      { id: 'CT-CAPMAP-003', nameSource: 'acp-title', toolName: 'Write File', capability: 'fs_write', argument: { kind: 'path', key: 'path' } },
+      { id: 'CT-CAPMAP-004', nameSource: 'ide-tool-id', toolName: 'read_file', capability: 'fs_read', argument: null },
+      { id: 'CT-CAPMAP-005', nameSource: 'ide-tool-id', toolName: 'str_replace', capability: 'fs_write', argument: null },
+      { id: 'CT-CAPMAP-006', nameSource: 'ide-tool-id', toolName: 'fs_write', capability: 'fs_write', argument: null },
+      { id: 'CT-CAPMAP-007', nameSource: 'ide-tool-id', toolName: 'run_command', capability: 'shell', argument: null, pathless: true },
+      { id: 'CT-CAPMAP-008', nameSource: 'ide-tool-name', toolName: 'read_file', capability: 'fs_read', argument: null },
+      { id: 'CT-CAPMAP-009', nameSource: 'ide-tool-name', toolName: 'grep_search', capability: 'fs_read', argument: null, pathless: true },
+      { id: 'CT-CAPMAP-015', nameSource: 'ide-tool-name', toolName: 'fs_write', capability: 'fs_write', argument: { kind: 'path', key: 'path' } },
+      { id: 'CT-CAPMAP-016', nameSource: 'ide-tool-name', toolName: 'str_replace', capability: 'fs_write', argument: { kind: 'path', key: 'path' } },
+      { id: 'CT-CAPMAP-012', nameSource: 'ide-tool-name', toolName: 'execute_bash', capability: 'shell', argument: null, pathless: true },
+      { id: 'CT-CAPMAP-013', nameSource: 'ide-tool-name', toolName: 'remote_web_search', capability: 'web_search', argument: null, pathless: true },
+      { id: 'CT-CAPMAP-014', nameSource: 'ide-tool-name', toolName: 'web_fetch', capability: 'web_fetch', argument: null, pathless: true },
+      { id: 'CT-CAPMAP-017', nameSource: 'ide-tool-id', toolName: 'code', capability: 'fs_read', argument: null, pathless: true },
+      { id: 'CT-CAPMAP-018', nameSource: 'acp-title', toolName: 'Code Intelligence', capability: 'fs_read', argument: null, pathless: true },
+    ],
+    rows: range('CAPMAP', 1, 18),
+    versions: ['kiro-cli 3.5.0', 'Kiro IDE 1.5.11'],
+  },
   // P7: a top-level mapping; an unknown top-level key, anchors and aliases and policies: are accepted; a bare list and an
   // unquoted `*` pattern are refused. The YAML version is not recorded.
   // P3, path normalisation: a path inside the workspace is named relative to it, with ./ and // removed and .. resolved; a
