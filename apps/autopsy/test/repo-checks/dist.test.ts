@@ -18,14 +18,16 @@ const j = (...p: string[]) => p.join('');
 const CDN = /(?:\bcdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis\.com|gstatic\.com)/i;
 
 /** Findings for one built file. `kind` says which file type, so html rules apply only to html. */
-export function scanDistText(name: string, text: string, kind: 'html' | 'js' | 'css'): string[] {
+export function scanDistText(name: string, text: string, kind: 'html' | 'js' | 'css', sampleData = false): string[] {
   const found: string[] = [];
   for (const m of text.matchAll(/https?:\/\/[^\s"'`)\\<>]+/gi)) {
     if (!ALLOWED_URLS.includes(m[0]) && !LINK_URLS.includes(m[0])) found.push(`${name}: absolute URL`);
   }
   if (CDN.test(text)) found.push(`${name}: CDN reference`);
-  if (/["'`]node:[a-z_/]+["'`]/.test(text)) found.push(`${name}: node: specifier`);
-  if (/\brequire\s*\(/.test(text)) found.push(`${name}: require(`);
+  // A bundled sample chunk is recorded session text: a real session of this repository contains source code that
+  // mentions `node:` imports and `require(`. Those two rules look for code, so they do not apply to sample data.
+  if (!sampleData && /["'`]node:[a-z_/]+["'`]/.test(text)) found.push(`${name}: node: specifier`);
+  if (!sampleData && /\brequire\s*\(/.test(text)) found.push(`${name}: require(`);
   if (kind === 'html' || kind === 'css') {
     for (const m of text.matchAll(/\b(?:src|href)\s*=\s*["'](\/[^"']*)["']/g)) found.push(`${name}: root-relative ${m[0].slice(0, 20)}`);
     if (kind === 'css') for (const m of text.matchAll(/url\(\s*["']?\/(?!\/)/g)) found.push(`${name}: root-relative url() ${m[0]}`);
@@ -41,7 +43,19 @@ function walk(dir: string): string[] {
   });
 }
 
+/** The lazy chunks of bundled sample text: Core's real sample (`real-<id>-<hash>.js`). The URL and CDN rules still apply to them. */
+export const SAMPLE_CHUNK = /^assets\/real-[a-z0-9-]+-[A-Za-z0-9_-]+\.js$/;
+
 describe('dist scan checker (teeth)', () => {
+  it('skips the node: and require( rules for sample data only', () => {
+    const code = j('x="import \'node', ":fs'; require(", 'y)"');
+    expect(scanDistText('a.js', code, 'js').length).toBe(2);
+    expect(scanDistText('a.js', code, 'js', true)).toEqual([]);
+    expect(scanDistText('a.js', 'x="https://example.org/"', 'js', true).length).toBeGreaterThan(0);
+    expect(SAMPLE_CHUNK.test('assets/real-t45-approval-log-CqyK_ODR.js')).toBe(true);
+    expect(SAMPLE_CHUNK.test('assets/index-CqyK_ODR.js')).toBe(false);
+  });
+
   it('flags absolute URLs, CDN hosts, node: specifiers, require, root-relative references and a missing CSP', () => {
     expect(scanDistText('a.js', 'fetch("https://example.org/x")', 'js').length).toBeGreaterThan(0);
     expect(scanDistText('a.js', 'x="http://www.w3.org/2000/svg"', 'js')).toEqual([]);
@@ -61,7 +75,8 @@ describe.skipIf(!existsSync(DIST))('built site', () => {
     expect(files.length).toBeGreaterThan(0);
     const findings = files.flatMap((f) => {
       const kind = f.endsWith('.html') ? 'html' : f.endsWith('.css') ? 'css' : 'js';
-      return scanDistText(f.slice(DIST.length + 1), readFileSync(f, 'utf8'), kind);
+      const rel = f.slice(DIST.length + 1);
+      return scanDistText(rel, readFileSync(f, 'utf8'), kind, SAMPLE_CHUNK.test(rel));
     });
     expect(findings).toEqual([]);
   });
