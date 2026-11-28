@@ -366,9 +366,9 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 12.2 THE two existing adapters SHALL have a contract test that calls the shared adapter contract.
 
-12.3 THE repository SHALL have a Kiro hook, `.kiro/hooks/new-adapter-contract.kiro.hook`, that fires when a file under `packages/core/src/adapters/` is saved, and that asks the agent, WHEN the file is a new adapter module (not a helper, not one of the existing adapters, not a test, and with no contract test yet), to create that adapter's contract test from the shared adapter contract, to add a synthetic fixture with its manifest entry, and to register the adapter with `detectFormat` and `loadLog`. WHEN the file is not a new adapter module, the hook SHALL ask the agent to do nothing.
+12.3 THE repository SHALL have a Kiro hook in the v1 format, `.kiro/hooks/new-adapter-contract.json`, that fires when the agent creates a file under `packages/core/src/adapters/` (trigger `PostFileCreate`), and that asks the agent, WHEN the file is a new adapter module (not a helper, not one of the existing adapters, not a test, and with no contract test yet), to create that adapter's contract test from the shared adapter contract, to add a synthetic fixture with its manifest entry, and to register the adapter with `detectFormat` and `loadLog`. WHEN the file is not a new adapter module, the hook SHALL ask the agent to do nothing.
 
-12.4 THE hook SHALL use a trigger that was seen to fire in Kiro IDE 1.5.11 (file save), and SHALL NOT use a manual trigger.
+12.4 THE hook SHALL use a trigger that the current Kiro documentation lists for agent-created files (File Create), SHALL NOT use a manual trigger, and SHALL NOT be a legacy `.kiro.hook` file.
 
 12.5 THE repository SHALL keep the secret and path scan hook (`.kiro/hooks/scan-on-stop.json`) and the pre-commit scan unchanged, and the design SHALL say which hooks exist and what each does.
 
