@@ -14,6 +14,9 @@ const range = (area: string, from: number, to: number): string[] => Array.from({
 
 export const RECORDED_PROFILE: ConformanceProfile = {
   ...DEFAULT_PROFILE,
+  // P1: the built-in default when no rule applies. `fs_read` allows inside the workspace and asks outside it; `fs_write` asks
+  // in both places. The same in both modes: in a headless run the ask is cancelled, which the Verdict says as `unanswered`.
+  noMatch: { value: { fs_read: { inside: 'allow', outside: 'ask' }, fs_write: { inside: 'ask', outside: 'ask' } }, rows: range('NOMATCH', 1, 6), versions: CLI },
   // P7: a top-level mapping; an unknown top-level key, anchors and aliases and policies: are accepted; a bare list and an
   // unquoted `*` pattern are refused. The YAML version is not recorded.
   // P3, path normalisation: a path inside the workspace is named relative to it, with ./ and // removed and .. resolved; a

@@ -260,7 +260,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.2, 5.3, 5.12, 5.15_
   - Tests: one test per row, named `CT-GLOB-…` or `CT-PATH-…`; the replay harness covers them; each unrecorded case gives `conformance-pending`; P-5, P-6 and P-7 re-run.
 
-- [ ] 35. P1: no matching rule
+- [x] 35. P1: no matching rule
   - **Unblocked by:** CT-NOMATCH-001 to 006.
   - Fill `profile.noMatch`: `fs_read` allows inside and asks outside, `fs_write` asks inside and outside. The same value serves both modes (nothing in the rows depends on the mode: the headless result of an ask is the cancellation).
   - _Requirements: 5.10_
