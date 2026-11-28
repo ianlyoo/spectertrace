@@ -217,8 +217,8 @@ Rules for every task:
     - P-21 `[3.3, 3.4, 3.5]` chooser row and header show exactly one allowed label for samples and none for picked or dropped files; `[8.7]` counts shown as `0`; `[8.9]` run status and error; `[8.10]` unsupported schema text; `[8.13]` hook note; `[9.1]` zero Events; `[9.2]` empty file and whitespace-only file; `[9.3]` all rejected with retry; error boundary shows load controls.
     - _Requirements: 3.3, 3.4, 3.5, 8.7, 8.9, 8.10, 8.13, 9.1, 9.2, 9.3, 9.4_
 
-- [ ] 18. Accessibility and layout tests
-  - [ ] 18.1 Add accessibility and layout test suite
+- [x] 18. Accessibility and layout tests
+  - [x] 18.1 Add accessibility and layout test suite
     - Every button, link, input, select and `[role=option]` has a non-empty accessible name `[11.3]`; Tab order equals DOM order `[11.1]`; Drawer links and jump controls keyboard operable `[13.11]`; live region content for loads and cursor moves `[11.5]`; kind, actor, Decider and unresolved are conveyed in text, not colour `[11.7]`; the rendered control set is identical across two renders and `src/` has no `matchMedia` or `innerWidth` `[10.4, 13.11]`; no rule editor, results table or divergence strip `[10.2]`.
     - _Requirements: 10.2, 10.4, 11.1, 11.3, 11.5, 11.7, 13.11_
 
