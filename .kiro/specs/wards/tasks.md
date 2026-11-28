@@ -350,8 +350,8 @@ Rules for every task:
     - Four extra projects (1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844); screenshots `empty`, `incident-interactive`, `incident-headless`, `golf-unsolved`, `golf-solved` per project in `test-results/screens/`; at 1920x1080 the check that both editors and rows 1 to 3 are in the viewport and above the strip; no horizontal scroll at any size. Update `MANUAL_CHECKLIST.md` with the new sizes.
     - _Requirements: 11.6, 11.14, 11.16, 13.10_
 
-- [ ] 38. After the merge of main: the approval-log format and declared rows (design 5.1 "Words"; 1.15, 4.16)
-  - [ ] 38.1 Type check green
+- [x] 38. After the merge of main: the approval-log format and declared rows (design 5.1 "Words"; 1.15, 4.16)
+  - [x] 38.1 Type check green
     - `FORMAT_NAMES` covers every `LoadFormat` and the selector lists "Approval log"; the test helpers and arbitraries carry `declaredTools` and `declaredRow`. A row built from a declared tool shows the plain sentence of 4.16 and keeps the id for "checked against".
     - _Requirements: 1.4, 1.15, 4.16_
 

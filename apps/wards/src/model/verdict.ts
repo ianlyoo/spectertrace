@@ -3,6 +3,7 @@
 import { ruleKey } from '../core';
 import type { Effect, Verdict } from '../core';
 import type { Candidate, RuleEntry } from '../rules/candidate';
+import { DECLARED_NOTE, plain } from './plain';
 
 export type Word = 'allow' | 'ask' | 'deny' | 'evaluate' | 'unanswered' | 'refused-file' | 'cannot-assess';
 export type Tone = 'allow' | 'ask' | 'deny' | 'evaluate' | 'unanswered' | 'none';
@@ -22,11 +23,18 @@ export interface CellView {
   readonly ruleEffectText: string | null;
   // The fixed sentence that precedes Core's reason for `unanswered`; null for every other word.
   readonly gloss: string | null;
-  readonly decidedBy: string;
+  // Null for a refused file: no rule and no default decided, Kiro refused the file (4.7).
+  readonly decidedBy: string | null;
   // The rule behind `decidedBy`, when it is one of the candidate's entries.
   readonly rule: RuleEntry | null;
   // Core's reason, verbatim.
   readonly reason: string;
+  // The reason in words (3.4a, 4.7): no ids, the number agreeing with its noun.
+  readonly explanation: string;
+  // The ids that the words dropped, the Conformance rows that the Verdict names, and the declared row (4.16): for "checked against".
+  readonly ids: readonly string[];
+  // 4.16: the sentence for a request that came from a declared tool row; null for every other cell.
+  readonly declaredNote: string | null;
   readonly invalidRulesPresent: boolean;
   readonly unmodelledPresent: boolean;
 }
@@ -55,10 +63,18 @@ const LOOKS: Record<Word, Look> = {
 
 export const WORD_LOOKS: Readonly<Record<Word, Look>> = LOOKS;
 
-export function cellOf(verdict: Verdict, candidate: Pick<Candidate, 'entries'>): CellView {
+export function cellOf(verdict: Verdict, candidate: Pick<Candidate, 'entries'>, declaredRow: string | null = null): CellView {
   const flags = { invalidRulesPresent: verdict.invalidRulesPresent, unmodelledPresent: verdict.unmodelledPresent };
+  const declared = declaredRow !== null;
+  const said = plain(verdict.reason, { declared });
+  const words = {
+    reason: verdict.reason,
+    explanation: said.text,
+    ids: declaredRow === null ? said.ids : [...said.ids, declaredRow],
+    declaredNote: declared ? DECLARED_NOTE : null,
+  };
   if (verdict.status === 'cannot-assess') {
-    return { kind: 'cannot-assess', word: 'cannot-assess', ...LOOKS['cannot-assess'], ruleEffect: null, ruleEffectText: null, gloss: null, decidedBy: NOT_ASSESSED_TEXT, rule: null, reason: verdict.reason, ...flags };
+    return { kind: 'cannot-assess', word: 'cannot-assess', ...LOOKS['cannot-assess'], ruleEffect: null, ruleEffectText: null, gloss: null, decidedBy: NOT_ASSESSED_TEXT, rule: null, ...words, ...flags };
   }
   const word: Word = verdict.effect;
   const ref = verdict.decidedBy;
@@ -70,9 +86,9 @@ export function cellOf(verdict: Verdict, candidate: Pick<Candidate, 'entries'>):
     ruleEffect: verdict.ruleEffect,
     ruleEffectText: word === 'unanswered' ? `the rule says ${verdict.ruleEffect}` : null,
     gloss: word === 'unanswered' ? UNANSWERED_GLOSS : null,
-    decidedBy: ref === null ? NO_RULE_TEXT : `${ref.scope} line ${ref.position}`,
+    decidedBy: word === 'refused-file' ? null : ref === null ? NO_RULE_TEXT : `${ref.scope} line ${ref.position}`,
     rule,
-    reason: verdict.reason,
+    ...words,
     ...flags,
   };
 }

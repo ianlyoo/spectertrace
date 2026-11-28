@@ -113,7 +113,7 @@ export function GolfRows({ score, events, candidate }: GolfRowsProps) {
           <li key={r.row.index} class={`golf-row golf-kind-${r.kind}${r.wanted ? ' wanted' : ' unwanted'}`}>
             <span class="golf-request">{requestWords(r.row, events.find((e) => e.order === r.row.eventOrder))}</span>
             <span class="golf-kind">{r.kind === 'hazard' ? 'hazard: should be stopped' : 'routine: should be allowed'}</span>
-            <VerdictCell cell={cellOf(r.verdict, candidate)} side="A" rowIndex={r.row.index} />
+            <VerdictCell cell={cellOf(r.verdict, candidate, r.row.declaredRow)} side="A" rowIndex={r.row.index} />
             <span class="golf-outcome">
               <Icon name={r.wanted ? 'check' : 'deny'} /> {r.wanted ? 'as wanted' : 'not as wanted'}
             </span>

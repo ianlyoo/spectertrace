@@ -47,6 +47,7 @@ const info = (versions: string[], pending: string[]): ConformanceInfo => ({
   versions,
   checkedShapes: 0,
   pending: pending.map((summary, i) => ({ decision: 'P1', field: `f${i}`, summary })),
+  declaredTools: [],
   unverifiedFeatures: [],
 });
 

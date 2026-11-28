@@ -160,6 +160,15 @@ describe('Loader', () => {
     expect(q.onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('[1.15] the selector offers every format with a plain label, Approval log included', async () => {
+    const p = props({ session: session() });
+    render(<Loader {...p} />);
+    const options = [...screen.getByLabelText('Format').querySelectorAll('option')].map((o) => o.textContent);
+    expect(options).toEqual(['Auto', 'Session JSONL', 'ACP stream', 'Approval log']);
+    await userEvent.selectOptions(screen.getByLabelText('Format'), 'Approval log');
+    expect(p.onFormat).toHaveBeenLastCalledWith('approval-log');
+  });
+
   it('[1.4] the format selector passes the choice, and Auto passes null', async () => {
     const p = props({ session: session() });
     render(<Loader {...p} />);

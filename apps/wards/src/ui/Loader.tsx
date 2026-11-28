@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import type { Format } from '../core';
+import type { Format, LoadFormat } from '../core';
 import type { LoadedSession } from '../load/session';
 import { isIncident } from '../model/incident';
 import { Icon } from './icons';
@@ -34,12 +34,13 @@ export interface LoaderProps {
   readonly onClose: () => void;
 }
 
-const FORMAT_NAMES = { 'session-jsonl': 'Session JSONL', 'acp-stream': 'ACP stream' } as const;
-const FORMAT_CHOICES: ReadonlyArray<{ value: Format | ''; label: string }> = [
-  { value: '', label: 'Auto' },
-  { value: 'session-jsonl', label: 'Session JSONL' },
-  { value: 'acp-stream', label: 'ACP stream' },
-];
+// One plain name for each format that `loadLog` accepts as a choice (1.15). The record forces every new format to get a name.
+export const FORMAT_NAMES: Readonly<Record<LoadFormat, string>> = {
+  'session-jsonl': 'Session JSONL',
+  'acp-stream': 'ACP stream',
+  'approval-log': 'Approval log',
+};
+const FORMAT_CHOICES: ReadonlyArray<{ value: LoadFormat | ''; label: string }> = [{ value: '', label: 'Auto' }, ...(Object.entries(FORMAT_NAMES) as Array<[LoadFormat, string]>).map(([value, label]) => ({ value, label }))];
 
 // The two sentences of the empty state (1.13): what the tool does, and the three ways in.
 export const EMPTY_LEAD = 'Wards replays what a Kiro agent asked to do and shows what two permissions.yaml rule sets would have decided for each request.';

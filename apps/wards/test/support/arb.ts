@@ -99,6 +99,8 @@ interface RowDraft {
   readonly a: Verdict;
   readonly b: Verdict;
   readonly reasonText: string;
+  // The id of a declared tool row (replay-core 13.7), or null.
+  readonly declaredRow: string | null;
 }
 
 const arbRowDraft: fc.Arbitrary<RowDraft> = fc.record({
@@ -106,6 +108,7 @@ const arbRowDraft: fc.Arbitrary<RowDraft> = fc.record({
   a: arbVerdict,
   b: arbVerdict,
   reasonText: arbText,
+  declaredRow: fc.option(fc.constant('APPROVAL-1'), { nil: null }),
 });
 
 function rowFrom(index: number, draft: RowDraft): DivergenceRow {
@@ -117,6 +120,7 @@ function rowFrom(index: number, draft: RowDraft): DivergenceRow {
     index,
     eventOrder: index,
     source,
+    declaredRow: draft.declaredRow,
     request,
     a,
     b,

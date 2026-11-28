@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { CellView } from '../model/verdict';
+import { CheckedAgainst } from './CheckedAgainst';
 import { Icon, VerdictIcon } from './icons';
 
 export interface VerdictCellProps {
@@ -47,11 +48,13 @@ export function WhyBody({ cell, side, rowIndex, open, named = false }: WhyBodyPr
   return (
     <div id={whyId(rowIndex, side)} class="why-body" hidden={!open}>
       {named ? <p class="why-side">Rule set {side}</p> : null}
-      <p>Decided by: {cell.decidedBy}</p>
+      {cell.decidedBy === null ? null : <p>Decided by: {cell.decidedBy}</p>}
       {cell.rule === null ? null : <pre class="rule-as-written">{cell.rule.text}</pre>}
       {cell.ruleEffectText === null ? null : <p>{cell.ruleEffectText}</p>}
       {cell.gloss === null ? null : <p>{cell.gloss}</p>}
-      <p>{cell.reason}</p>
+      <p>{cell.explanation}</p>
+      {cell.declaredNote === null ? null : <p>{cell.declaredNote}</p>}
+      <CheckedAgainst ids={cell.ids} />
     </div>
   );
 }
