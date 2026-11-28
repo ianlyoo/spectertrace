@@ -91,6 +91,8 @@ async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empt
   } else if (state === 'incident-moment') {
     await page.getByRole('button', { name: 'Open the Incident' }).click();
     await expect(page.locator('.marker').first()).toBeVisible();
+    // 6.18: the Drawer shows the first Event right after the load.
+    await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '0');
     await page.getByRole('button', { name: 'Go to it' }).click();
     await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '10');
     await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '10');
@@ -119,8 +121,39 @@ async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empt
     expect(box!.x).toBeGreaterThanOrEqual(lane!.x - 1);
     expect(box!.x + box!.width).toBeLessThanOrEqual(lane!.x + lane!.width + 1);
   }
+  if (state === 'incident-moment' || state === 'real-moment') await checkReview(page, s, state);
   await page.screenshot({ path: join('test-results', 'screens', `${state}-${s.name}.png`) });
   await context.close();
+}
+
+/** 5.13, 10.16, 10.17 and the Marker after the real sample's Moment (10.18). */
+async function checkReview(page: Page, s: (typeof SCREENS)[number], state: 'incident-moment' | 'real-moment'): Promise<void> {
+  const lane = (await page.locator('.timeline-scroll').boundingBox())!;
+  const cursor = (await page.locator('.marker.is-cursor').boundingBox())!;
+  const share = (cursor.x + cursor.width / 2 - lane.x) / lane.width;
+  const scrolled = await page.locator('.timeline-scroll').evaluate((el) => el.scrollLeft);
+  const atEnd = await page.locator('.timeline-scroll').evaluate((el) => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1);
+  // 5.13: at 30 to 50 % of the track, unless the track ends first (the Incident's short track at a wide size).
+  if (!atEnd && scrolled > 0) {
+    expect(share, `${state} marker share of the track at ${s.name}`).toBeGreaterThanOrEqual(0.29);
+    expect(share, `${state} marker share of the track at ${s.name}`).toBeLessThanOrEqual(0.51);
+  } else {
+    expect(share, `${state} marker share when the track ends`).toBeLessThan(0.99);
+  }
+  if (state === 'real-moment' && s.width >= 1100) {
+    const after = (await page.locator('.marker[data-event-order="44"]').boundingBox())!;
+    expect(after, 'the hook run marker is mounted').not.toBeNull();
+    expect(after.x + after.width, 'the hook run (#44) is visible beside the moment').toBeLessThanOrEqual(lane.x + lane.width + 1);
+  }
+  if (s.width < 1100) {
+    expect(await page.locator('.timeline-region').evaluate((el) => getComputedStyle(el).position), '10.16 not pinned').not.toBe('sticky');
+  }
+  if (state === 'incident-moment' && s.name === '1920x1080') {
+    const raw = (await page.locator('.drawer section.records, .drawer section.raw').last().boundingBox())!;
+    expect(raw.y + raw.height, '10.17 the Source record is inside the window').toBeLessThanOrEqual(s.height);
+    const fits = await page.locator('.drawer').evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
+    expect(fits, '10.17 the Drawer needs no scroll').toBe(true);
+  }
 }
 
 test('autopsy screenshots', async ({ browser }) => {

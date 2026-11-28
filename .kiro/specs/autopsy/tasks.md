@@ -360,7 +360,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 3.13, 10.4, 10.5, 10.16, 11.3_
   - Tests: the static CSS test finds no `position: sticky` for the timeline region in the narrow block; the menu button's name is `Menu` and no menu item is named `Menu`; the hero samples are in order and visible, the others are inside a closed disclosure and still reachable with the keyboard; the select lists all samples; the 44 px target rule holds.
 
-- [ ] 39. Spacing at 1920x1080, e2e checks and screenshots (10.17, 10.18)
+- [x] 39. Spacing at 1920x1080, e2e checks and screenshots (10.17, 10.18)
   - Tighten the Drawer's vertical spacing; extend `e2e/smoke.spec.ts` with the checks of 10.18; run `npm run e2e:smoke -w apps/autopsy` to save the Autopsy screenshots again; run `npm run build:site` then `npm run site:shots` for the landing page screenshots. Update `MANUAL_CHECKLIST.md`.
   - _Requirements: 10.14, 10.17, 10.18, 13.12_
   - Tests: the e2e checks of 10.18, including that the Source record's bottom edge is inside the window at 1920x1080 on the Incident's Moment.

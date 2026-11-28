@@ -1724,3 +1724,33 @@ button.link {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-5);
 }
+/* A wide window (10.17): the facts and the linked events on the left, the source records on the right, so the Moment's
+   Arguments, Linked events and Source record are all inside the window at 1920x1080. */
+@media (min-width: 1400px) {
+  .event-view {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .event-view > .explain {
+    grid-column: 1 / -1;
+  }
+
+  .event-view > :is(.facts, .request, .outcome, .merged, .warning) {
+    grid-column: 1;
+  }
+
+  .event-view > .facts {
+    grid-row: 2 / span 4;
+  }
+
+  .event-view > :is(.raw, .records, .linked) {
+    grid-column: 2;
+  }
+
+  .arg {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+  }
+}

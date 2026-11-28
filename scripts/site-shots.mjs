@@ -65,8 +65,8 @@ try {
     await page.getByRole('button', { name: 'Open the Incident' }).click();
     await page.locator('.marker').first().waitFor();
     await page.getByRole('button', { name: 'Go to it' }).click();
-    await page.locator('#drawer-heading[data-event-order="13"]').waitFor({ timeout: 5000 });
-    await page.locator('.marker.is-cursor[data-event-order="13"]').waitFor({ timeout: 5000 });
+    await page.locator('#drawer-heading[data-event-order="10"]').waitFor({ timeout: 5000 });
+    await page.locator('.marker.is-cursor[data-event-order="10"]').waitFor({ timeout: 5000 });
     await page.waitForTimeout(250); // the lane scrolls to the cursor after the next paint
     await settle(page);
     await noHorizontalScroll(page, 'autopsy');

@@ -62,3 +62,13 @@ Results of the agent-run measurement are in the design, section "Measurement and
 | 200,000 small lines | | | |
 | 20 MB single line, raw view | | | |
 | 5,000 events, p95 cursor move | | | |
+
+## Review pass (tasks 34 to 39)
+
+Look at these in a real browser after `npm run e2e:smoke`; the smoke test checks the numbers, not the look.
+
+- Incident at 1920x1080 on its Moment: the Arguments show the `/.kiro/` edit, and Linked events and the two records sit in the right column, all inside the window.
+- Real sample on its Moment: the Marker sits about 40 % along the track and the hook run 48 ms later is next to it.
+- A long `fs_write` (the real sample, #42): the Arguments stop at 12 lines with `Show all (N lines)`.
+- 390x844: the Timeline scrolls away with the page, and the menu button reads `Menu`.
+- Choosing a sample by keyboard leaves no ring on the file name heading.
