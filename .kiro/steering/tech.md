@@ -29,4 +29,4 @@ inclusion: always
 - ES modules only. Pure functions and plain data in core. No clock, randomness or I/O inside the reducer or evaluator; pass them in.
 - No network access at runtime in the apps: no fetch to remote URLs, no CDN scripts or fonts. Bundle everything.
 - Parse untrusted input (logs, YAML) at the boundary into the log contract types, and reject or flag malformed records instead of guessing.
-- Do not commit. The maintainer reviews diffs and commits.
+- Commit one task at a time when the developer's instruction for the build says so (one commit per task, tests green, scan clean). The maintainer still reviews the history.

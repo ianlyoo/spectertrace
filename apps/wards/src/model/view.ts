@@ -79,7 +79,7 @@ export function sameData(x: unknown, y: unknown): boolean {
 }
 
 // From the Candidate alone, so that no row behind the point is read.
-const flagsOf = (c: Candidate): CandidateFlags => ({ invalidRulesPresent: c.invalid.length > 0, unmodelledPresent: c.unmodelled.length > 0, refused: c.errors.some((e) => e.kiroRefuses), empty: c.empty });
+const flagsOf = (c: Candidate): CandidateFlags => ({ invalidRulesPresent: c.invalid.length > 0, unmodelledPresent: c.unmodelled.length > 0, refused: c.ruleSet.refusal !== undefined, empty: c.empty });
 
 export function buildView({ session, a, b, result, mode, capacity, previous = null }: ViewInput): View {
   const { rows: coreRows } = result;

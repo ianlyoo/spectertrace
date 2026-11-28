@@ -146,7 +146,9 @@ describe('RuleEditor', () => {
           unmount();
           return out;
         };
-        const good = shape(make('aaaa'));
+        // The copy label depends on whether Core has checked the rule's shape, so the plain pattern is picked to match.
+        const checked = parseCandidate('A', make(bad), null).entries[0]?.copy.checked === true;
+        const good = shape(make(checked ? 'aaaa' : 'x*'));
         const evil = shape(make(bad));
         expect(evil.count).toBe(good.count);
         // the text shows up as text where it is displayed

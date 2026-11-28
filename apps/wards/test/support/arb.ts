@@ -32,7 +32,7 @@ export const CANNOT_ASSESS_CODES = [
   'conformance-pending',
 ] as const satisfies readonly CannotAssessCode[];
 
-export const VERDICT_EFFECTS = ['allow', 'ask', 'deny', 'evaluate', 'unanswered'] as const satisfies readonly VerdictEffect[];
+export const VERDICT_EFFECTS = ['allow', 'ask', 'deny', 'evaluate', 'unanswered', 'refused-file'] as const satisfies readonly VerdictEffect[];
 export const RULE_EFFECTS = ['allow', 'ask', 'deny', 'evaluate'] as const satisfies readonly Effect[];
 
 const SEGMENTS = ['src', 'docs', 'README.md', '.gitignore', '.kiro', 'a b', '..', '.', 'ünï', '日本', '<b>x</b>', 'say "hi"', "it's", 'a&b', 'file.TXT'];
@@ -69,7 +69,7 @@ export const arbVerdict: fc.Arbitrary<Verdict> = fc.oneof(
       effect,
       mode,
       // `unanswered` comes from an `ask`; every other effect is the rule's own.
-      ruleEffect: effect === 'unanswered' ? 'ask' : effect,
+      ruleEffect: effect === 'unanswered' ? 'ask' : effect === 'refused-file' ? 'deny' : effect,
       decidedBy,
       alsoMatched,
       reason,

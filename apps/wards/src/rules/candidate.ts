@@ -40,12 +40,8 @@ function entryOf(rule: Rule): RuleEntry {
   return { rule, line: rule.position.line, text: formatRules([rule]), copy };
 }
 
-// Core refuses a text over its size limit with one error and no rule. Core exports no limit and no code for it, so the
-// refusal is recognised by Core's own wording (an open point for Core: export the limit).
-const isOversize = (errors: readonly ParseError[]): ParseError | null => {
-  const only = errors.length === 1 ? errors[0] : undefined;
-  return only !== undefined && /^the text is larger than/.test(only.message) ? only : null;
-};
+// Core refuses a text over its size limit with one error that carries the code `text-too-large`.
+const isOversize = (errors: readonly ParseError[]): ParseError | null => errors.find((e) => e.code === 'text-too-large') ?? null;
 
 // Reads `text` with Core's parser. A text that Core refuses for its size keeps `previous` (3.13).
 export function parseCandidate(name: Name, text: string, previous: Candidate | null): Candidate {

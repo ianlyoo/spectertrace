@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { ruleKey } from '../../src/core';
+import { parsePermissions, ruleKey } from '../../src/core';
 import type { Verdict } from '../../src/core';
 import { cellOf, NO_RULE_TEXT, UNANSWERED_GLOSS, WORD_LOOKS } from '../../src/model/verdict';
 import type { Word } from '../../src/model/verdict';
@@ -73,6 +73,17 @@ describe('verdict words', () => {
         if (c.word === 'unanswered') expect(ownText(v)).not.toMatch(/denied|blocked|rejected|\bdeny\b/i);
       }),
     );
+  });
+
+  it('[4.4] a refused file is worded as its own thing, not as deny or unanswered', () => {
+    const { ruleSet } = parsePermissions('rules:\n  - capability: fs_write\n    match: "**"\n    effect: allow\n', 'A');
+    expect(ruleSet.refusal).toBeDefined();
+    const v: Verdict = { ...(effect('deny') as Extract<Verdict, { status: 'effect' }>), effect: 'refused-file', ruleEffect: 'deny' };
+    const c = cellOf(v, none);
+    expect(c.word).toBe('refused-file');
+    expect(c.label).toBe('file refused');
+    expect(c.gloss).toBeNull();
+    expect(c.label).not.toMatch(/^(deny|unanswered)$/);
   });
 
   it('[8.4] conformance-pending shows as Cannot assess with Core\'s reason, not a default', () => {

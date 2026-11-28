@@ -219,6 +219,11 @@ textarea {
   border-style: dashed;
 }
 
+.border-ridge {
+  border-style: ridge;
+  border-width: 5px;
+}
+
 .border-none {
   border-style: solid;
   border-width: 1px;
@@ -248,6 +253,10 @@ textarea {
 
 .glyph-circle-open::before {
   content: '\25CB';
+}
+
+.glyph-cross::before {
+  content: '\2715';
 }
 
 .glyph-dash::before {

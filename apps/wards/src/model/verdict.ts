@@ -4,7 +4,7 @@ import { ruleKey } from '../core';
 import type { Effect, Verdict } from '../core';
 import type { Candidate, RuleEntry } from '../rules/candidate';
 
-export type Word = 'allow' | 'ask' | 'deny' | 'evaluate' | 'unanswered' | 'cannot-assess';
+export type Word = 'allow' | 'ask' | 'deny' | 'evaluate' | 'unanswered' | 'refused-file' | 'cannot-assess';
 export type Tone = 'allow' | 'ask' | 'deny' | 'evaluate' | 'unanswered' | 'none';
 
 export interface CellView {
@@ -48,6 +48,8 @@ const LOOKS: Record<Word, Look> = {
   deny: { label: 'deny', tone: 'deny', glyph: 'glyph-square-filled', border: 'border-solid-heavy' },
   evaluate: { label: 'Kiro decides at run time', tone: 'evaluate', glyph: 'glyph-diamond', border: 'border-double' },
   unanswered: { label: 'unanswered', tone: 'unanswered', glyph: 'glyph-circle-open', border: 'border-dashed' },
+  // Kiro refused the whole permissions file and denies every tool call: not a rule's deny, not an unanswered ask.
+  'refused-file': { label: 'file refused', tone: 'deny', glyph: 'glyph-cross', border: 'border-ridge' },
   'cannot-assess': { label: 'Cannot assess', tone: 'none', glyph: 'glyph-dash', border: 'border-none' },
 };
 
