@@ -58,3 +58,6 @@ export function accessibleName(el: Element): string {
   }
   return (el.getAttribute('title') ?? '').trim();
 }
+
+// The verdict chips: each one is the disclosure button for its explanation (4.7).
+export const whyButtons = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('button.verdict[aria-controls^="why-"]')];

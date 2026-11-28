@@ -325,8 +325,8 @@ Rules for every task:
     - `HeadlessToggle` keeps the checkbox with `role="switch"`, drawn as "Interactive" and "Headless", placed at the right of the results header. Tests: Space toggles it; a click on either option sets that mode; the accessible name is unchanged; the tab order still lists the editors before it.
     - _Requirements: 6.7, 6.8, 11.9_
 
-- [ ] 33. Results table (design 5.1; 4.x, 7.2, 7.4, 11.15)
-  - [ ] 33.1 Columns, chips and the explanation row
+- [x] 33. Results table (design 5.1; 4.x, 7.2, 7.4, 11.15)
+  - [x] 33.1 Columns, chips and the explanation row
     - Columns `#`, Request, A, B, Recorded; request cell with verb, mono path and source pointer; the chip is the disclosure button; the explanation is a full-width `tr.why-row`; the divergence row has the accent border and the tag; the dimmed rows, the band "Outcome unknown from here: the run would have changed", the compact Incident callout. Tests: the chip toggles `aria-expanded` and its panel; an open panel holds the deciding rule and Core's reason; the headers are `#`, Request, A, B, Recorded in the log; exactly one row has the point tag; the band text; the focus return after a strip activation.
     - _Requirements: 4.1, 4.7, 4.13, 7.2, 7.4, 7.5, 10.1, 11.10, 11.15_
 

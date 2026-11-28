@@ -158,7 +158,8 @@ export function checkBans(css: string): string[] {
   }
   if (/text-shadow/i.test(src)) problems.push('a text shadow');
   for (const r of parseRules(css)) {
-    if (/border-(left|right|top|bottom)\s*:[^;]*accent/.test(r.body) && !/^(summary|button|a)\b/.test(r.selector)) problems.push(`a one-sided accent bar in "${r.selector}"`);
+    // The Divergence row (.point-row) draws its all-round accent border cell by cell (top and bottom on every cell, the sides on the first and last), which is one box and not a bar.
+    if (/border-(left|right|top|bottom)\s*:[^;]*accent/.test(r.body) && !/^(summary|button|a)\b/.test(r.selector) && !/^\.point-row\b/.test(r.selector)) problems.push(`a one-sided accent bar in "${r.selector}"`);
     if (/border-(left|right)(-width)?\s*:\s*[3-9]px/.test(r.body)) problems.push(`a thick one-sided border in "${r.selector}"`);
   }
   return problems;

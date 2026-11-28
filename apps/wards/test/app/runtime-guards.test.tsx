@@ -6,7 +6,7 @@ import { bundledSamples } from '../../src/core';
 import { installGuards, installFakeClipboard, installLayoutStubs } from '../support/guards';
 import type { FakeClipboard, Guards, LayoutStubs } from '../support/guards';
 import { ACP_CALLS, acpLog, sessionLog } from '../support/logs';
-import { loaded, rule, rules, setText, tableRows, upload } from '../support/dom';
+import { loaded, rule, rules, setText, tableRows, upload, whyButtons } from '../support/dom';
 
 let guards: Guards;
 let clipboard: FakeClipboard;
@@ -44,7 +44,7 @@ describe('[2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 13.3] the page touches no network, stor
     await waitFor(() => expect(tableRows().some((r) => r.isPoint)).toBe(true));
     await userEvent.click(screen.getByRole('switch', { name: /Headless/ }));
     for (const cell of document.querySelectorAll<HTMLElement>('.strip-cell')) await userEvent.click(cell);
-    for (const why of screen.getAllByRole('button', { name: 'why' })) await userEvent.click(why);
+    for (const why of whyButtons()) await userEvent.click(why);
     for (const summary of document.querySelectorAll<HTMLElement>('summary')) await userEvent.click(summary);
     // a read error and an oversize prompt
     const broken = new File(['x'], 'broken.jsonl');

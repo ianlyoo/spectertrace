@@ -10,6 +10,7 @@ import { buildView } from '../../src/model/view';
 import type { View } from '../../src/model/view';
 import { parseCandidate } from '../../src/rules/candidate';
 import { HEADLESS_CAPTION, ResultsTable } from '../../src/ui/ResultsTable';
+import { whyButtons } from '../support/dom';
 import { INVALID_PRESENT_TEXT } from '../../src/ui/VerdictCell';
 import { arbDivergenceRow, arbEventsFor, resultOf } from '../support/arb';
 import type { RowSpec } from '../support/arb';
@@ -56,13 +57,13 @@ const THREE = [row(0, effect('allow'), effect('allow')), row(1, effect('ask'), e
 describe('ResultsTable', () => {
   it('[4.2] three columns without recorded data, four with it', () => {
     const { container, rerender } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
-    expect([...container.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual(['Request', 'A', 'B']);
+    expect([...container.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual(['#', 'Request', 'A', 'B']);
     const events = fc.sample(arbEventsFor(spec(3)).filter((e) => e.some((x) => x.kind === 'tool_result')), 1)[0] as Event[];
     const orders = events.filter((e) => e.kind === 'tool_call').map((e) => e.order);
     const withEvents = viewOf(THREE.map((r, i) => ({ ...r, eventOrder: orders[i] as number })), 'interactive', events);
     expect(withEvents.hasRecorded).toBe(true);
     rerender(<ResultsTable view={withEvents} headless={false} />);
-    expect([...container.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual(['Request', 'A', 'B', 'Recorded in the log']);
+    expect([...container.querySelectorAll('thead th')].map((h) => h.textContent)).toEqual(['#', 'Request', 'A', 'B', 'Recorded in the log']);
     expect(container.querySelectorAll('tbody tr[data-row-index]')).toHaveLength(3);
   });
 
@@ -81,7 +82,7 @@ describe('ResultsTable', () => {
     const v = effect('ask', { decidedBy: { scope: 'A', key: ruleKey(entry.rule), position: 2 }, reason: 'the rule on line 2 matched' });
     render(<ResultsTable view={viewOf([row(0, v, effect('allow'))])} headless={false} />);
     const user = userEvent.setup();
-    const buttons = screen.getAllByRole('button', { name: 'why' });
+    const buttons = whyButtons();
     expect(buttons[0]?.getAttribute('aria-expanded')).toBe('false');
     buttons[0]?.focus();
     await user.keyboard('{Enter}');
@@ -157,7 +158,7 @@ describe('ResultsTable', () => {
   it('[7.4, 7.5] the dimmed rows are readable, there is one "outcome unknown from here" band, and the summary counts nothing of them', () => {
     const { container } = render(<ResultsTable view={viewOf(THREE.concat([row(3, effect('deny'), effect('allow'))]))} headless={false} />);
     expect(container.querySelectorAll('.band')).toHaveLength(1);
-    expect(container.querySelector('.band')?.textContent).toBe('outcome unknown from here');
+    expect(container.querySelector('.band')?.textContent).toBe('Outcome unknown from here: the run would have changed');
     const dimmed = [...container.querySelectorAll('tr.dimmed')];
     expect(dimmed).toHaveLength(2);
     for (const r of dimmed) {
@@ -169,7 +170,7 @@ describe('ResultsTable', () => {
     expect(summary).not.toContain('differing 2');
     expect(container.querySelector('.point-row .point-text')?.textContent).toBe('A and B differ here');
     // the band comes right after the point row, before the first dimmed row
-    const order = [...container.querySelectorAll('tbody tr')].map((r) => (r.classList.contains('band-row') ? 'band' : r.classList.contains('point-row') ? 'point' : r.classList.contains('dimmed') ? 'dimmed' : 'row'));
+    const order = [...container.querySelectorAll('tbody tr:not(.why-row)')].map((r) => (r.classList.contains('band-row') ? 'band' : r.classList.contains('point-row') ? 'point' : r.classList.contains('dimmed') ? 'dimmed' : 'row'));
     expect(order).toEqual(['row', 'point', 'band', 'dimmed', 'dimmed']);
   });
 
@@ -194,12 +195,12 @@ describe('ResultsTable', () => {
   it('[11.7] the card markup carries the same cells, the same point text and the same dimming, with explicit roles', () => {
     const { container } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
     expect(container.querySelector('table')?.getAttribute('role')).toBe('table');
-    expect(container.querySelectorAll('thead th[role="columnheader"]')).toHaveLength(3);
+    expect(container.querySelectorAll('thead th[role="columnheader"]')).toHaveLength(4);
     const rows = [...container.querySelectorAll('tbody tr[data-row-index]')];
     for (const r of rows) {
       expect(r.getAttribute('role')).toBe('row');
       expect(r.querySelector('th[role="rowheader"]')).not.toBeNull();
-      expect(r.querySelectorAll('td[role="cell"]')).toHaveLength(2);
+      expect(r.querySelectorAll('td[role="cell"]')).toHaveLength(3);
       // each cell names its column in text, which the narrow layout shows
       expect([...r.querySelectorAll('.cell-label')].map((l) => l.textContent)).toEqual([`Request ${Number((r as HTMLElement).dataset['rowIndex']) + 1}`, 'A', 'B']);
     }
@@ -213,7 +214,7 @@ describe('ResultsTable', () => {
     const user = userEvent.setup();
     for (let i = 0; i < 6; i += 1) {
       await user.tab();
-      expect((document.activeElement as HTMLElement).textContent).toBe('why');
+      expect((document.activeElement as HTMLElement).getAttribute('aria-controls')).toMatch(/^why-/);
     }
     (container.querySelector('#row-1') as HTMLElement).focus();
     expect(document.activeElement?.id).toBe('row-1');
@@ -234,6 +235,56 @@ describe('ResultsTable', () => {
     const { container } = render(<ResultsTable view={viewOf(rows)} headless={false} />);
     expect(container.querySelector('.counts')?.textContent).toBe('compared 1, differing 1, not comparable 0');
     expect(within(container.querySelector('.summary') as HTMLElement).queryByText(/differing 6/)).toBeNull();
+  });
+});
+
+describe('chips and the explanation row (design 5.1)', () => {
+  it('[4.7, 11.15] a verdict cell is one chip with an icon and a word, and the chip is the disclosure button', async () => {
+    const { container } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
+    const chips = whyButtons();
+    expect(chips).toHaveLength(6);
+    for (const chip of chips) {
+      expect(chip.tagName).toBe('BUTTON');
+      expect(chip.querySelector('svg.icon')).not.toBeNull();
+      expect(chip.querySelector('.verdict-label')?.textContent?.length).toBeGreaterThan(0);
+      expect(chip.getAttribute('aria-expanded')).toBe('false');
+    }
+    // one chip for each cell: no separate "why" button
+    expect([...container.querySelectorAll('button')].some((b) => b.textContent === 'why')).toBe(false);
+    await userEvent.click(chips[2] as HTMLElement);
+    expect(chips[2]?.getAttribute('aria-expanded')).toBe('true');
+    expect(chips[3]?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('[4.7] the explanation opens as a full-width row under the request, and closing it hides the row', async () => {
+    const { container } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
+    const first = container.querySelector('#row-0') as HTMLElement;
+    const why = first.nextElementSibling as HTMLElement;
+    expect(why.classList.contains('why-row')).toBe(true);
+    expect(why.hidden).toBe(true);
+    expect(why.querySelector('td')?.getAttribute('colspan')).toBe('4');
+    const chip = first.querySelector('button.verdict') as HTMLElement;
+    await userEvent.click(chip);
+    expect(why.hidden).toBe(false);
+    expect(why.querySelector(`#${chip.getAttribute('aria-controls')}`)?.hasAttribute('hidden')).toBe(false);
+    await userEvent.click(chip);
+    expect(why.hidden).toBe(true);
+  });
+
+  it('[7.2] exactly one row has the point tag, and it is the point row', () => {
+    const { container } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
+    const tags = container.querySelectorAll('.point-text');
+    expect(tags).toHaveLength(1);
+    expect(tags[0]?.closest('tr')?.getAttribute('data-point')).toBe('true');
+    expect(tags[0]?.textContent).toBe('A and B differ here');
+  });
+
+  it('[4.3] the request cell splits the verb from the path and keeps the words whole', () => {
+    const { container } = render(<ResultsTable view={viewOf(THREE)} headless={false} />);
+    const words = container.querySelector('.request-words') as HTMLElement;
+    expect(words.querySelector('.request-verb')?.textContent).toBe('write to ');
+    expect(words.querySelector('.request-path')?.textContent).toMatch(/\.md$/);
+    expect(words.textContent).toBe(`${words.querySelector('.request-verb')?.textContent}${words.querySelector('.request-path')?.textContent}`);
   });
 });
 

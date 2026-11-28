@@ -16,6 +16,7 @@ export function IncidentCaption({ sample, readme, onReset }: IncidentCaptionProp
   const { moment } = sample;
   return (
     <aside class="incident-caption" aria-label="About the open sample">
+      <div class="caption-text">
       <p>
         <span class="provenance">{sample.label}</span> {INCIDENT_CAPTION}
       </p>
@@ -26,6 +27,7 @@ export function IncidentCaption({ sample, readme, onReset }: IncidentCaptionProp
         The README edit is a different row: tool call {readme.toolCallId}
         {readme.number === null ? '' : `, request ${readme.number} of ${readme.total}`}. With the Incident&apos;s own rules, A and B first differ there.
       </p>
+      </div>
       <button type="button" class="target" onClick={onReset}>
         Reset to the incident&apos;s rules
       </button>

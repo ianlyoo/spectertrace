@@ -7,7 +7,7 @@ import { App } from '../../src/app/App';
 import { bundledSamples } from '../../src/core';
 import { installLayoutStubs } from '../support/guards';
 import type { LayoutStubs } from '../support/guards';
-import { accessibleName, loaded, tableRows } from '../support/dom';
+import { accessibleName, loaded, tableRows, whyButtons } from '../support/dom';
 
 let stubs: LayoutStubs;
 beforeEach(() => {
@@ -35,12 +35,13 @@ const describeControls = (): string[] => controls().map((el) => `${el.tagName.to
 describe('accessibility', () => {
   it('[11.9] every control, switch and disclosure has a non-empty accessible name', async () => {
     await openIncident();
-    await userEvent.click(screen.getAllByRole('button', { name: 'why' })[0] as HTMLElement);
+    await userEvent.click(whyButtons()[0] as HTMLElement);
     const all = controls();
     expect(all.length).toBeGreaterThan(15);
     expect(all.filter((el) => nameOf(el) === '').map((el) => el.outerHTML.slice(0, 80))).toEqual([]);
     expect(screen.getByRole('switch', { name: /Headless/ })).toBeTruthy();
-    for (const why of screen.getAllByRole('button', { name: 'why' })) expect(why.getAttribute('aria-expanded')).not.toBeNull();
+    expect(whyButtons().length).toBe(10);
+    for (const why of whyButtons()) expect(why.getAttribute('aria-expanded')).not.toBeNull();
   });
 
   it('[11.9] Tab visits the loader, the editors, the toggle, the table controls and the strip, in that order', async () => {
@@ -64,7 +65,7 @@ describe('accessibility', () => {
   it('[4.13, 11.7] the table exposes column headers, and rows and cells keep their roles for the card layout', async () => {
     await openIncident();
     const table = screen.getByRole('table');
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Request', 'A', 'B', 'Recorded in the log']);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['#', 'Request', 'A', 'B', 'Recorded in the log']);
     const rows = screen.getAllByRole('row');
     expect(rows.length).toBeGreaterThanOrEqual(6);
     for (const row of table.querySelectorAll('tbody tr.result-row')) {
@@ -82,7 +83,7 @@ describe('accessibility', () => {
     const point = document.querySelector('tr.point-row') as HTMLElement;
     expect(point.textContent).toContain('differs');
     expect(point.textContent).toContain('A and B differ here');
-    expect(document.querySelector('.band')?.textContent).toBe('outcome unknown from here');
+    expect(document.querySelector('.band')?.textContent).toBe('Outcome unknown from here: the run would have changed');
     expect(document.querySelectorAll('tr.dimmed')).toHaveLength(3);
     // The strip names the point and the dimmed cells in text as well.
     expect(screen.getByRole('button', { name: /request 2.*differs/ })).toBeTruthy();

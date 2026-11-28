@@ -53,6 +53,14 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
     const rules = incident === undefined ? null : incidentRulesFor(incident);
     if (rules !== null) dispatch({ type: 'resetIncidentRules', rules });
   };
+  const lead =
+    incident === undefined || state.session === null ? null : (
+      <IncidentCaption
+        sample={incident}
+        readme={{ toolCallId: INCIDENT_MANIFEST.readmeToolCallId, number: view === null ? null : requestNumberOf(state.session.events, view.rows, INCIDENT_MANIFEST.readmeToolCallId), total: view?.rows.length ?? 0 }}
+        onReset={reset}
+      />
+    );
   return (
     <>
       {renderLoadArea(view === null ? null : view.rows.length, rootHint)}
@@ -63,14 +71,7 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
         </div>
       </Frame>
       <Frame id="results" heading="Results" quietHeading={view === null} tools={<HeadlessToggle checked={state.headless} onChange={(value) => dispatch({ type: 'setHeadless', value })} />}>
-        {incident === undefined || state.session === null ? null : (
-          <IncidentCaption
-            sample={incident}
-            readme={{ toolCallId: INCIDENT_MANIFEST.readmeToolCallId, number: view === null ? null : requestNumberOf(state.session.events, view.rows, INCIDENT_MANIFEST.readmeToolCallId), total: view?.rows.length ?? 0 }}
-            onReset={reset}
-          />
-        )}
-        {view === null ? null : <ResultsTable view={view} headless={state.headless} />}
+        {view === null ? null : <ResultsTable view={view} headless={state.headless} lead={lead} />}
         {view === null ? null : (
           <p class="visually-hidden" role="status" aria-live="polite" id="mode-announcement">
             {announcement(mode, view.point)}
