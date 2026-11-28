@@ -6,6 +6,9 @@ import { IssuesList } from '../components/IssuesList';
 import { Drawer } from '../components/Drawer';
 import { JumpToolbar } from '../components/JumpToolbar';
 import { LoadControls } from '../components/LoadControls';
+import { EmptyStates } from '../components/EmptyStates';
+import { ErrorBoundary } from '../components/ErrorBoundary';
+import { SessionSummary } from '../components/SessionSummary';
 import { ShortcutsHelp } from '../components/ShortcutsHelp';
 import { Timeline } from '../components/Timeline';
 import { KEY_BINDINGS, shouldHandle } from '../nav/keys';
@@ -129,21 +132,12 @@ export function App(props: AppProps = {}) {
         <LoadControls
           samples={samples}
           choice={state.choice}
-          canRetryAsAcp={session !== null && session.formatBasis === 'fallback'}
+          canRetryAsAcp={session !== null && session.formatBasis === 'fallback' && session.events.length > 0}
           onFile={startFile}
           onSample={(id) => void loader.start({ kind: 'sample', id })}
           onFormat={(c) => void loader.rebuild(c)}
         />
-        <div class="summary" id="summary">
-          <h2 id="summary-heading" tabindex={-1} ref={summaryRef}>
-            {session === null ? 'No session open' : session.label}
-          </h2>
-          {loading ? (
-            <p class="loading" aria-busy="true">
-              Loading {state.load.label}…
-            </p>
-          ) : null}
-        </div>
+        <SessionSummary session={session} headingRef={summaryRef} loadingLabel={loading ? state.load.label : null} />
       </header>
       <div class="notice-area" id="notice-area">
         <NoticeBar
@@ -155,16 +149,17 @@ export function App(props: AppProps = {}) {
       </div>
       <LiveRegion text={state.announcement} />
       <DropOverlay active={dragging} />
+      <ErrorBoundary resetKey={session}>
       <main class="app-main" id="main">
         <section class="panel timeline-region" aria-labelledby="timeline-heading">
           <h2 id="timeline-heading" tabindex={-1}>
             Timeline
           </h2>
           <JumpToolbar controls={view.controls} note={note} onJump={jump} />
-          {view.slots.length > 0 ? (
+          {session !== null && session.events.length > 0 ? (
             <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} />
           ) : (
-            <p class="timeline-empty">{session === null ? 'Open a file or choose a sample to see its timeline.' : 'This session has no events.'}</p>
+            <EmptyStates kind={view.empty ?? 'zero-events'} session={session} onFormat={(f) => void loader.rebuild(f)} />
           )}
           <ShortcutsHelp />
         </section>
@@ -186,6 +181,7 @@ export function App(props: AppProps = {}) {
           </section>
         </aside>
       </main>
+      </ErrorBoundary>
     </div>
   );
 }

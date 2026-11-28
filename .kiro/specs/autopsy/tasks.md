@@ -209,11 +209,11 @@ Rules for every task:
     - Trail before and after an outcome `[7.2, 7.7]`; entry activation `[7.4]`; `[7.5]` empty state; `[8.5]` raw text for rejected and blank-line entries; `[8.6]` unrecognized entry moves the cursor; `[8.12]` 500 entries windowed and keyboard traversable; `[8.14]` three blank lines and a single blank line each one entry; whitespace-only file lists its entries `[9.2]`; next issue from the toolbar shows the right view `[5.6]`.
     - _Requirements: 5.6, 7.2, 7.4, 7.5, 7.7, 8.5, 8.6, 8.12, 8.14, 9.2_
 
-- [ ] 17. Summary, empty states and error boundary (needs 9.1)
-  - [ ] 17.1 Components and wiring
+- [x] 17. Summary, empty states and error boundary (needs 9.1)
+  - [x] 17.1 Components and wiring
     - Add `SessionSummary` (file label, Format and basis, `ProvenanceBadge` for samples only (Core and Autopsy samples alike), five counts including `0`, run status and recorded error, unsupported schema text, no-hook-runs note), `EmptyStates` (zero Events with counts and issues in place of the timeline, empty file, whitespace-only file, all rejected with the format tried and retry), and an error boundary around `Main` that keeps the header and load controls. Header shows provenance, Format and counts at both widths.
     - _Requirements: 3.4, 3.5, 8.1, 8.7, 8.9, 8.10, 8.13, 9.1, 9.2, 9.3, 9.4, 10.7_
-  - [ ] 17.2 Tests
+  - [x] 17.2 Tests
     - P-21 `[3.3, 3.4, 3.5]` chooser row and header show exactly one allowed label for samples and none for picked or dropped files; `[8.7]` counts shown as `0`; `[8.9]` run status and error; `[8.10]` unsupported schema text; `[8.13]` hook note; `[9.1]` zero Events; `[9.2]` empty file and whitespace-only file; `[9.3]` all rejected with retry; error boundary shows load controls.
     - _Requirements: 3.3, 3.4, 3.5, 8.7, 8.9, 8.10, 8.13, 9.1, 9.2, 9.3, 9.4_
 
