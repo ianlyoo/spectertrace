@@ -1,0 +1,3 @@
+{"type":"runStarted","data":{"payloadSchema":"legacy-v0","acpProtocolVersion":1,"engine":"v3"}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-demo","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Old format"},"_meta":{"kiro":{"executionId":"exec-demo","turnId":"turn-demo","replayId":"replay-demo"}}}}}
+{"type":"runFinished","data":{"sessionId":"sess-demo","status":"success","stopReason":"end_turn","finalText":"Done.","finalTextTruncated":false}}

@@ -1,0 +1,333 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create the workspace files": [
+      {
+        "executionId": "6861f2eb-f6af-46ea-beb7-26b79a45b2de",
+        "chatSessionId": "sess_6e0f3fc4-d396-411f-b776-1b8486193d76",
+        "timestamp": 1795414716541
+      },
+      {
+        "executionId": "6861f2eb-f6af-46ea-beb7-26b79a45b2de",
+        "chatSessionId": "sess_6e0f3fc4-d396-411f-b776-1b8486193d76",
+        "timestamp": 1795415258335
+      }
+    ],
+    "1.2 Write scaffold tests": [
+      {
+        "executionId": "6861f2eb-f6af-46ea-beb7-26b79a45b2de",
+        "chatSessionId": "sess_6e0f3fc4-d396-411f-b776-1b8486193d76",
+        "timestamp": 1795415258952
+      },
+      {
+        "executionId": "6861f2eb-f6af-46ea-beb7-26b79a45b2de",
+        "chatSessionId": "sess_6e0f3fc4-d396-411f-b776-1b8486193d76",
+        "timestamp": 1795415512039
+      }
+    ],
+    "1. Scaffold the `apps/autopsy` workspace (START NOW)": [
+      {
+        "executionId": "6861f2eb-f6af-46ea-beb7-26b79a45b2de",
+        "chatSessionId": "sess_6e0f3fc4-d396-411f-b776-1b8486193d76",
+        "timestamp": 1795415512092
+      }
+    ],
+    "2.1 Update `.kiro/steering/tech.md`": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795415659305
+      },
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416159173
+      }
+    ],
+    "2.2 Import-boundary checker and tests": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795415664583
+      },
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416159475
+      }
+    ],
+    "2.3 Static source scanners and tests": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795415664634
+      },
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416160214
+      }
+    ],
+    "2. Steering entry and repository checks (START NOW)": [
+      {
+        "executionId": "09f6bf4a-a407-4134-bee0-80767a67b5e9",
+        "chatSessionId": "sess_8d5b4d48-1266-46c1-9b35-60eaa9b21448",
+        "timestamp": 1795416160271
+      }
+    ],
+    "3.1 Add `test/support/guards.ts` and the jsdom setup": [
+      {
+        "executionId": "07fb27e0-da83-4284-a352-8c1b56857823",
+        "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
+        "timestamp": 1795416266604
+      },
+      {
+        "executionId": "07fb27e0-da83-4284-a352-8c1b56857823",
+        "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
+        "timestamp": 1795416483959
+      }
+    ],
+    "3. Test support: runtime guards (START NOW)": [
+      {
+        "executionId": "07fb27e0-da83-4284-a352-8c1b56857823",
+        "chatSessionId": "sess_3e4e68c8-7a75-460a-b0db-34af71fb3a1a",
+        "timestamp": 1795416484057
+      }
+    ],
+    "4.1 Size gate and time text": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795416576844
+      },
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417317333
+      }
+    ],
+    "4.2 Virtual window arithmetic": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795416576895
+      },
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417318144
+      },
+      {
+        "executionId": "2da0cdff-3eeb-4bfb-b44b-eaee288b4a5b",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417507963
+      },
+      {
+        "executionId": "2da0cdff-3eeb-4bfb-b44b-eaee288b4a5b",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417629823
+      }
+    ],
+    "4.3 Shortcut guard": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795416577508
+      },
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417318685
+      }
+    ],
+    "4. Pure helpers that need no Core exports (START NOW)": [
+      {
+        "executionId": "6722fb77-2787-4bb0-91d1-60bc3a22ddd7",
+        "chatSessionId": "sess_685999d1-c29a-41f4-8e69-3f724dd9e593",
+        "timestamp": 1795417318787
+      }
+    ],
+    "5.1 Tokens, layout CSS and shell": [
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795417731907
+      },
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795417912749
+      }
+    ],
+    "5.2 Static CSS and shell tests": [
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795417913241
+      },
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795418152011
+      }
+    ],
+    "5. Styles and static page shell (START NOW)": [
+      {
+        "executionId": "472f04f5-c74b-4834-8c53-618b25936649",
+        "chatSessionId": "sess_dba347bf-4b33-4d03-98d9-b46316f71cf2",
+        "timestamp": 1795418152080
+      }
+    ],
+    "6.1 Manifest types and synthetic samples": [
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418249384
+      },
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418786056
+      }
+    ],
+    "6.2 Sample loader and Core-free manifest checks": [
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418786681
+      },
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418993186
+      }
+    ],
+    "6. Samples and fixtures (START NOW for files; checks that need Core are in task 20)": [
+      {
+        "executionId": "1693bf36-e7b0-40c7-a833-c0ed0bf5ff92",
+        "chatSessionId": "sess_50df6fdb-6927-4a21-98f7-9020bd5852f0",
+        "timestamp": 1795418993289
+      }
+    ],
+    "7.1 Add `src/core.ts`": [
+      {
+        "executionId": "21d4e3e9-a096-4298-b6a4-1d71f58b4bf7",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795425533275
+      },
+      {
+        "executionId": "a05a4798-91e9-4be3-90a6-d0e659676f7c",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795877607078
+      },
+      {
+        "executionId": "a05a4798-91e9-4be3-90a6-d0e659676f7c",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795877802861
+      }
+    ],
+    "7. Core facade (START NOW: every name below is exported on the branch)": [
+      {
+        "executionId": "a05a4798-91e9-4be3-90a6-d0e659676f7c",
+        "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
+        "timestamp": 1795877802901
+      }
+    ],
+    "8.1 Display items and slots": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795877932781
+      },
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878225954
+      }
+    ],
+    "8.2 Issues": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878226742
+      },
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878920262
+      }
+    ],
+    "8.3 Links, descriptions and Decider explanations": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878227440
+      },
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878920818
+      }
+    ],
+    "8. Derived views over Core output (needs 7.1; 8.3 `deciders.ts` WAITS ON replay-core 29c)": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878920862
+      }
+    ],
+    "9.1 Add `src/session/build.ts`": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879012336
+      },
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879279083
+      }
+    ],
+    "9.2 Test support generators": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879279782
+      },
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879765295
+      }
+    ],
+    "9.3 Tests for building and derived views": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879765906
+      },
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795880844103
+      },
+      {
+        "executionId": "c9d0fafc-6d64-4f18-becc-99b587d4d30d",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795880988140
+      },
+      {
+        "executionId": "c9d0fafc-6d64-4f18-becc-99b587d4d30d",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795881394521
+      }
+    ],
+    "9. Session building (needs 7.1 and 8.x; the `lineAt` property waits on replay-core 29a)": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795880844154
+      }
+    ]
+  }
+}

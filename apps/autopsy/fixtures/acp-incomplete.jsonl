@@ -1,0 +1,3 @@
+{"type":"runStarted","data":{"payloadSchema":"acp","acpProtocolVersion":1,"engine":"v3"}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-demo","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Starting"},"_meta":{"kiro":{"executionId":"exec-demo","turnId":"turn-demo","replayId":"replay-demo"}}}}}
+{"type":"sessionUpdate","data":{"sessionId":"sess-demo","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":" the work."},"_meta":{"kiro":{"executionId":"exec-demo","turnId":"turn-demo","replayId":"replay-demo"}}}}}
