@@ -247,7 +247,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 8.2 THE Wards SHALL NOT show a Verdict for a request that the log does not hold.
 
-8.3 THE Wards SHALL say, in the same place as 8.1, that Verdicts follow the conformance profile of this build, SHALL show the Kiro versions that Core's profile information lists (`replay-core` 5.21), and WHILE that list is empty or decisions are pending SHALL say that no behaviour is recorded yet or name the pending decisions, so that the user does not read a Verdict as checked in Kiro.
+8.3 THE Wards SHALL say, in the same place as 8.1, that Verdicts follow the conformance profile of this build, SHALL show the versions that Core's profile information lists (`replay-core` 5.21) in the form "recorded in Kiro IDE 1.5.11 and kiro-cli 3.5.0" (the version strings already start with the product name, so the word "Kiro" is not added before them, and several are joined with commas and a final "and"), and WHILE that list is empty or decisions are pending SHALL say that no behaviour is recorded yet or name the pending decisions, so that the user does not read a Verdict as checked in Kiro.
 
 8.4 WHEN Core returns `cannot-assess` with the code `conformance-pending`, THE Wards SHALL show it as "Cannot assess" with Core's reason, and SHALL NOT replace it with a default.
 
@@ -259,7 +259,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 9.1 THE Wards SHALL decide whether a valid rule is inside the Checked shapes only by Core's checked-shape lookup (`replay-core` 5.22), and SHALL contain no list of checked shapes of its own.
 
-9.2 WHERE the lookup says a rule's shape is checked, THE Wards SHALL show a copy button for that rule and the label "checked in Kiro `<version>`", with the versions that the lookup returns (several are joined), and SHALL show the Conformance row ids that the lookup returns in an expansion that the keyboard reaches.
+9.2 WHERE the lookup says a rule's shape is checked, THE Wards SHALL show a copy button for that rule and the label "checked in `<version>`", with the versions that the lookup returns (several are joined with commas and a final "and"). Core's version strings already start with the product name (for example "kiro-cli 3.5.0"), so THE Wards SHALL NOT add the word "Kiro" before them, and SHALL show the Conformance row ids that the lookup returns in an expansion that the keyboard reaches.
 
 9.3 WHERE a rule's shape is not a Checked shape, THE Wards SHALL show the label "local simulation only" and SHALL show no copy button.
 
@@ -273,7 +273,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 9.8 THE Wards SHALL NOT copy rules that are invalid, or that Core does not evaluate, and SHALL show "local simulation only" or the invalid reason for them.
 
-9.9 THE Wards SHALL keep the "checked in Kiro" label and the copy button independent of any Verdict in the table: a Checked shape says that Kiro was seen to treat this shape as the profile records, not that it is a good rule.
+9.9 THE Wards SHALL keep the "checked in" label and the copy button independent of any Verdict in the table: a Checked shape says that Kiro was seen to treat this shape as the profile records, not that it is a good rule.
 
 ### Requirement 10: The bundled incident
 

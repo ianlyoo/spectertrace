@@ -273,7 +273,7 @@ The strip capacity comes from a `ResizeObserver` on its container (cell minimum 
 
 ### 4.7 Copy-out (Requirement 9, `copy.ts`)
 
-For each valid rule, `RuleEntry.copy` is `lookupCheckedShape(rule)` mapped. Nothing in `ui/` decides what is checked. `CopyButton` renders only for `checked: true`, with "checked in Kiro v1, v2" and the row ids in a disclosure. Otherwise the entry shows "local simulation only". Invalid rules and unmodelled items have no `RuleEntry`, so they can never get a button (9.8).
+For each valid rule, `RuleEntry.copy` is `lookupCheckedShape(rule)` mapped. Nothing in `ui/` decides what is checked. `CopyButton` renders only for `checked: true`, with "checked in v1, v2" (the version strings start with the product name; the last two are joined with "and") and the row ids in a disclosure. Otherwise the entry shows "local simulation only". Invalid rules and unmodelled items have no `RuleEntry`, so they can never get a button (9.8).
 
 On click, `copySnippet(rule)` returns `core.formatRules([rule])`. Wards writes that text with `navigator.clipboard.writeText`. A rejected promise, or no Clipboard API, shows the snippet in a `<textarea readonly>` with "copy failed: select and copy this text" (9.7). A line above the snippet reads "For your own `~/.kiro/settings/permissions.yaml`" (9.5). There is no download, no file name and no path.
 
@@ -281,7 +281,7 @@ Until `replay-core` task 40 fills the profile, `conformanceInfo().checkedShapes`
 
 ### 4.8 Profile line (8.3)
 
-`profileLine(info: ConformanceInfo)`: when `versions` is empty, "No Kiro behaviour is recorded in this build yet (N decisions pending): verdicts that need it show Cannot assess." Otherwise "Verdicts follow behaviour recorded in Kiro v1, v2", and a disclosure that lists the pending decisions (Core's `summary` strings, verbatim).
+`profileLine(info: ConformanceInfo)`: when `versions` is empty, "No Kiro behaviour is recorded in this build yet (N decisions pending): verdicts that need it show Cannot assess." Otherwise "Verdicts follow behaviour recorded in v1 and v2" (the version strings start with the product name, so "Kiro" is not added), and a disclosure that lists the pending decisions (Core's `summary` strings, verbatim).
 
 ## 5. Components and interaction
 
