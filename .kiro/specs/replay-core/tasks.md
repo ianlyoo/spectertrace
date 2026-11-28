@@ -323,7 +323,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
 
 The hook `.kiro/hooks/new-adapter-contract.kiro.hook` exists (written with this amendment). Task 44 must be done before task 45, because the hook asks the agent to use the shared adapter contract.
 
-- [ ] 44. The shared adapter contract and the hook file check
+- [x] 44. The shared adapter contract and the hook file check
   - Build `test/support/adapterContract.ts` (design 5.9) from the checks that the session and ACP adapter tests already hold, and add `test/session-jsonl.contract.test.ts` and `test/acp-stream.contract.test.ts` that call it. Add a test that reads `.kiro/hooks/new-adapter-contract.kiro.hook` and checks that it is JSON, enabled, fires on `fileEdited` with the pattern `packages/core/src/adapters/*.ts`, is not a manual trigger, and that its prompt names the shared contract file, `lineAt`, `validateEvents`, the manifest and `loadLog`. Existing tests stay as they are.
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5_
   - Tests: the contract on both adapters (valid fixtures, generated text, every line prefix); teeth: a stub adapter that emits an invalid Event, one that is not deterministic, one whose pointer is off by one, and one that throws each fail the contract (the contract is run against them with `expect` on the failure, not committed as failing tests). The hook file test above. `P-3`-style property: for generated text, the contract's checks hold for both adapters.
