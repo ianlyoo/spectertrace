@@ -4,8 +4,11 @@ import { profileLine } from '../model/profile';
 import { Frame } from '../ui/Frame';
 import { Loader } from '../ui/Loader';
 import { Notice } from '../ui/Notice';
+import { ErrorBoundary } from './ErrorBoundary';
 import { useLoading } from './loading';
 import { appReducer, initialState } from './state';
+import { Workspace } from './Workspace';
+import type { WorkspaceProps } from './Workspace';
 
 // The fixed statement of 8.1: one place, always shown.
 export const STATEMENT =
@@ -17,7 +20,29 @@ export function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const loading = useLoading(state, dispatch, () => null);
   const profile = profileLine(conformanceInfo());
+  const resetKey = [state.session?.label ?? '', state.session?.events.length ?? 0, state.textA, state.textB, state.headless, state.workspaceRoot].join('\u0000');
   const sample = state.sampleId === null ? undefined : bundledSamples.find((s) => s.id === state.sampleId);
+  const renderLoadArea = (requestCount: number | null, rootHint: boolean) => (
+    <div class="load-area">
+      <Loader
+        samples={SAMPLES}
+        session={state.session}
+        provenance={sample?.label ?? null}
+        requestCount={requestCount}
+        formatOverride={state.formatOverride}
+        busy={state.busy}
+        workspaceRoot={state.workspaceRoot}
+        rootHint={rootHint}
+        onFile={loading.onFile}
+        onIgnored={(names) => dispatch({ type: 'ignoredFiles', names })}
+        onSample={loading.onSample}
+        onFormat={loading.onFormat}
+        onRetry={loading.onRetry}
+        onRoot={(text) => dispatch({ type: 'setWorkspaceRoot', text })}
+      />
+      <Notice notice={state.notice} onDismiss={() => dispatch({ type: 'dismissNotice' })} onLoadAnyway={loading.onLoadAnyway} onCancel={loading.onCancel} />
+    </div>
+  );
   return (
     <>
       <nav class="skip-links" aria-label="Skip links">
@@ -36,33 +61,32 @@ export function App() {
         </p>
       </header>
       <main class="app-main" id="wards" aria-label="Wards">
-        <div class="load-area">
-        <Loader
-          samples={SAMPLES}
-          session={state.session}
-          provenance={sample?.label ?? null}
-          requestCount={null}
-          formatOverride={state.formatOverride}
-          busy={state.busy}
-          workspaceRoot={state.workspaceRoot}
-          rootHint={false}
-          onFile={loading.onFile}
-          onIgnored={(names) => dispatch({ type: 'ignoredFiles', names })}
-          onSample={loading.onSample}
-          onFormat={loading.onFormat}
-          onRetry={loading.onRetry}
-          onRoot={(text) => dispatch({ type: 'setWorkspaceRoot', text })}
-        />
-        <Notice notice={state.notice} onDismiss={() => dispatch({ type: 'dismissNotice' })} onLoadAnyway={loading.onLoadAnyway} onCancel={loading.onCancel} />
-        </div>
-        <Frame id="editors" heading="Rule sets" />
-        <Frame id="results" heading="Results">
-          <p class="empty-state">
-            No log is loaded. Pick a file, drop a file here, or choose a bundled sample to see what rule A and rule B would have decided for each recorded request.
-          </p>
-        </Frame>
-        <Frame id="strip" heading="Where the rules first differ" hidden />
+        <ErrorBoundary resetKey={resetKey} fallback={<Fallback state={state} dispatch={dispatch} renderLoadArea={renderLoadArea} />}>
+          <Workspace state={state} dispatch={dispatch} renderLoadArea={renderLoadArea} />
+        </ErrorBoundary>
       </main>
+    </>
+  );
+}
+
+export const FAILED_TEXT = 'Wards could not compute this view';
+
+// What stays when the model throws: the loader and both texts.
+function Fallback({ state, dispatch, renderLoadArea }: WorkspaceProps) {
+  return (
+    <>
+      {renderLoadArea(null, false)}
+      <Frame id="editors" heading="Rule sets">
+        <p role="alert">{FAILED_TEXT}</p>
+        <div class="editors">
+          {(['A', 'B'] as const).map((name) => (
+            <div key={name} class="rule-editor">
+              <label for={`rules-${name}`}>Rule set {name} (permissions.yaml)</label>
+              <textarea id={`rules-${name}`} class="rule-text" value={name === 'A' ? state.textA : state.textB} onInput={(e) => dispatch({ type: 'setText', name, text: e.currentTarget.value })} />
+            </div>
+          ))}
+        </div>
+      </Frame>
     </>
   );
 }

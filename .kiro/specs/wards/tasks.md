@@ -211,12 +211,12 @@ Rules for every task:
     - Connect `Loader`, the notice, the state reducer and `startLoad` with a monotonic token; move focus to the session line after a load and to the notice after a failure; announce "Loaded NAME: N recorded requests". Add the sample export to `core.ts` and fill the chooser from it. Tests: `[1.3]` choosing a sample loads through the same function as a file; `[1.14]` choosing a sample with a manifest root fills the field.
     - _Requirements: 1.3, 1.8, 1.9, 1.14, 10.1_
 
-- [ ] 19. Results pipeline (WAITS ON replay-core: `diverge`)
-  - [ ] 19.1 Wire the model into `App.tsx`
+- [x] 19. Results pipeline (WAITS ON replay-core: `diverge`)
+  - [x] 19.1 Wire the model into `App.tsx`
     - Add `diverge` to `core.ts`. Debounce the texts and the root field by 150 ms (`useDebounced`); `parseCandidate` for A and B; `diverge({ a, b, events, mode, ...rootOption(root) })` memoized by session, rule sets, mode and root; `buildView`; render the table, the summary and the strip; the strip handler focuses the row; `profileLine(conformanceInfo())` in the header; an error boundary around the three regions that keeps the loader and both texts ("Wards could not compute this view"); the announcements of 11.10 for the summary, the mode and the point.
     - _Requirements: 3.2, 4.1, 6.8, 7.7, 8.1, 8.3, 11.10_
     - _Design: State, Data flow_
-  - [ ] 19.2 Integration tests with real Core
+  - [x] 19.2 Integration tests with real Core
     - `[3.2]` editing a text recomputes the table after the debounce (fake timers); `[4.1]` one row per recorded request of a small synthetic ACP log; `[4.8]` shell calls show Cannot assess with Core's reason; `[3.6]` a pasted file with unmodelled content lists it and marks the cells; `[1.14]` a root typed in the field is passed to `diverge` (the rows with absolute paths stop saying `no-workspace-root`) and a blank field passes none; `[8.4]` until replay-core task 40 every `fs_*` row shows "Cannot assess" with the `conformance-pending` reason and no effect; `[6.8]` the toggle recomputes; error boundary shows the loader and keeps the texts when the model throws.
     - These tests do not assert an `allow`, `ask` or `deny` verdict. Assertions on a verdict are in 22.2 and 20.3, which wait on replay-core task 40.
     - _Requirements: 1.14, 3.2, 3.6, 4.1, 4.8, 6.8, 8.4_
