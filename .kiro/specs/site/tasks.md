@@ -1,0 +1,46 @@
+# Implementation Plan: site
+
+## Overview
+
+A static landing page in `site/`, a screenshot script, an assemble script, a browser test over the assembled site, and a Pages workflow. Requirement numbers refer to `requirements.md`; "Design: N" names a section of `design.md`. One commit per task, `site task N: ...`, with `npm test` and `npm run scan -- --all` green first. The spec itself is committed alone as `site: spec`.
+
+Rules for every task:
+
+1. No change to `packages/core`, `apps/autopsy` or `apps/wards`.
+2. No network in `npm test`, no browser in `npm test`. Browser work runs only through `npm run site:shots` and `npm run e2e:site`.
+3. Synthetic data only. Do not write real-looking paths, emails or tokens; build forbidden shapes at run time from fragments.
+4. Delete temporary files before finishing a task.
+
+## Tasks
+
+- [ ] 1. Shared tooling, root dev dependencies and the screenshots
+  - [ ] 1.1 Add `scripts/lib/static-server.mjs` (Design: 4) and a node test: serves a file under a prefix, index for a trailing slash, 404 outside the prefix, 403 for a path that escapes, 404 with the `notFound` body, HEAD has no body.
+    - _Requirements: 5.1_
+  - [ ] 1.2 Add root dev dependencies `@playwright/test` 1.65.1 and `fast-check` 4.11.0 (exact), update `package-lock.json`, update `.kiro/steering/tech.md` (7.4), add `.nvmrc` with `22` (6.6).
+    - _Requirements: 6.6, 7.4_
+  - [ ] 1.3 Write `scripts/site-shots.mjs` and the root scripts `site:shots` (Design: 3). Run it once and commit `site/img/autopsy.png` and `site/img/wards.png`. Look at both images before committing: the Autopsy cursor is on the moment, Wards shows the headless Incident, no personal data.
+    - _Requirements: 3.1, 3.2, 3.3, 3.5_
+
+- [ ] 2. The landing page and the 404 page
+  - [ ] 2.1 Write `site/index.html`, `site/404.html` and `site/site.css` (Design: 2). Image attributes come from the PNG headers.
+    - _Requirements: 1.1 to 1.8, 2.1, 2.4 to 2.6, 3.4, 4.4_
+  - [ ] 2.2 Write `scripts/site-page.test.mjs`: one `h1`; the order of the sections; the two links and their texts; the footer text and MIT; `img` width, height equal to the PNG header, non-empty alt; CSP string present and with no remote source; no `<script>`, no `http` URL other than the two allowed GitHub links, no emoji, no `gradient` or `box-shadow` or `backdrop-filter` in the CSS; contrast of text, muted text and accent against the background at least 7:1 (computed from the CSS custom properties); `:focus-visible` rule exists.
+    - _Requirements: 1.1 to 1.8, 2.1, 2.2, 2.5, 2.6, 3.4_
+
+- [ ] 3. Assemble
+  - [ ] 3.1 Write `scripts/lib/site-assemble.mjs` (`assemble`, `verify`, `referencedFiles`) and `scripts/build-site.mjs`, add `_site/` to `.gitignore` and the root script `build:site` (Design: 5).
+    - _Requirements: 4.1 to 4.5_
+  - [ ] 3.2 Write `scripts/site-assemble.test.mjs`: unit tests (missing file named, refuses an `outDir` not named `_site`, stale file removed, exit code 1 when a file is missing) and the property tests S-P1, S-P2, S-P3 with fast-check over temporary trees, removed afterwards.
+    - _Requirements: 4.2, 4.3_
+  - [ ] 3.3 Run `npm run build:site` for real and check `_site/`.
+
+- [ ] 4. Browser test of the assembled site
+  - [ ] 4.1 Write `e2e/site/playwright.config.ts`, `e2e/site/site.spec.ts` and the root script `e2e:site` (Design: 6). Run it.
+    - _Requirements: 5.1 to 5.6, 2.3_
+
+- [ ] 5. Deploy workflow and repository checks
+  - [ ] 5.1 Write `.github/workflows/pages.yml` (Design: 7).
+    - _Requirements: 6.1 to 6.5_
+  - [ ] 5.2 Write `scripts/site-repo.test.mjs`: line checks on the workflow (triggers, permissions, concurrency, step order, every `uses:` pinned to `@vN`, no Playwright); the scan exits 0 on `site/`, the workflow and the new scripts, and exits 1 on a temporary file with a planted shape built at run time.
+    - _Requirements: 6.x, 7.1, 7.2, 7.3_
+  - [ ] 5.3 Final check from a clean state: `npm run build`, `npm test`, `npm run build:site`, `npm run e2e:site`, `npm run scan -- --all`. If `npm test` needs a built core in a fresh clone, add the build step to the workflow (Design: 7).
