@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { bundledSamples, lineAt, loadLog } from '../src/core';
 import type { ToolCallEvent } from '../src/core';
 import { describeSource } from '../src/session/describe';
+import { argumentsRecord } from '../src/session/links';
+import fc from 'fast-check';
 import { selectView } from '../src/app/view';
 import { loadedState, renderAt, renderApp } from './support/render';
 
@@ -30,7 +32,7 @@ describe('one call in the Drawer', () => {
     expect(events.filter((e) => e.kind === 'tool_call' && e.data.tool === null)).toEqual([]);
   });
 
-  it('[6.16] the call lists its two records with their stream indexes and statuses, and the first one is shown', () => {
+  it('[6.16] the call lists its two records with their stream indexes and statuses, and the one with the arguments is shown', () => {
     const events = loadLog(incident.text, incident.fileLabel).events;
     const call = events[momentIndex()] as ToolCallEvent;
     renderAt(incident.text, incident.fileLabel, momentIndex());
@@ -40,20 +42,46 @@ describe('one call in the Drawer', () => {
     expect(rows[0]!.textContent).toContain(describeSource(call.source));
     expect(rows[1]!.textContent).toContain(describeSource(call.data.updates[0]!.source));
     expect(rows[1]!.textContent).toContain('in_progress');
-    expect(rows[0]!.querySelector('pre')!.textContent).toBe(lineAt(incident.text, call.source));
-    expect(rows[1]!.querySelector('pre')).toBeNull();
+    expect(rows[0]!.querySelector('pre')).toBeNull();
+    expect(rows[1]!.querySelector('pre')!.textContent).toBe(lineAt(incident.text, call.data.updates[0]!.source));
+  });
+
+  it('[6.20] on the Incident moment the line shown by default is the one with /.kiro/, not the empty first record', () => {
+    renderAt(incident.text, incident.fileLabel, momentIndex());
+    const shown = [...drawer().querySelectorAll<HTMLElement>('section.records pre')];
+    expect(shown).toHaveLength(1);
+    expect(shown[0]!.textContent).toContain('/.kiro/');
+    expect(shown[0]!.textContent).not.toContain('"rawInput":{}');
+  });
+
+  it('[6.20] for every folded call of every sample, the shown record is the last with non-empty input (else the first)', () => {
+    for (const b of bundledSamples) {
+      const text = b.text;
+      if (text === '') continue;
+      loadLog(text, b.fileLabel).events.forEach((e, i) => {
+        if (e.kind !== 'tool_call' || e.data.updates.length === 0) return;
+        renderAt(text, b.fileLabel, i);
+        const parts = [e.source, ...e.data.updates.map((u) => u.source)];
+        const want = argumentsRecord(e);
+        const pres = [...drawer().querySelectorAll<HTMLElement>('section.records pre')];
+        expect(pres.map((p) => p.textContent), `${b.id} #${i}`).toEqual([lineAt(text, parts[want]!)]);
+        cleanup();
+      });
+    }
   });
 
   it('[6.16] each control shows and hides that record\'s source line, equal to lineAt', async () => {
     const call = loadLog(incident.text, incident.fileLabel).events[momentIndex()] as ToolCallEvent;
     renderAt(incident.text, incident.fileLabel, momentIndex());
-    const show = screen.getByRole('button', { name: 'Show line of update 1' });
+    const show = screen.getByRole('button', { name: 'Show line of the call' });
     expect(show.getAttribute('aria-expanded')).toBe('false');
     await userEvent.click(show);
     const section = drawer().querySelector<HTMLElement>('section.records')!;
-    expect([...section.querySelectorAll('pre')].map((p) => p.textContent)).toContain(lineAt(incident.text, call.data.updates[0]!.source));
-    await userEvent.click(screen.getByRole('button', { name: 'Hide line of update 1' }));
+    expect([...section.querySelectorAll('pre')].map((p) => p.textContent)).toContain(lineAt(incident.text, call.source));
+    await userEvent.click(screen.getByRole('button', { name: 'Hide line of the call' }));
     expect(section.querySelectorAll('pre')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Hide line of update 1' }));
+    expect(section.querySelectorAll('pre')).toHaveLength(0);
   });
 
   it('[6.16] a call with no folded records shows the Source record block as before', () => {
@@ -79,5 +107,27 @@ describe('one call in the Drawer', () => {
     renderAt([line(1, {}), line(2, { args: { path: hostile } })].join('\n'), 's.jsonl', 0);
     expect(drawer().querySelector('img')).toBeNull();
     expect(drawer().textContent).toContain(hostile);
+  });
+});
+
+describe('[6.20] argumentsRecord', () => {
+  const rec = (input: unknown) => ({ type: 'sessionUpdate', data: { update: { rawInput: input } } });
+  const call = (inputs: unknown[]) => ({ raw: rec(inputs[0]), data: { updates: inputs.slice(1).map((i) => ({ raw: rec(i) })) } });
+  it('picks the last non-empty input, else the first record', () => {
+    expect(argumentsRecord(call([{}, { a: 1 }]))).toBe(1);
+    expect(argumentsRecord(call([{ a: 1 }, { b: 2 }, {}]))).toBe(1);
+    expect(argumentsRecord(call([{}, {}, {}]))).toBe(0);
+    expect(argumentsRecord(call([{ a: 1 }]))).toBe(0);
+    expect(argumentsRecord({ raw: 5, data: { updates: [{ raw: null }, { raw: { data: 3 } }, { raw: rec('x') }, { raw: rec([1]) }] } })).toBe(0);
+  });
+  it('always returns an index into the records', () => {
+    fc.assert(
+      fc.property(fc.array(fc.oneof(fc.constant({}), fc.constant(null), fc.constant('s'), fc.record({ k: fc.integer() })), { minLength: 1, maxLength: 8 }), (inputs) => {
+        const c = call(inputs);
+        const i = argumentsRecord(c);
+        expect(i).toBeGreaterThanOrEqual(0);
+        expect(i).toBeLessThan(inputs.length);
+      }),
+    );
   });
 });

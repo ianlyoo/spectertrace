@@ -142,3 +142,28 @@ export const RELATION_LABEL: Record<Relation, string> = {
   call: 'Tool call',
   result: 'Tool result',
 };
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The input an ACP record carries: `data.update.rawInput`, or nothing. */
+function inputOf(raw: unknown): unknown {
+  if (!isObject(raw)) return undefined;
+  const data = raw['data'];
+  const update = isObject(data) ? data['update'] : undefined;
+  return isObject(update) ? update['rawInput'] : undefined;
+}
+
+const hasInput = (raw: unknown): boolean => {
+  const input = inputOf(raw);
+  return isObject(input) && Object.keys(input).length > 0;
+};
+
+/**
+ * Index in `[call, ...updates]` of the record that the call's Arguments came from (6.20): the last record with
+ * non-empty input, as Core's fold picks `args`; 0 when none has any.
+ */
+export function argumentsRecord(call: { readonly raw: unknown; readonly data: { readonly updates: readonly { readonly raw: unknown }[] } }): number {
+  const raws = [call.raw, ...call.data.updates.map((u) => u.raw)];
+  for (let i = raws.length - 1; i >= 0; i--) if (hasInput(raws[i])) return i;
+  return 0;
+}

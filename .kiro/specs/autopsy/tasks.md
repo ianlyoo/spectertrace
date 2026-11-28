@@ -375,7 +375,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 3.6, 3.14, 13.15_
   - Tests: over every Bundled sample, a linked tool result and tool call name the same tool; the Session tour's Drawer for the result reads `read_file`.
 
-- [ ] 42. Default record of a folded call (6.20)
+- [x] 42. Default record of a folded call (6.20)
   - Add `argumentsRecord` and use it as the initial expanded record in `SourceRecords`.
   - _Requirements: 6.16, 6.20_
   - Tests: the helper over calls with empty, one and several non-empty updates; on the Incident's Moment the expanded line contains `/.kiro/`; a property test: the chosen index is always in range.

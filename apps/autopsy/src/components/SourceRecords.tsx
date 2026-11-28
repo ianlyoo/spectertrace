@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks';
 import type { ToolCallEvent } from '../core';
 import { describeSource } from '../session/describe';
+import { argumentsRecord } from '../session/links';
 import { Raw } from './Raw';
 
 export interface SourceRecordsProps {
@@ -11,8 +12,8 @@ export interface SourceRecordsProps {
 
 export function SourceRecords({ event, text }: SourceRecordsProps) {
   const parts = [{ source: event.source, phase: event.data.phase, status: event.data.status }, ...event.data.updates];
-  // The first record is shown, as the Source record is for any other Event. The caller keys this by the Event.
-  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([0]));
+  // The record the Arguments came from is shown (6.20), so the line on screen is the one with the input. The caller keys this by the Event.
+  const [shown, setShown] = useState<ReadonlySet<number>>(() => new Set([argumentsRecord(event)]));
   const toggle = (i: number) =>
     setShown((current) => {
       const next = new Set(current);
