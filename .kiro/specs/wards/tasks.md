@@ -330,8 +330,8 @@ Rules for every task:
     - Columns `#`, Request, A, B, Recorded; request cell with verb, mono path and source pointer; the chip is the disclosure button; the explanation is a full-width `tr.why-row`; the divergence row has the accent border and the tag; the dimmed rows, the band "Outcome unknown from here: the run would have changed", the compact Incident callout. Tests: the chip toggles `aria-expanded` and its panel; an open panel holds the deciding rule and Core's reason; the headers are `#`, Request, A, B, Recorded in the log; exactly one row has the point tag; the band text; the focus return after a strip activation.
     - _Requirements: 4.1, 4.7, 4.13, 7.2, 7.4, 7.5, 10.1, 11.10, 11.15_
 
-- [ ] 34. Divergence strip (design 5.1; 7.x)
-  - [ ] 34.1 Two-tone cells with numbers
+- [x] 34. Divergence strip (design 5.1; 7.x)
+  - [x] 34.1 Two-tone cells with numbers
     - Each cell shows A's and B's tone as halves and the request number below, a caret and accent on the point cell, dimmed cells after it. The strip model gives the tones of the row a cell leads to. Tests: the halves carry the tone classes of the rows; the point cell is marked; dimmed cells keep "outcome unknown from here" in their name; the keyboard behaviour and the grouping at a small capacity are unchanged.
     - _Requirements: 7.1, 7.2, 7.4, 7.8, 7.10, 11.9_
 

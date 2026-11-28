@@ -3,9 +3,14 @@ import type { Point } from '../model/point';
 import { pointText } from '../model/point';
 import { buildStrip } from '../model/strip';
 import type { StripCell, StripRow } from '../model/strip';
+import type { Tone } from '../model/verdict';
+import { Icon } from './icons';
+
+// A row may carry the tone of each side (a Result row does); a row without them draws neutral halves.
+export type StripInput = StripRow & { readonly a?: { readonly tone: Tone }; readonly b?: { readonly tone: Tone } };
 
 export interface StripProps {
-  readonly rows: readonly StripRow[];
+  readonly rows: readonly StripInput[];
   readonly point: Point | null;
   // Called with the index of the Result row that the cell stands for. The caller moves focus to that row.
   readonly onActivate: (rowIndex: number) => void;
@@ -14,10 +19,11 @@ export interface StripProps {
 }
 
 const CELL_MIN_WIDTH = 14;
-const SYMBOLS: Record<StripCell['label'], string> = { differs: '\u2260', same: '=', 'not comparable': '?', 'outcome unknown from here': '\u2026' };
+// A cell shows its request number only when it is one row and has this much room.
+const NUMBER_MIN_WIDTH = 30;
 
 // The row that a cell leads to: for a group, the first row that has the cell's own label, else the first row.
-function targetOf(cell: StripCell, rows: readonly StripRow[]): number {
+function targetOf(cell: StripCell, rows: readonly StripInput[]): number {
   if (cell.dimmed || cell.from === cell.to) return cell.from;
   for (let i = cell.from; i <= cell.to; i += 1) {
     const r = rows[i];
@@ -33,6 +39,7 @@ function targetOf(cell: StripCell, rows: readonly StripRow[]): number {
 export function Strip({ rows, point, onActivate, capacity }: StripProps) {
   const box = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState<number | null>(null);
+  const [width, setWidth] = useState(0);
   const [focus, setFocus] = useState(0);
 
   useEffect(() => {
@@ -40,6 +47,7 @@ export function Strip({ rows, point, onActivate, capacity }: StripProps) {
     if (el === null || capacity !== undefined || typeof ResizeObserver === 'undefined') return undefined;
     const measure = (): void => {
       const width = el.clientWidth;
+      setWidth(width);
       setMeasured(width > 0 ? Math.max(1, Math.floor(width / CELL_MIN_WIDTH)) : null);
     };
     measure();
@@ -84,7 +92,14 @@ export function Strip({ rows, point, onActivate, capacity }: StripProps) {
             onFocus={() => setFocus(i)}
             onClick={() => onActivate(targetOf(cell, rows))}
           >
-            <span aria-hidden="true">{cell.isPoint ? '\u25B2' : SYMBOLS[cell.label]}</span>
+            <span class="strip-halves" aria-hidden="true">
+              <span class={`half half-${cell.dimmed ? 'unknown' : (rows[targetOf(cell, rows)]?.a?.tone ?? 'none')}`} />
+              <span class={`half half-${cell.dimmed ? 'unknown' : (rows[targetOf(cell, rows)]?.b?.tone ?? 'none')}`} />
+            </span>
+            <span class="strip-foot" aria-hidden="true">
+              {cell.isPoint ? <Icon name="caret" class="strip-caret" /> : null}
+              {cell.from === cell.to && (cells.length === 0 || width / cells.length >= NUMBER_MIN_WIDTH) ? <span class="strip-num">{cell.from + 1}</span> : null}
+            </span>
           </button>
         ))}
       </div>

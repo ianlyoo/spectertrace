@@ -1099,46 +1099,138 @@ button.chip[aria-expanded='true'] .chip-chevron {
   font-weight: 600;
 }
 
-/* The strip stays visible while the table scrolls, and stays last in the DOM. */
+/* The strip: a slim bar, sticky at the bottom and last in the DOM. One cell for each compared request, split in two
+   halves (A's tone, B's tone) with the request number below. The Divergence cell has the accent edge and a caret. */
+[hidden] {
+  display: none !important;
+}
+
 .region-strip {
   position: sticky;
   bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: var(--size-strip);
+  padding: 4px 20px;
   background: var(--color-surface);
   border-top: 1px solid var(--color-border);
-  padding: 8px var(--size-pad);
+}
+
+.region-strip h2 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.strip-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
 }
 
 .strip {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .strip-cell {
+  display: grid;
+  grid-template-rows: 18px 14px;
   flex: 1 1 0;
+  gap: 1px;
   min-width: var(--size-strip-cell);
-  min-height: var(--size-target);
+  max-width: 64px;
+  height: 40px;
+  padding: 2px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--color-bg);
-  color: var(--color-text);
+  color: var(--color-text-muted);
   cursor: pointer;
+}
+
+.strip-halves {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+}
+
+.half {
+  flex: 1 1 0;
+  border-radius: 2px;
+  background: var(--tone-none-edge);
+}
+
+.half-allow {
+  background: var(--tone-allow-edge);
+}
+
+.half-ask {
+  background: var(--tone-ask-edge);
+}
+
+.half-deny {
+  background: var(--tone-deny-edge);
+}
+
+.half-evaluate {
+  background: var(--tone-evaluate-edge);
+}
+
+.half-unanswered {
+  background: var(--tone-unanswered-edge);
+}
+
+.half-unknown {
+  background: transparent;
+  border: 1px dashed var(--color-border-strong);
+}
+
+.strip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-xs);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip-caret {
+  width: 12px;
+  height: 12px;
 }
 
 .strip-cell.is-point {
   border-color: var(--color-accent);
+  color: var(--color-accent);
 }
 
 .strip-cell.is-dimmed {
   border-style: dashed;
-  color: var(--color-text-muted);
+}
+
+.strip-cell:hover {
+  border-color: var(--color-text-muted);
+}
+
+.strip-cell.is-point:hover {
+  border-color: var(--color-accent);
 }
 
 .strip-note {
-  margin-top: 4px;
-  font-size: var(--text-xs);
+  flex: 0 1 auto;
   color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-align: right;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1264,6 +1356,28 @@ button.chip[aria-expanded='true'] .chip-chevron {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .region-strip {
+    gap: 8px;
+    min-height: 36px;
+    padding: 4px 12px;
+  }
+
+  .region-strip h2,
+  .strip-foot,
+  .strip-note {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .strip-cell {
+    grid-template-rows: 1fr;
+    height: 28px;
   }
 
   .results-table tr.why-row {

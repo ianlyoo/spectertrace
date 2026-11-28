@@ -94,8 +94,7 @@ describe('visual system (design 5.1)', () => {
   });
 
   it('[11.15] no text glyph stands in for an icon in the UI sources', () => {
-    // Strip.tsx is rebuilt in task 34, which removes its symbols and adds Strip.tsx to this scan.
-    const files = sources(resolve(process.cwd(), 'src/ui')).filter((f) => !f.endsWith('Strip.tsx'));
+    const files = sources(resolve(process.cwd(), 'src/ui'));
     const glyphs = /[\u2713\u2714\u2715\u2716\u2717\u2718\u25A0\u25B2\u25BC\u25CB\u25CF\u25C6\u2260\u2026\u2192\u2190\u2022]|\\u(2713|2714|2715|2717|25A0|25B2|25CB|25C6|2260|2026)/i;
     const emoji = /\p{Extended_Pictographic}/u;
     for (const f of files) {

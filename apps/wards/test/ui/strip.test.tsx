@@ -133,6 +133,42 @@ describe('Strip', () => {
   });
 });
 
+describe('Strip cells (design 5.1)', () => {
+  const toned = (a: 'allow' | 'ask' | 'deny', b: 'allow' | 'ask' | 'deny', over: Partial<StripRow> = {}) => ({ comparable: true, differs: a !== b, ...over, a: { tone: a }, b: { tone: b } });
+  const ROWS_T = [toned('allow', 'allow'), toned('ask', 'allow'), toned('deny', 'allow'), toned('allow', 'deny')];
+
+  it('[7.1, 11.15] each cell is split in two halves with the tones of A and of B, and no text glyph', () => {
+    const { container } = render(<Strip rows={ROWS_T} point={{ index: 1, reason: 'differ' }} onActivate={() => undefined} capacity={10} />);
+    const halves = [...container.querySelectorAll('.strip-cell')].map((c) => [...c.querySelectorAll('.half')].map((h) => h.className.replace('half half-', '')));
+    expect(halves).toEqual([['allow', 'allow'], ['ask', 'allow'], ['unknown', 'unknown'], ['unknown', 'unknown']]);
+    for (const c of container.querySelectorAll('.strip-cell')) expect(c.textContent).not.toMatch(/[=\u2260\u25B2\u2026?]/);
+  });
+
+  it('[7.2] the point cell has the accent class and a drawn caret; no other cell has one', () => {
+    const { container } = render(<Strip rows={ROWS_T} point={{ index: 1, reason: 'differ' }} onActivate={() => undefined} capacity={10} />);
+    const carets = [...container.querySelectorAll('.strip-caret')];
+    expect(carets).toHaveLength(1);
+    expect(carets[0]?.closest('.strip-cell')?.classList.contains('is-point')).toBe(true);
+  });
+
+  it('[7.1] a cell shows its request number when there is room, and not when the cells are narrow', () => {
+    stubs = installLayoutStubs(400);
+    const { container } = render(<Strip rows={ROWS_T} point={null} onActivate={() => undefined} />);
+    expect([...container.querySelectorAll('.strip-num')].map((n) => n.textContent)).toEqual(['1', '2', '3', '4']);
+    stubs.restore();
+    stubs = installLayoutStubs(60);
+    const { container: tight } = render(<Strip rows={ROWS_T} point={null} onActivate={() => undefined} />);
+    expect(tight.querySelectorAll('.strip-num')).toHaveLength(0);
+  });
+
+  it('[7.10] a group takes the halves of the row it leads to', () => {
+    const { container } = render(<Strip rows={ROWS_T} point={null} onActivate={() => undefined} capacity={2} />);
+    const cells = [...container.querySelectorAll('.strip-cell')];
+    expect(cells).toHaveLength(2);
+    expect([...cells[0]!.querySelectorAll('.half')].map((h) => h.className)).toEqual(['half half-ask', 'half half-allow']);
+  });
+});
+
 function require_text(file: string): string {
   return readFileSync(resolve(process.cwd(), file), 'utf8');
 }
