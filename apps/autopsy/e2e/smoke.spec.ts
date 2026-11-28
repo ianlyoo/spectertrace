@@ -9,6 +9,8 @@ const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(APP, 'fixtures', 'manifest.json'), 'utf8')) as { id: string; name: string; file: string; provenance: string }[];
 const sample = manifest.find((e) => e.provenance === 'synthetic')!;
 const URL = '/spectertrace/autopsy/';
+/** Core's real sample and the id of the tool call that is its Moment (replay-core task 49). */
+const REAL = { id: 'real-t45-approval-log', toolCallId: 'toolu_bdrk_013bdZ7cW9xFFJUYGxk15twA' };
 /** The controls sit behind the "Open menu" button below this width (the CSS breakpoint). */
 const WIDE = 1100;
 
@@ -68,7 +70,7 @@ test('autopsy smoke', async ({ page }) => {
   await checkAtSize(page, 390, 844, problems);
 });
 
-/** 10.14: the empty state, the Incident on its moment, and a permission request selected, at four screen sizes. */
+/** 10.14: the empty state, the Incident and the real sample on their moments, and a permission request selected, at four screen sizes. */
 const SCREENS = [
   { name: '1920x1080', width: 1920, height: 1080, scale: 1 },
   { name: '1536x864@1.25', width: 1536, height: 864, scale: 1.25 },
@@ -76,7 +78,7 @@ const SCREENS = [
   { name: '390x844', width: 390, height: 844, scale: 1 },
 ] as const;
 
-async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empty' | 'incident-moment' | 'permission', problems: string[]): Promise<void> {
+async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empty' | 'incident-moment' | 'real-moment' | 'permission', problems: string[]): Promise<void> {
   const context = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale });
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
@@ -92,6 +94,14 @@ async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empt
     await page.getByRole('button', { name: 'Go to it' }).click();
     await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '13');
     await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '13');
+  } else if (state === 'real-moment') {
+    // The deep link opens the real sample with the Cursor on the agent's fs_write (autopsy 10.12).
+    await page.goto(`${URL}?sample=${REAL.id}&event=${REAL.toolCallId}`);
+    await expect(page.locator('#summary-heading')).toHaveText('real-t45-approval-log.jsonl');
+    await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '42');
+    await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '42');
+    await expect(page.locator('.moment-text')).toHaveText("The moment: Kiro writes approval-log.ts, and this repository's hook fires 48 ms later");
+    await expect(page.locator('.provenance')).toHaveText('real, sanitized');
   } else {
     await chooseSample(page, sample.id);
     await expect(page.locator('.marker').first()).toBeVisible();
@@ -115,6 +125,10 @@ async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empt
 
 test('autopsy screenshots', async ({ browser }) => {
   const problems: string[] = [];
-  for (const s of SCREENS) for (const state of ['empty', 'incident-moment', 'permission'] as const) await shoot(browser, s, state, problems);
+  for (const s of SCREENS) for (const state of ['empty', 'incident-moment', 'real-moment', 'permission'] as const) {
+      // The real sample's Moment is saved at the two sizes that 10.14 names for it.
+      if (state === 'real-moment' && s.name !== '1920x1080' && s.name !== '390x844') continue;
+      await shoot(browser, s, state, problems);
+    }
   expect(problems).toEqual([]);
 });
