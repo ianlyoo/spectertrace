@@ -124,10 +124,10 @@ Exceptions, stated plainly: branch merges and their conflict resolutions were do
 
 ## Licence
 
-Code: MIT (see `LICENSE`). The demo video's voice (Google Gemini TTS), music and effects carry their own terms and are not MIT. They will be named when the video exists.
+Code: MIT (see `LICENSE`). The demo video's voice (Google Gemini TTS), music (Google Lyria 3.5) and sound effects (synthesised in code for the video) carry their own terms and are not MIT.
 
 Built for Kiroween 2026, Skeleton Crew.
 
 ## Repository numbers
 
-Tests passing (`npm test`): core 1626, autopsy 424, wards 346, root scripts 43. Top-level tasks: replay-core 56, autopsy 40, wards 46, site 7.
+Tests passing (`npm test`): core 1626, autopsy 439, wards 346, root scripts 44. Top-level tasks: replay-core 56, autopsy 45, wards 46, site 8.
