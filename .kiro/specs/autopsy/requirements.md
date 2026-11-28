@@ -30,6 +30,10 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 - **Provenance label**: one of `synthetic` or `sanitized from a real Kiro session`, attached to a Bundled sample.
 - **Narrow layout**: the layout used when the viewport is narrower than the breakpoint set in the design (target: usable at 390 px wide).
 - **Base path**: the sub-path under which the static site is served on GitHub Pages.
+- **Moment**: the Event that a Bundled sample is about, given by the sample's `moment` in Core (a tool call id, a Source pointer and one line of description). The Incident's Moment is the `.gitignore` write that adds `/.kiro/`.
+- **Short label**: the few words a Marker shows for its Event, read from the Event (for example `write .gitignore`, `asks: write .gitignore`, `accepted`).
+- **Tone**: the quiet fill, border and ink colour that a Marker, a Decision trail row or a Drawer header takes from its kind or decision.
+- **Visual system**: the tokens, type scale, icon set and component styles of Autopsy, defined in `tokens.css` and `app.css`, shared with no other app.
 
 ## Requirements
 
@@ -295,6 +299,20 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 10.8 THE Autopsy SHALL wrap or scroll within its own region any long line of the Raw record view, so that the page itself does not scroll horizontally.
 
+10.9 THE Autopsy SHALL use one light visual system defined only in `tokens.css`, with every text pair at 4.5:1 and every indicator at 3:1 in the contrast test, and SHALL share no stylesheet, token or component with Wards.
+
+10.10 THE Autopsy SHALL show no native-looking control, and SHALL theme the browser surfaces (selection, caret, scrollbar, placeholder, focus ring).
+
+10.11 THE Autopsy SHALL give each Marker its kind's icon and a Short label read from its Event (tool word and target base name for tool calls and permission requests), and SHALL show the loaded sample in the sample select.
+
+10.12 WHEN a bundled sample with a Moment is loaded, THE Autopsy SHALL offer a control that moves the Cursor to the Moment's Event, and SHALL mark that Marker. WHEN the URL names a bundled sample and an Event, THE Autopsy SHALL open it with the Cursor there.
+
+10.13 THE Drawer SHALL show the Event's fields as labelled values and the raw record as a wrapped, key-highlighted mono block with a copy button.
+
+10.14 THE smoke test SHALL save screenshots of the empty state, the Incident loaded with the Cursor on the Moment, and a session with a permission request selected, at 1920x1080, 1536x864 at device scale 1.25, 2560x1440 and 390x844, into `apps/autopsy/test-results/screens/`.
+
+10.15 THE Autopsy SHALL keep requirements 10.1 to 10.8, 11 and 13 true under the Visual system: the layout, copy meaning, accessible names, keyboard model and existing tests do not change except where this requirement set names the change (the Marker text, the Drawer heading text, the focus ring width, the drawer breakpoint and the URL read in 12.7).
+
 ### Requirement 11: Accessibility
 
 **User Story:** As a keyboard or screen reader user, I want to do everything with the keyboard and hear the state, so that the app is usable without a mouse.
@@ -335,7 +353,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 12.6 THE Autopsy SHALL build and run in the current evergreen versions of Chrome, Firefox and Safari, with no Node-only API in the browser bundle.
 
-12.7 THE Autopsy SHALL use one page URL with no client-side route, and bookmark links or deep links to a session or an Event are out of scope.
+12.7 THE Autopsy SHALL use one page URL with no client-side route. It SHALL read the query parameters `sample` (a Bundled sample id) and `event` (a tool call id) once at start, as 10.12 says, and SHALL NOT write the URL, store anything or call the network for them. Links to a user's own file or to a session that is not bundled are out of scope.
 
 12.8 THE Autopsy SHALL add no runtime dependency beyond Core and Preact, and SHALL record Preact in `tech.md` with its justification (small size, component tests with Testing Library, no framework weight). Playwright SHALL be the only browser-test dependency, SHALL be a dev dependency only, and SHALL be recorded in `tech.md` as such.
 
@@ -367,7 +385,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 13.11 THE Autopsy test suite SHALL include tests for keyboard operation of the Timeline, the jump controls and the Drawer links (Requirements 5 and 11), and a check that the Narrow layout and the 1280 px layout expose the same controls.
 
-13.12 THE Autopsy repository SHALL include one Playwright smoke test that loads a Bundled sample at 1280x800 and at 390x844, checks at each size that the page has no horizontal scroll, saves a screenshot at each size, and steps the Cursor with the keyboard and checks that the Drawer shows the Event at each new Cursor.
+13.12 THE Autopsy repository SHALL include one Playwright smoke test that loads a Bundled sample at 1280x800 and at 390x844 (and saves the screenshots of 10.14), checks at each size that the page has no horizontal scroll, saves a screenshot at each size, and steps the Cursor with the keyboard and checks that the Drawer shows the Event at each new Cursor.
 
 13.13 THE Autopsy SHALL run the Playwright smoke test only through the `e2e:smoke` script (12.3), and `npm test` SHALL NOT run it.
 

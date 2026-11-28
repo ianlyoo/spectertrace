@@ -239,7 +239,7 @@ type Slot =
 
 Placement rule (5.6): an issue of type `rejected` or `blank-lines` with first position `p` goes immediately after the last item whose last event has `source.position < p`, and before the next item. With no earlier item, it goes first. A blank-line entry is one gap, placed by its first line. Positions are compared as physical line indexes (so `line` and `stream-index` use the same scale). Order inside one gap run follows position.
 
-**Geometry.** Every slot has the same pitch: 44 CSS px wide, 96 px high lane. One constant serves both widths, which satisfies the 44 by 44 target (10.5) and keeps the virtual list arithmetic trivial (`left = index * 44`). 5,000 events are 220,000 px wide, below browser limits.
+**Geometry.** (Superseded by "Visual system": the pitch is now 128 px.) Every slot has the same pitch: 44 CSS px wide, 96 px high lane. One constant serves both widths, which satisfies the 44 by 44 target (10.5) and keeps the virtual list arithmetic trivial (`left = index * 44`). 5,000 events are 220,000 px wide, below browser limits.
 
 **Marker content** (4.2, 4.3, 4.6, 4.7, 11.7). Each marker shows, as text and shape:
 
@@ -278,7 +278,7 @@ Colour is used as a secondary cue only. `describe.ts` has total tables `KIND_LAB
 
 ### Responsive layout (10.1 to 10.8)
 
-The page is one grid. Breakpoint 900 px; there is no JavaScript layout switch.
+The page is one grid. Breakpoint 900 px (1100 px since the Visual system); there is no JavaScript layout switch.
 
 | Region | ≥ 900 px (1280 target) | < 900 px (390 target) |
 |---|---|---|
@@ -291,6 +291,68 @@ The page is one grid. Breakpoint 900 px; there is no JavaScript layout switch.
 - All interactive elements have `min-height` and `min-width` of 44 px (10.5) through one `.target` rule, applied at both widths.
 - `selectView` and the components never read `window.innerWidth` or `matchMedia`. A static check bans both, which makes "same controls at both widths" true by construction (13.11).
 - On a narrow screen, selecting a marker scrolls the drawer heading into view (`scrollIntoView({ block: 'nearest' })`, default behaviour, no smooth option).
+
+### Visual system (10.9 to 10.15)
+
+Use scene: the morning after, reading what an agent did, often with a colleague at the same screen or a shared recording. Autopsy is a tool in operate mode, for close reading, and it is a light theme only. It is the opposite of Wards on purpose (a bright, exact examination room), and it copies nothing from `apps/wards`: no stylesheet, token name list, icon or component. A check fails if a style file of Autopsy mentions `wards` or if `src/` imports outside the app (12.4).
+
+**Supersedes.** This section replaces these statements of the earlier design: the glyph table and the letter actor band in "Marker content" (text glyphs and bare letters go; kind and actor are told apart by icon, tone and word); the 44 px slot pitch in "Geometry" (now `SLOT_PITCH = 128`, with 44 px as the height floor of every control); the 3 px focus outline (now 2 px, accent, offset 2 px); "no transitions" in "Accessibility" (now 150 to 200 ms on cursor and selection changes, still only inside the `no-preference` block); the 900 px breakpoint of the body grid (now 1100 px). Behaviour, accessible names, keyboard model, the listbox, roving focus and virtualisation stay as they are. `describeMarker`, `markerText` and `KIND_LABEL` stay as pure helpers and keep their tests; the Marker component no longer prints the actor letter.
+
+**Tokens (`tokens.css`, nothing else defines a colour).**
+
+| Role | Token names | Notes |
+|---|---|---|
+| Surface | `--color-bg` paper white, `--color-panel` one cool-grey step, `--color-hairline` | The hairline is decorative. Borders that carry meaning use `--color-line`, which reaches 3:1. |
+| Text | `--color-text` near-black, `--color-muted` grey, `--color-link` | Each is a text pair at 4.5:1 on bg and on panel. |
+| Accent | `--color-accent`, `--color-on-accent` | One vermilion "evidence tag" red-orange. Used only for the Cursor ring, the selected underline, the focus ring, the Moment tag, the callout and the drag-over border. Never for kind or decision. |
+| Tones | `--tone-call-*`, `--tone-result-*`, `--tone-ask-*`, `--tone-accept-*`, `--tone-reject-*`, `--tone-nobody-*`, `--tone-hook-*`, `--tone-say-*`, `--tone-unrec-*`, each with `fill`, `line`, `ink` | Ink blue, slate, amber, green, red, violet, teal, grey, grey. Fill is quiet, line is the full 1 px border at 3:1 on bg, ink is the text and icon colour at 4.5:1 on its fill. |
+| Pairs | `--pair-text-*`, `--pair-indicator-*` | Read by the contrast test as before. Every tone, the accent and the focus ring have a pair. |
+| Type | `--font-body` system UI sans, `--font-mono` system mono, `--step--1` to `--step-3` | Base 15 px (the root is `93.75%`, so the user's browser setting still scales it), ratio 1.2, fixed rem steps (no fluid type). Mono only for paths, raw records, ids and stream indexes. `font-variant-numeric: tabular-nums` on orders and counts. |
+| Size | `--size-target: 44px`, `--size-topbar: 56px`, `--size-lane`, `--size-side-column`, `--space-1` to `--space-5` | Spacing varies by region; it is not one value everywhere. |
+| Motion | `--motion-fast: 150ms`, `--motion-slow: 200ms` | Used only inside `@media (prefers-reduced-motion: no-preference)`, only on Cursor and selection changes. Nothing runs on load. |
+
+**Tones by kind and decision.** A Marker, a trail row and the Drawer header take the tone of `toneOf(event)`: `tool_call` call (ink blue); `tool_result` result (slate); `permission_request` ask (amber; an unresolved one adds the word `open` and a hollow icon, not a new colour); `permission_outcome` accept or answered (green), reject (red), cancelled, unknown or no outcome (violet, hatched); `hook_run` hook (teal); `message`, `prompt`, `usage` say (grey); `turn_boundary` none (a rule, not a box); `unrecognized` unrec (dashed grey border with the warning icon). The hatch is a small SVG pattern in a data URI (`img-src data:` is allowed), because gradients are banned. `toneOf` is a total table typed `Record<EventKind, Tone>` with a function for the outcome decision; a test checks every kind has a tone and an icon.
+
+**Icons (`components/Icon.tsx`).** One component, `<Icon name>`, draws authored inline SVG paths on a 16 by 16 grid with one stroke width (1.5), `fill="none"`, `stroke="currentColor"`, round joins, `aria-hidden`. `ICON_NAMES` is a typed list: one per kind (`prompt`, `message`, `thought`, `tool-call`, `tool-result`, `request`, `outcome-accept`, `outcome-reject`, `outcome-nobody`, `hook`, `usage`, `turn`, `unrecognized`), one per decider (`user`, `policy`, `hook`, `nobody`), the wordmark mark, and the controls (`open`, `chevron`, `copy`, `check`, `jump-*`, `external`). Tables `KIND_ICON: Record<EventKind, IconName>` and `DECIDER_ICON` are total. Where an icon stands alone it sits in an element with an accessible name (`role="img"` and `aria-label`, or a visually hidden word). Actor is shown as the word or as an icon with such a name, never as a bare letter.
+
+**Short labels (`session/labels.ts`, pure).** `buildToolIndex(events)` maps each `toolCallId` to `{ name, target }` by scanning every Event of that call, because the Incident's ACP stream records the tool name on one `tool_call` Event and the arguments on the next. `target` is the first of `path`, `file_path`, `filePath`, `file`, `command`, `pattern`, `query`, `url` found in the arguments, or the permission trigger's resource. `shortLabel(event, index, turn)` returns:
+
+| Kind | Label |
+|---|---|
+| `tool_call` | `<tool word> <target base name>`: `write .gitignore`, `read README.md`, `run npm run clean` |
+| `tool_result` | `<tool word> ok` or `<tool word> failed`, or `<tool word> result` when no success flag was recorded |
+| `permission_request` | `asks: <tool word> <target base name>`; with no tool, `asks: <question>` |
+| `permission_outcome` | the decision word: `accepted`, `rejected`, `answered`, `unknown`, and `nobody answered` for `cancelled` |
+| `hook_run` | the hook name, cut to 18 characters with an ellipsis; `hook` when there is none |
+| `message` | `say` or `think` (as now); `prompt`, `usage` |
+| `turn_boundary` | `turn N` for a start (N counts starts); `end` or `run error` for the others |
+| `unrecognized` | `unrecognized` and the record type |
+
+The tool word comes from `toolWord(name)`: names that contain `read`, `view` or `cat` give `read`; `write`, `replace`, `edit`, `create`, `append`, `insert` give `write`; `shell`, `bash`, `command`, `execute`, `run` give `run`; `search`, `grep`, `find`, `glob`, `list` give `search` or `list`; any other name is lower-cased with spaces and underscores read as one word, first word only. The base name is the text after the last `/` or `\`; a target that is a shell command is kept whole. `shortLabel` never throws, never returns an empty string, and returns the same text for the same input. The accessible name of a Marker is still `describeItem`; the label is visible text.
+
+**Marker (chip).** `SLOT_PITCH = 128` CSS px for every slot, a 96 px lane. The chip fills the slot minus a 4 px gap and has, top to bottom, a row with the kind icon, the order (`.marker-top`, tabular numerals, plus `×n` for a merged item) and the actor icon with its word (`.marker-actor`, the word is visually hidden), and a row with the Short label (`.marker-kind`, one line, ellipsis, full text in `title`). The Cursor Marker has a 2 px accent ring (an `outline` with offset 1 px, so it is not a shadow). The selected Marker has a filled accent underline, a full-width 4 px `::after` bar inside the chip, so ring and underline are two different marks (4.4) and both survive on one Marker. The `.marker-state` element carries the words `cursor` and `selected` visually hidden, not glyphs. A Marker for the Moment shows a small accent tag with the word `moment`. A turn boundary is a vertical rule with its label ("turn 1") above it, not a box. An `unrecognized` Marker has a dashed grey border and the warning icon. A rejected-record or blank-line gap is a small dashed tick with the warning icon and the words `rejected` or `blank ×n`. Chips use `min-height: 44px`, so touch targets keep their size (10.5).
+
+**Top bar (`TopBar`).** One row, 56 px, at 1100 px and wider: the wordmark (authored SVG mark and the `h1` "Autopsy"), then the open session as the title (`h2#summary-heading`: the file name; then the provenance tag, the format, and the counts of 8.1 in muted text), then on the right "Open" (a styled `label` that wraps the visually hidden file input; the label shows the focus ring through `:focus-within`), the Sample select (a `select` with `appearance: none` and a chevron icon; its value is the loaded sample's id, so it shows the open sample, and it shows "Choose a sample" when the open file is the user's own or nothing is open), an "Options" disclosure (`details`) that holds the Format select and "Try as ACP stream", a link "Wards" (`../wards/`) and a link "Source" (`REPO_URL`, one constant in `app/links.ts`). Below 1100 px the controls sit in a group that a button named "Open menu" (visible text "Open") shows and hides; the button is hidden by CSS from 1100 px, so the DOM holds the same controls at both widths (13.11). At 390 px the bar is the wordmark, the title and that button; the provenance tag, format and counts wrap on a line under the title (10.7). The Sample select stays a real `select` with the label "Sample", so keyboard and screen readers keep the native list; only the closed control is restyled.
+
+**Empty state (`Welcome`).** While no session is open, `.app-main` has the class `is-empty` and CSS shows one centred panel and hides the Timeline, Drawer and side panels (they stay in the DOM so skip links and landmarks keep their targets). The panel holds two sentences on what Autopsy is for, a primary button "Open the Incident" (the bundled Incident sample, found by `INCIDENT_ID`, with the first sample as a fallback), a secondary "Open a log file", and the other samples as quiet link-style buttons with their provenance. A wrapper with a dashed hairline border is the drop target and turns accent on `dragenter`; while it is shown the full-page overlay is not (the overlay still covers the page when a session is open, as 1.6 requires).
+
+**Timeline region.** Full width. Header row: the "Timeline" heading, the jump group (a compact segmented control of four buttons with solid borders and their `kbd` hints, still named as before; at 390 px it is one row of four icon buttons, the visible text hidden and the accessible name kept), and the shortcuts disclosure. When the sample has a Moment, a one-line callout sits above the lane: "The moment: <description>" and a "Go to it" button. "Go to it" calls `navigate` with the Moment's Event. The Moment's Event is the Event whose Source pointer equals `moment.source`; if none does, the first `tool_call` with `moment.toolCallId`; if neither exists the callout is not shown (Core's own check keeps this from happening).
+
+**Deep link.** `parseDeepLink(search)` (`load/deeplink.ts`, pure) returns `{ sample, event }` from `?sample=<id>&event=<tool call id>`, each only when it is a non-empty string of at most 200 characters. `App` reads `location.search` once, in the effect that runs at mount (a test passes the string as a prop). If `sample` names a bundled sample, it loads it. When that load ends and `event` names a tool call in the session, the Cursor moves to the first `tool_call` Event of that call and selects it. Unknown ids are ignored with a notice ("No sample named ...") and nothing else changes. No storage, no history write, no network. The Wards link can point here later (`../autopsy/?sample=incident-gitignore&event=tool-0004`).
+
+**Drawer.** At 1100 px and wider the body is two columns under the Timeline: the Drawer, and a 380 px column with the Decision trail above the Issues list. The app is as tall as the window and each panel scrolls inside itself, so no half of a 1080 px screen stays empty. The Drawer header shows the kind icon, the order, the Short label as the heading (`h2#drawer-heading`, text `#13 write .gitignore`, `data-event-order` as before), and the actor and the decider as words with icons. Under it a two-column definition list of the useful fields: tool, target, outcome, decider, time (or "time unknown") and the Source pointer; the existing sentence, facts, request details, linked events, merged stepper and warnings stay and use the same list style. "Source record" is last: a mono block with wrapped lines (`pre.raw-view`), JSON keys in the muted colour and values in the text colour, and a copy button. The colours come from CSS classes (`tok-key`, `tok-string`, `tok-number`, `tok-literal`, `tok-punct`), because the CSP allows no inline styles.
+
+**Source tokenizer (`session/tokenize.ts`, pure).** `tokenizeRecord(text)` splits the raw line into `{ cls, text }` runs for display only. The runs concatenate to exactly the input for any string (the raw record is never changed, 6.3). A string literal followed by optional blanks and `:` is a key; other strings are values; numbers, `true`, `false`, `null` and punctuation get their own classes; anything else, and a line that is not JSON, is one plain run. It scans left to right with no regular-expression backtracking, in linear time, and never throws. A line longer than 20,000 characters is not tokenized (one plain run), so a very long line stays cheap.
+
+**Copy button.** `CopyButton` writes the exact raw text with `navigator.clipboard.writeText` and shows "Copied" for the next render, or "Copy failed" when the call is missing or rejects. It is the only place `src/` uses the clipboard. The forbidden-API scanner allows the word `clipboard` in `CopyButton.tsx` only, and nowhere else. Nothing is stored or sent.
+
+**Decision trail rows.** Each row has the decider icon and word (`user`, `policy`, `unknown`, or for an unresolved or cancelled entry `nobody`), the answer word, the gated tool's Short label and the question. The tone follows the answer; "nobody could answer" and unresolved rows use the violet hatched tone.
+
+**Browser surfaces.** `::selection` uses the accent at a tint with the text colour kept; `caret-color` and `accent-color` are the accent; `scrollbar-color` and `::-webkit-scrollbar` use panel and line tokens; `::placeholder` uses `--color-muted`; the focus ring is `:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px }`; `color-scheme: light`. The file input is visually hidden, never shown.
+
+**Bans, enforced by a CSS check.** No `gradient(`, no `box-shadow` with a blur radius, no `backdrop-filter` or `filter`, no one-sided border wider than 1 px, no emoji or pictographic character in `src/`, no `font-family` outside the two tokens, no colour literal in `app.css`. Spacing and the 2 px accent ring are the only exceptions to the 1 px line rule.
+
+**Screenshots (10.14).** The smoke test saves each screenshot under `test-results/screens/` (git-ignored; never committed): `empty`, `incident-moment` (Incident loaded, "Go to it" pressed) and `permission` (the first permission request of the synthetic tour selected), at 1920x1080, 1536x864 with device scale factor 1.25, 2560x1440 and 390x844. The test also checks no horizontal page scroll at each size, as before.
 
 ### Drawer content (Requirement 6)
 
@@ -440,10 +502,10 @@ export default defineConfig({
 
 - Landmarks: `header`, `nav` (skip and section links), `main`, `aside`. One `h1`. The drawer, trail and issues list are `section` elements with headings.
 - Programmatic names (11.3): file picker (`<input type="file">` with a label), sample chooser, format selector, each jump button, each marker (aria-label), each drawer link and each list row. A test queries every button, link, input, select and `[role=option]` and fails on an empty accessible name.
-- Focus indicator (11.2): one `:focus-visible` rule with a 3 px outline offset from the element; no `outline: none` without a replacement. A static CSS test checks this.
+- Focus indicator (11.2): one `:focus-visible` rule with a 2 px accent outline offset by 2 px from the element (see "Visual system"); no `outline: none` without a replacement. A static CSS test checks this.
 - Contrast (11.6): all colours come from `tokens.css`. `contrast.test.ts` reads the declared text/background and indicator/background pairs from a comment-free list in the same file, computes WCAG ratios and requires 4.5:1 for text and 3:1 for indicators. No ratio is quoted in this design because the palette is chosen in the first styling task.
 - Not by colour alone (11.7): section on marker content; trail and drawer rows write "accepted", "rejected", "unresolved" and the decider as words.
-- Reduced motion (11.8): Autopsy has no transitions or animations and uses instant scrolling. `app.css` contains any future motion only inside `@media (prefers-reduced-motion: no-preference)`; a static test fails on `transition` or `animation` outside that block.
+- Reduced motion (11.8): Autopsy uses instant scrolling and its only motion is the 150 to 200 ms change on Cursor and selection ("Visual system"). `app.css` contains any future motion only inside `@media (prefers-reduced-motion: no-preference)`; a static test fails on `transition` or `animation` outside that block.
 - Drag alternative (11.4): the file picker and sample chooser are always visible and operable without drag.
 
 ### Browser smoke test (13.12, 13.13)

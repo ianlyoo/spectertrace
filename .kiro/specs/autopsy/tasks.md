@@ -256,6 +256,76 @@ Rules for every task:
 - [x] 23. Final checkpoint - Ensure all tests pass
   - Run root `npm test`, root `npm run build`, `npm run check:dist -w apps/autopsy` and `npm run scan -- --all`; all must pass before the spec is done. Ensure all tests pass, ask the user if questions arise. Confirm that `lineAt` and `DeciderBasis` come from Core with no local stand-in, that no Core sample is copied into `apps/autopsy`, the checklist is done, and nothing is committed.
 
+## Visual pass (tasks 24 to 33)
+
+This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual system"). Behaviour, accessible names and the keyboard model do not change. Each task keeps root `npm test` and `npm run scan -- --all` green and ends in one commit named `autopsy task NN: ...` (this pass overrides rule 5 above, because the maintainer asked for one commit per task). No file is copied from `apps/wards`. Tests that name a changed text (the Marker glyph state, the Drawer heading, the focus width, the clipboard ban) are updated in the task that changes the text, and the change is listed in the task notes.
+
+- [ ] 24. Tokens, base surface and CSS checks (10.9, 10.10)
+  - [ ] 24.1 Rewrite `tokens.css` and the base of `app.css`
+    - Palette, tones, accent, type scale, spacing, motion tokens and the contrast pair list (every tone ink on fill at 4.5:1, every tone line on bg at 3:1, accent, focus ring, muted, link). Root font size `93.75%`. Themed `::selection`, `caret-color`, `accent-color`, scrollbars, `::placeholder`, `color-scheme: light`, focus ring (2 px accent, offset 2 px), tabular numerals class. The hatch pattern as a data-URI token. Keep every selector the components use today working; the new component styles come with their tasks.
+    - _Requirements: 10.9, 10.10, 11.2, 11.6_
+  - [ ] 24.2 CSS checks and tests
+    - Add to `test/support/css-checks.ts`: `checkBans` (no `gradient(`, no blurred `box-shadow`, no `filter`/`backdrop-filter`, no one-sided border wider than 1 px, no colour literal in `app.css`, no `font-family` outside tokens), `checkFocusRing` (2 px, accent, offset 2 px), `checkSurfaces` (selection, caret, scrollbar, placeholder present), `checkIndependence` (no `wards` in a style file). Tests `[10.9]`, `[10.10]` run them on the real files and fail on defective strings. Update the contrast test list for the new pairs.
+    - _Requirements: 10.9, 10.10, 11.2, 11.6_
+
+- [ ] 25. Icons and tones (10.9, 10.11, 11.7)
+  - [ ] 25.1 `components/Icon.tsx` and tables
+    - `ICON_NAMES`, `Icon`, `KIND_ICON`, `DECIDER_ICON`, `TONE` tables and `toneOf(event)` with the outcome rule in the design. A source check bans emoji and pictographic characters in `src/`.
+    - Tests: `[10.11]` every name draws at least one path, all share one stroke width and `aria-hidden`; every `EventKind` has an icon and a tone; every decider has an icon; `toneOf` gives violet for `cancelled`, `unknown` and unresolved, green for accept and answered, red for reject; `[11.7]` an icon that stands alone has an accessible name.
+    - _Requirements: 10.9, 10.11, 11.7_
+
+- [ ] 26. Short labels (10.11)
+  - [ ] 26.1 `session/labels.ts` and the tool index
+    - `buildToolIndex`, `toolWord`, `baseName`, `shortLabel` as in the design, and `toolIndex` on the session model (built once in `buildSession`). Marker view model gets `label` text separate from the accessible `label`: add `shortLabel` and `tone` to `MarkerView`, and `moment` (false until task 29).
+    - Tests: `[10.11]` Incident events give `write .gitignore`, `read README.md`, `asks: ...`, decision words, hook name cut at 18 characters; the call's name and its arguments come from two Events and still label both; Windows and POSIX separators; no tool and no target. `P-24 [10.11]` for all generated Event lists and tool shapes, `shortLabel` never throws, is never empty, is at most 40 characters, and is equal on a second call. `P-25 [10.11]` `baseName` never contains a path separator unless the target is a command.
+    - _Requirements: 10.11_
+
+- [ ] 27. Top bar, load controls and empty state (10.7, 10.10, 10.11, 11.3, 11.4)
+  - [ ] 27.1 Top bar
+    - `TopBar` with the wordmark mark, session title and meta, styled Open, Sample select that shows the loaded sample, Options disclosure holding Format and "Try as ACP stream", `Wards` and `Source` links (`app/links.ts`), and the narrow "Open menu" toggle. `LoadControls` keeps its labels `Sample` and `Format`. Old `.load-controls` and `.summary` markup is replaced; `SessionSummary` keeps its heading id, `ProvenanceBadge`, `formatText` and `countsText`.
+    - Tests: `[10.10]` the file input is visually hidden and its label is a button-like element; `[10.11]` after loading a sample the Sample select value equals the sample id, and for a dropped file it is empty; `[10.7]` provenance, format and counts are in the header; `[11.3]` every control has a name; links have the right `href`; the narrow toggle and the group are both in the DOM; `aria-expanded` follows the toggle.
+    - _Requirements: 10.7, 10.10, 10.11, 11.3_
+  - [ ] 27.2 Welcome panel and drop target
+    - `Welcome` as designed; `is-empty` class; the overlay is not rendered while the Welcome panel is shown.
+    - Tests: `[1.12]` "Open the Incident" loads the same result as choosing the sample; "Open a log file" is a real file control; other samples are listed with provenance; `is-empty` is set before a load and cleared after; drag-over adds the active class (and the existing overlay test still holds with a session open).
+    - _Requirements: 1.6, 3.3, 10.10, 11.4_
+
+- [ ] 28. Timeline chips and jump group (10.9, 10.11, 4.4, 4.6, 4.7, 10.5)
+  - [ ] 28.1 Chip Marker, turn rules, gap ticks and the jump group
+    - `SLOT_PITCH = 128`, the lane token, the `Marker` component with icon, order, actor icon with hidden word, Short label, state words, `moment` tag slot; turn boundaries as rules with "turn N" labels; gap ticks with icon and words; the transitions on Cursor and selection in the `no-preference` block; the segmented jump group with `kbd` hints and the one-row icon version at narrow widths (accessible names unchanged).
+    - Tests: `[10.11]` each chip has an icon, `.marker-top` with the order, `.marker-kind` with the Short label; `[4.4]` cursor and selected classes coexist on one chip and the state words are `cursor` and `selected`; `[4.6]` unrecognized and request chips differ by class and icon; `[4.7]` unresolved shows `open`; `[11.7]` no chip text is a bare letter; the existing keyboard, pointer and virtualisation tests pass with the new pitch; `[13.11]` the jump group exposes four buttons with names.
+    - _Requirements: 4.4, 4.6, 4.7, 10.5, 10.9, 10.11, 11.7_
+
+- [ ] 29. The Moment and the deep link (10.12, 12.7)
+  - [ ] 29.1 Moment callout and `?sample=&event=`
+    - `moment` on `SampleInfo` (from Core's `moment`; null for Autopsy samples), `momentEvent` in the view model, the callout with "Go to it", the `moment` tag on the chip, `parseDeepLink`, the once-only read in `App`, and the notice for an unknown sample id.
+    - Tests: `[10.12]` the Incident shows "The moment: the .gitignore write that adds /.kiro/", "Go to it" puts the Cursor and selection on the tool call whose Source pointer is the Moment's and the chip carries the tag; a sample without a Moment shows no callout; `parseDeepLink` accepts, trims nothing, and rejects empty, repeated, over-long and non-string input; `[10.12]` `?sample=incident-gitignore&event=tool-0004` opens with the Cursor on that Event; an unknown event id leaves the Cursor on the first Event; an unknown sample id shows a notice; the URL is read once (a rerender does not reload). `P-26 [10.12]` for any query string `parseDeepLink` never throws and returns only strings of at most 200 characters or null.
+    - _Requirements: 10.12, 12.7_
+
+- [ ] 30. Drawer header, fields and source block (10.13, 6.3, 6.14)
+  - [ ] 30.1 Tokenizer and copy button
+    - `session/tokenize.ts` and `CopyButton`, with the scanner allowance for `clipboard` in that file only.
+    - Tests: `P-27 [6.3, 10.13]` for any string the runs concatenate to the input, never throw, and are linear (a 1 MB line finishes inside a time budget measured in the test with a generous bound); keys and values get different classes in a sample record; a non-JSON line is one plain run; `[10.13]` the copy button writes the exact raw text (the clipboard is stubbed in the test) and reports success or failure; the scanner test allows `clipboard` in `CopyButton.tsx` and flags it anywhere else.
+    - _Requirements: 6.3, 6.14, 10.13_
+  - [ ] 30.2 Drawer header and field list
+    - Header with kind icon, order, Short label as `h2#drawer-heading` (`#13 write .gitignore`), actor and decider as words with icons; the two-column definition list (tool, target, outcome, decider, time or "time unknown", Source pointer); the Source record block built from tokens.
+    - Tests: update the heading expectation in `drawer.test.tsx` to `#order <Short label>`; `[10.13]` the field list has the labelled values for a tool call, a request and an outcome; `[6.6]` an unknown decider never reads as user or policy; `[6.14]` hostile text renders as text in the new block; the raw text of the block equals the line from `lineAt`.
+    - _Requirements: 6.1, 6.3, 6.5, 6.6, 6.14, 10.13_
+
+- [ ] 31. Decision trail, issues and responsive layout (10.1 to 10.8, 7.3)
+  - [ ] 31.1 Rows, panels and the body grid
+    - Trail rows with decider icon and word, answer tone and the violet hatched "nobody could answer" tone; issue rows with icons; panel headers; the 1100 px grid with the app as tall as the window and panels scrolling inside; the stacked layout below 1100 px; the narrow top bar and jump row; the empty-state layout.
+    - Tests: `[7.3]` rows still show request, answer, gated tool and decider as words; `[11.7]` unresolved and cancelled rows say so in words; `[10.4]` the DOM holds the same controls and regions at any width (no `matchMedia`, no `innerWidth`); the 44 px target rule still holds (`checkTarget`); the raw view still wraps (`checkRawWrap`).
+    - _Requirements: 7.3, 10.1 to 10.8, 11.7_
+
+- [ ] 32. Smoke test and screenshots (10.14, 13.12)
+  - [ ] 32.1 Extend `e2e/smoke.spec.ts`
+    - Keep the 1280x800 and 390x844 checks (updated for the new controls). Add the screenshot run of 10.14: empty state, Incident with the Cursor on the Moment, and the tour with a permission request selected, at 1920x1080, 1536x864 (device scale 1.25), 2560x1440 and 390x844, into `test-results/screens/`. Check no horizontal scroll at each size and that the Cursor Marker is inside the viewport. Update `e2e.test.ts` repo check for the new file names.
+    - _Requirements: 10.14, 13.12_
+
+- [ ] 33. Final checkpoint
+  - Run root `npm test`, `npm run build`, `npm run check:dist -w apps/autopsy`, `npm run scan -- --all` and `npm run e2e:smoke -w apps/autopsy`. Look at the saved screenshots. Update `MANUAL_CHECKLIST.md` for the new controls. Confirm no file or token comes from `apps/wards`.
+
 ## Notes
 
 - Tasks 1 to 6 are done. Tasks 7 to 11, 13 to 17 and 20 can start in order of the dependency graph, because the Core exports they use are on the branch. Only the parts that need `lineAt` (replay-core 29a) or `DeciderBasis` (replay-core 29c) wait: P-1 in 9.3, the raw record view in 15.1 and 16.1, and `deciders.ts` in 8.3. Task 12 and 23 are checkpoints.
@@ -288,7 +358,17 @@ Rules for every task:
     { "id": 16, "tasks": ["17.2", "18.1", "19.1", "19.2", "22.1", "22.2"] },
     { "id": 17, "tasks": ["21.1"] },
     { "id": 18, "tasks": ["22.3"] },
-    { "id": 19, "tasks": ["23"] }
+    { "id": 19, "tasks": ["23"] },
+    { "id": 20, "tasks": ["24.1"] },
+    { "id": 21, "tasks": ["24.2", "25.1"] },
+    { "id": 22, "tasks": ["26.1"] },
+    { "id": 23, "tasks": ["27.1"] },
+    { "id": 24, "tasks": ["27.2", "28.1"] },
+    { "id": 25, "tasks": ["29.1", "30.1"] },
+    { "id": 26, "tasks": ["30.2"] },
+    { "id": 27, "tasks": ["31.1"] },
+    { "id": 28, "tasks": ["32.1"] },
+    { "id": 29, "tasks": ["33"] }
   ]
 }
 ```
