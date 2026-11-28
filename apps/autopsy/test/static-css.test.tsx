@@ -4,8 +4,13 @@ import { render } from '@testing-library/preact';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/app/App';
 import {
+  checkBans,
   checkContrast,
   checkFocus,
+  checkFocusRing,
+  checkIndependence,
+  checkSurfaces,
+  checkTokenUse,
   checkMotion,
   checkRawWrap,
   checkTarget,
@@ -64,6 +69,65 @@ describe('static CSS', () => {
     expect(checkContrast(':root { --pair-text-x: #777777 #888888; }')).not.toEqual([]);
     expect(checkContrast(':root { --pair-indicator-x: #999999 #ffffff; }')).not.toEqual([]);
     expect(checkContrast(':root { --pair-text-x: #767676 #ffffff; }')).toEqual([]);
+  });
+});
+
+describe('visual system', () => {
+  it('[10.9] app.css has no gradient, glow, filter, one-sided bar, colour literal or stray font', () => {
+    expect(checkBans(app)).toEqual([]);
+  });
+  it('[10.9] checkBans fails on each banned pattern', () => {
+    expect(checkBans('a { background: linear-gradient(red, blue); }')).not.toEqual([]);
+    expect(checkBans('a { background: repeating-linear-gradient(red, blue); }')).not.toEqual([]);
+    expect(checkBans('a { box-shadow: 0 0 8px var(--x); }')).not.toEqual([]);
+    expect(checkBans('a { box-shadow: inset 0 -4px 0 var(--x), 0 0 6px var(--y); }')).not.toEqual([]);
+    expect(checkBans('a { backdrop-filter: blur(2px); }')).not.toEqual([]);
+    expect(checkBans('a { filter: blur(2px); }')).not.toEqual([]);
+    expect(checkBans('a { border-left: 4px solid var(--x); }')).not.toEqual([]);
+    expect(checkBans('a { border-bottom-width: 3px; }')).not.toEqual([]);
+    expect(checkBans('a { color: #123456; }')).not.toEqual([]);
+    expect(checkBans('a { color: rgb(1, 2, 3); }')).not.toEqual([]);
+    expect(checkBans('a { font-family: Georgia; }')).not.toEqual([]);
+  });
+  it('[10.9] checkBans passes a crisp shadow, a 1px side border, tokens and the font tokens', () => {
+    expect(checkBans('a { box-shadow: inset 0 -4px 0 var(--x); border-left: 1px dashed var(--y); font-family: var(--font-mono); color: var(--c); }')).toEqual([]);
+  });
+  it('[10.9] every var() in app.css is a token that tokens.css defines', () => {
+    expect(checkTokenUse(app, tokens)).toEqual([]);
+    expect(checkTokenUse('a { color: var(--missing); }', tokens)).toEqual(['unknown token --missing']);
+  });
+  it('[10.9] no style file mentions wards, and the check fails when one does', () => {
+    expect(checkIndependence(app)).toEqual([]);
+    expect(checkIndependence(tokens)).toEqual([]);
+    expect(checkIndependence('/* copied from apps/wards */')).not.toEqual([]);
+  });
+  it('[11.2] the focus ring is a 2px accent outline with a 2px offset', () => {
+    expect(checkFocusRing(app)).toEqual([]);
+    expect(checkFocusRing(':focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }')).not.toEqual([]);
+    expect(checkFocusRing(':focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }')).not.toEqual([]);
+    expect(checkFocusRing(':focus-visible { outline: 2px solid var(--color-accent); outline-offset: 0; }')).not.toEqual([]);
+  });
+  it('[10.10] selection, caret, scrollbar, placeholder and controls are themed', () => {
+    expect(checkSurfaces(app)).toEqual([]);
+    expect(checkSurfaces('a { color: red; }').length).toBeGreaterThanOrEqual(5);
+  });
+  it('[10.9] tokens.css defines one accent and a tone with fill, line and ink for each kind of Marker', () => {
+    const names = ['call', 'result', 'ask', 'accept', 'reject', 'nobody', 'hook', 'say', 'unrec'];
+    for (const n of names) for (const part of ['fill', 'line', 'ink']) expect(tokens).toContain(`--tone-${n}-${part}:`);
+    expect(tokens.match(/--color-accent:/g)?.length).toBe(1);
+    expect(tokens).toContain('color-scheme: light');
+  });
+  it('[10.9] every tone has a text pair and an indicator pair in the contrast list', () => {
+    const names = readPairs(tokens).map((p) => p.name);
+    for (const n of ['call', 'result', 'ask', 'accept', 'reject', 'nobody', 'hook', 'say', 'unrec']) {
+      expect(names).toContain(`--pair-text-tone-${n}`);
+      expect(names).toContain(`--pair-indicator-tone-${n}`);
+    }
+    expect(names).toContain('--pair-indicator-accent');
+    expect(names).toContain('--pair-text-on-accent');
+  });
+  it('[10.9] the root type size scales with the browser setting', () => {
+    expect(app).toMatch(/html\s*\{[^}]*font-size:\s*93\.75%/);
   });
 });
 

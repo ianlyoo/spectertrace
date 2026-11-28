@@ -147,3 +147,68 @@ export function checkContrast(tokens: string): string[] {
   if (pairs.length === 0) return ['no contrast pairs'];
   return pairs.filter((p) => contrast(p.fg, p.bg) < p.min).map((p) => `${p.name} ${contrast(p.fg, p.bg).toFixed(2)} < ${p.min}`);
 }
+
+/** 10.9: the visual-system bans. `css` is app.css; colours belong in tokens.css only. */
+export function checkBans(css: string): string[] {
+  const problems: string[] = [];
+  const rules = parseRules(css);
+  for (const r of rules) {
+    const where = `"${r.selector}"`;
+    if (/gradient\s*\(/.test(r.body)) problems.push(`gradient in ${where}`);
+    if (/(^|[;\s])(backdrop-filter|filter)\s*:/.test(r.body)) problems.push(`filter in ${where}`);
+    for (const m of r.body.matchAll(/box-shadow\s*:\s*([^;]+)/g)) {
+      for (const one of m[1]!.split(/,(?![^(]*\))/)) {
+        const parts = one.replace(/\binset\b/, '').trim().split(/\s+/);
+        const blur = parts[2] ?? '0';
+        if (!/^0(px)?$/.test(blur)) problems.push(`blurred box-shadow in ${where}`);
+      }
+    }
+    for (const m of r.body.matchAll(/border-(left|right|top|bottom)\s*:\s*(\d+(?:\.\d+)?)px/g)) {
+      if (Number(m[2]) > 1) problems.push(`one-sided border wider than 1px in ${where}`);
+    }
+    for (const m of r.body.matchAll(/border-(left|right|top|bottom)-width\s*:\s*(\d+(?:\.\d+)?)px/g)) {
+      if (Number(m[2]) > 1) problems.push(`one-sided border wider than 1px in ${where}`);
+    }
+    if (/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/.test(r.body)) problems.push(`colour literal in ${where}`);
+    const family = /font-family\s*:\s*([^;]+)/.exec(r.body)?.[1]?.trim();
+    if (family !== undefined && !/^var\(--font-(body|mono)\)$/.test(family)) problems.push(`font-family outside tokens in ${where}`);
+  }
+  return problems;
+}
+
+/** 11.2, 10.10: the focus ring is a 2 px accent outline with a 2 px offset. */
+export function checkFocusRing(css: string): string[] {
+  const fv = parseRules(css).filter((r) => /:focus-visible/.test(r.selector) && !/:focus-within|\.|\[/.test(r.selector.replace(/:focus-visible/g, '')));
+  const ok = fv.some(
+    (r) =>
+      /outline\s*:\s*(var\(--size-ring\)|2px)\s+solid\s+var\(--color-accent\)/.test(r.body) && /outline-offset\s*:\s*2px/.test(r.body),
+  );
+  return ok ? [] : ['focus ring is not 2px solid accent with offset 2px'];
+}
+
+/** 10.10: browser surfaces are themed. */
+export function checkSurfaces(css: string): string[] {
+  const problems: string[] = [];
+  const all = parseRules(css);
+  const has = (selector: RegExp, prop: RegExp) => all.some((r) => selector.test(r.selector) && prop.test(r.body));
+  if (!has(/::selection/, /background/)) problems.push('no ::selection');
+  if (!has(/::placeholder/, /color/)) problems.push('no ::placeholder');
+  if (!has(/^body$|^:root$|^html$/, /caret-color/)) problems.push('no caret-color');
+  if (!has(/::-webkit-scrollbar-thumb|^body$|^html$/, /scrollbar-color|background/)) problems.push('no scrollbar theme');
+  if (!has(/^button/, /appearance\s*:\s*none/)) problems.push('buttons keep the native look');
+  if (!has(/^button|select/, /appearance\s*:\s*none/)) problems.push('selects keep the native look');
+  return problems;
+}
+
+/** 10.9: a style file of Autopsy never names the other app. */
+export function checkIndependence(css: string): string[] {
+  return /wards/i.test(css) ? ['a style file mentions wards'] : [];
+}
+
+/** 10.9: colours are defined in tokens.css only, and every `var(--x)` in app.css resolves. */
+export function checkTokenUse(css: string, tokens: string): string[] {
+  const props = customProps(tokens);
+  const problems: string[] = [];
+  for (const m of css.matchAll(/var\((--[\w-]+)/g)) if (!props.has(m[1]!)) problems.push(`unknown token ${m[1]}`);
+  return [...new Set(problems)];
+}

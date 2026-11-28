@@ -260,11 +260,11 @@ Rules for every task:
 
 This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual system"). Behaviour, accessible names and the keyboard model do not change. Each task keeps root `npm test` and `npm run scan -- --all` green and ends in one commit named `autopsy task NN: ...` (this pass overrides rule 5 above, because the maintainer asked for one commit per task). No file is copied from `apps/wards`. Tests that name a changed text (the Marker glyph state, the Drawer heading, the focus width, the clipboard ban) are updated in the task that changes the text, and the change is listed in the task notes.
 
-- [ ] 24. Tokens, base surface and CSS checks (10.9, 10.10)
-  - [ ] 24.1 Rewrite `tokens.css` and the base of `app.css`
+- [x] 24. Tokens, base surface and CSS checks (10.9, 10.10)
+  - [x] 24.1 Rewrite `tokens.css` and the base of `app.css`
     - Palette, tones, accent, type scale, spacing, motion tokens and the contrast pair list (every tone ink on fill at 4.5:1, every tone line on bg at 3:1, accent, focus ring, muted, link). Root font size `93.75%`. Themed `::selection`, `caret-color`, `accent-color`, scrollbars, `::placeholder`, `color-scheme: light`, focus ring (2 px accent, offset 2 px), tabular numerals class. The hatch pattern as a data-URI token. Keep every selector the components use today working; the new component styles come with their tasks.
     - _Requirements: 10.9, 10.10, 11.2, 11.6_
-  - [ ] 24.2 CSS checks and tests
+  - [x] 24.2 CSS checks and tests
     - Add to `test/support/css-checks.ts`: `checkBans` (no `gradient(`, no blurred `box-shadow`, no `filter`/`backdrop-filter`, no one-sided border wider than 1 px, no colour literal in `app.css`, no `font-family` outside tokens), `checkFocusRing` (2 px, accent, offset 2 px), `checkSurfaces` (selection, caret, scrollbar, placeholder present), `checkIndependence` (no `wards` in a style file). Tests `[10.9]`, `[10.10]` run them on the real files and fail on defective strings. Update the contrast test list for the new pairs.
     - _Requirements: 10.9, 10.10, 11.2, 11.6_
 

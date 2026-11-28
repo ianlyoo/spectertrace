@@ -1,7 +1,9 @@
 /*
- * Design tokens. All colours used by app.css come from here.
+ * Autopsy design tokens: the only place a colour, size step or font is defined (10.9).
+ * Light theme only. One accent (vermilion "evidence tag"), used for the Cursor ring, the selected
+ * underline, the focus ring, the Moment tag and the drag-over border, and for nothing else.
  *
- * Contrast pair list (Requirement 11.6): the custom properties named
+ * Contrast pair list (Requirements 10.9 and 11.6): the custom properties named
  * --pair-text-* and --pair-indicator-* below are read by the contrast test.
  * Each value is "<foreground hex> <background hex>", six-digit hex only.
  * --pair-text-* must reach 4.5:1, --pair-indicator-* must reach 3:1.
@@ -9,39 +11,101 @@
  * tokens above them.
  */
 :root {
-  --color-bg: #ffffff;
-  --color-surface: #f4f6f8;
-  --color-text: #1a1a1a;
-  --color-text-muted: #4a4f55;
-  --color-link: #0b4f9c;
-  --color-border: #6b7280;
-  --color-focus: #0b4f9c;
-  --color-notice-bg: #fff4d6;
-  --color-notice-text: #3d2c00;
-  --color-banner-bg: #1a1a1a;
-  --color-banner-text: #ffffff;
+  color-scheme: light;
 
-  --size-target: 44px;
-  --size-side-column: 380px;
-  --size-timeline-toolbar: 44px;
-  --size-timeline-lane: 96px;
-  --size-gap: 12px;
-  --size-pad: 12px;
-  --size-focus-width: 3px;
-  --size-focus-offset: 2px;
+  --color-bg: #fcfcfb;
+  --color-panel: #f0f2f5;
+  --color-hairline: #d3d8df;
+  --color-line: #7d8795;
+  --color-text: #16191d;
+  --color-muted: #565e6a;
+  --color-link: #1d4f91;
+  --color-accent: #c8340a;
+  --color-on-accent: #ffffff;
+  --color-accent-tint: #f9d9cd;
+
+  --tone-call-fill: #e8effa;
+  --tone-call-line: #4a6fb0;
+  --tone-call-ink: #1c3f7a;
+  --tone-result-fill: #eceff3;
+  --tone-result-line: #6b7a8d;
+  --tone-result-ink: #2f3b4a;
+  --tone-ask-fill: #fdf1d6;
+  --tone-ask-line: #a8730a;
+  --tone-ask-ink: #5c3d00;
+  --tone-accept-fill: #e3f4e8;
+  --tone-accept-line: #2e7d4f;
+  --tone-accept-ink: #14502f;
+  --tone-reject-fill: #fbe6e4;
+  --tone-reject-line: #b3362d;
+  --tone-reject-ink: #7a1d17;
+  --tone-nobody-fill: #efe8fb;
+  --tone-nobody-line: #6d4bb5;
+  --tone-nobody-ink: #43287f;
+  --tone-hook-fill: #e0f3f2;
+  --tone-hook-line: #1f7a78;
+  --tone-hook-ink: #0e4d4b;
+  --tone-say-fill: #f1f1f0;
+  --tone-say-line: #7b8088;
+  --tone-say-ink: #3a3f45;
+  --tone-unrec-fill: #f7f7f6;
+  --tone-unrec-line: #6b7280;
+  --tone-unrec-ink: #3a3f45;
+
+  --hatch-nobody: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7'%3E%3Cpath d='M-1 1l2-2M0 7l7-7M6 8l2-2' stroke='%23d3c6f0' stroke-width='1'/%3E%3C/svg%3E");
+
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --step--1: 0.833rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.44rem;
+  --step-3: 1.728rem;
 
-  --pair-text-body: #1a1a1a #ffffff;
-  --pair-text-body-surface: #1a1a1a #f4f6f8;
-  --pair-text-muted: #4a4f55 #ffffff;
-  --pair-text-muted-surface: #4a4f55 #f4f6f8;
-  --pair-text-link: #0b4f9c #ffffff;
-  --pair-text-link-surface: #0b4f9c #f4f6f8;
-  --pair-text-notice: #3d2c00 #fff4d6;
-  --pair-text-banner: #ffffff #1a1a1a;
-  --pair-indicator-focus: #0b4f9c #ffffff;
-  --pair-indicator-focus-surface: #0b4f9c #f4f6f8;
-  --pair-indicator-border: #6b7280 #ffffff;
-  --pair-indicator-border-surface: #6b7280 #f4f6f8;
+  --size-target: 44px;
+  --size-topbar: 56px;
+  --size-lane: 104px;
+  --size-side-column: 400px;
+  --size-icon: 16px;
+  --size-ring: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --motion-fast: 150ms;
+  --motion-slow: 200ms;
+
+  --pair-text-body: #16191d #fcfcfb;
+  --pair-text-body-panel: #16191d #f0f2f5;
+  --pair-text-muted: #565e6a #fcfcfb;
+  --pair-text-muted-panel: #565e6a #f0f2f5;
+  --pair-text-link: #1d4f91 #fcfcfb;
+  --pair-text-link-panel: #1d4f91 #f0f2f5;
+  --pair-text-on-accent: #ffffff #c8340a;
+  --pair-text-selection: #16191d #f9d9cd;
+  --pair-text-nobody-hatch: #43287f #d3c6f0;
+  --pair-text-accent: #c8340a #fcfcfb;
+  --pair-indicator-accent: #c8340a #fcfcfb;
+  --pair-indicator-accent-panel: #c8340a #f0f2f5;
+  --pair-indicator-line: #7d8795 #fcfcfb;
+  --pair-indicator-line-panel: #7d8795 #f0f2f5;
+  --pair-text-tone-call: #1c3f7a #e8effa;
+  --pair-indicator-tone-call: #4a6fb0 #fcfcfb;
+  --pair-text-tone-result: #2f3b4a #eceff3;
+  --pair-indicator-tone-result: #6b7a8d #fcfcfb;
+  --pair-text-tone-ask: #5c3d00 #fdf1d6;
+  --pair-indicator-tone-ask: #a8730a #fcfcfb;
+  --pair-text-tone-accept: #14502f #e3f4e8;
+  --pair-indicator-tone-accept: #2e7d4f #fcfcfb;
+  --pair-text-tone-reject: #7a1d17 #fbe6e4;
+  --pair-indicator-tone-reject: #b3362d #fcfcfb;
+  --pair-text-tone-nobody: #43287f #efe8fb;
+  --pair-indicator-tone-nobody: #6d4bb5 #fcfcfb;
+  --pair-text-tone-hook: #0e4d4b #e0f3f2;
+  --pair-indicator-tone-hook: #1f7a78 #fcfcfb;
+  --pair-text-tone-say: #3a3f45 #f1f1f0;
+  --pair-indicator-tone-say: #7b8088 #fcfcfb;
+  --pair-text-tone-unrec: #3a3f45 #f7f7f6;
+  --pair-indicator-tone-unrec: #6b7280 #fcfcfb;
 }

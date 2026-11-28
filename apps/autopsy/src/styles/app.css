@@ -1,3 +1,9 @@
+/*
+ * Autopsy styles. Colours, type steps, spacing and motion come from tokens.css only (10.9).
+ * Sections: 1 base and browser surfaces, 2 shell, 3 top bar, 4 timeline, 5 drawer, 6 side panels.
+ */
+
+/* 1. Base and browser surfaces (10.10) */
 *,
 *::before,
 *::after {
@@ -5,7 +11,9 @@
 }
 
 html {
+  font-size: 93.75%;
   scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -13,8 +21,38 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-body);
+  font-size: var(--step-0);
   line-height: 1.5;
   overflow-x: hidden;
+  caret-color: var(--color-accent);
+  accent-color: var(--color-accent);
+  scrollbar-color: var(--color-line) var(--color-panel);
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: var(--color-accent-tint);
+  color: var(--color-text);
+}
+
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-panel);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border: 2px solid var(--color-panel);
+  border-radius: 6px;
 }
 
 a {
@@ -22,16 +60,35 @@ a {
 }
 
 h1,
-h2 {
-  margin: 0 0 var(--size-gap);
+h2,
+h3,
+h4 {
+  margin: 0;
+  line-height: 1.25;
 }
 
 h1 {
-  font-size: 1.25rem;
+  font-size: var(--step-1);
 }
 
 h2 {
-  font-size: 1.05rem;
+  font-size: var(--step-1);
+}
+
+h3 {
+  font-size: var(--step-0);
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
+}
+
+.num,
+.marker-top,
+.counts {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Touch targets: one rule, both widths (10.5). */
@@ -50,21 +107,21 @@ input[type='file'],
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 var(--size-pad);
+  padding: 0 var(--space-3);
 }
 
-/* One focus rule (11.2). */
+/* One focus rule (11.2): accent, 2 px, offset 2 px. */
 :focus-visible {
-  outline: var(--size-focus-width) solid var(--color-focus);
-  outline-offset: var(--size-focus-offset);
+  outline: var(--size-ring) solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* Skip links stay in the DOM and on screen order, hidden until focused. */
 .skip-links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--size-gap);
-  padding: 0 var(--size-pad);
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
 }
 
 .skip-links a:not(:focus) {
@@ -92,6 +149,44 @@ input[type='file'],
   white-space: nowrap;
 }
 
+/* Buttons are drawn here, never by the browser (10.10). */
+button,
+select {
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  padding: 0 var(--space-3);
+  cursor: pointer;
+  appearance: none;
+}
+
+button:hover,
+select:hover {
+  background: var(--color-panel);
+}
+
+button.primary {
+  background: var(--color-text);
+  color: var(--color-bg);
+  border-color: var(--color-text);
+}
+
+button[aria-disabled='true'] {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+kbd {
+  font-size: var(--step--1);
+  color: var(--color-muted);
+  background: var(--color-panel);
+  border: 1px solid var(--color-hairline);
+  border-radius: 3px;
+  padding: 0 var(--space-1);
+}
+
 /* Page grid: one grid, one breakpoint (10.1 to 10.4). */
 .app {
   display: grid;
@@ -106,10 +201,10 @@ input[type='file'],
 .app-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--size-gap);
-  padding: var(--size-pad);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .app-header > * {
@@ -121,13 +216,13 @@ input[type='file'],
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--size-gap);
+  gap: var(--space-3);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .summary {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .notice-area {
@@ -136,9 +231,9 @@ input[type='file'],
 
 .notice {
   margin: 0;
-  padding: var(--size-pad);
-  background: var(--color-notice-bg);
-  color: var(--color-notice-text);
+  padding: var(--space-3);
+  background: var(--tone-ask-fill);
+  color: var(--tone-ask-ink);
   overflow-wrap: anywhere;
 }
 
@@ -146,15 +241,15 @@ input[type='file'],
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--size-gap);
-  padding: 0 var(--size-pad);
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
 }
 
 .app-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--size-gap);
-  padding: var(--size-pad);
+  gap: var(--space-3);
+  padding: var(--space-3);
   min-width: 0;
 }
 
@@ -164,9 +259,9 @@ input[type='file'],
 
 .panel {
   min-width: 0;
-  padding: var(--size-pad);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  padding: var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
   overflow: auto;
 }
 
@@ -174,7 +269,7 @@ input[type='file'],
   position: sticky;
   top: 0;
   z-index: 1;
-  min-height: calc(var(--size-timeline-toolbar) + var(--size-timeline-lane));
+  min-height: calc(var(--size-target) + var(--size-lane));
   background: var(--color-bg);
 }
 
@@ -187,7 +282,7 @@ input[type='file'],
 .side {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--size-gap);
+  gap: var(--space-3);
   min-width: 0;
   align-content: start;
 }
@@ -248,8 +343,8 @@ input[type='file'],
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-banner-bg);
-  color: var(--color-banner-text);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-size: 1.5rem;
   opacity: 0.92;
 }
@@ -260,7 +355,7 @@ input[type='file'],
 
 /* Timeline (task 14). Colour is a secondary cue: kind and state are also text and shape. */
 .timeline-scroll {
-  height: var(--size-timeline-lane);
+  height: var(--size-lane);
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -269,17 +364,17 @@ input[type='file'],
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--size-gap);
-  min-height: var(--size-timeline-toolbar);
+  gap: var(--space-3);
+  min-height: var(--size-target);
 }
 
 .jump-toolbar button[aria-disabled='true'] {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
   border-style: dashed;
 }
 
 .jump-note {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .marker-hit,
@@ -298,7 +393,7 @@ input[type='file'],
   font-size: 0.7rem;
   line-height: 1.2;
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-line);
   cursor: pointer;
   overflow: hidden;
 }
@@ -308,7 +403,7 @@ input[type='file'],
 }
 
 .marker.is-selected {
-  background: var(--color-surface);
+  background: var(--color-panel);
   box-shadow: inset 0 -6px 0 var(--color-text);
 }
 
@@ -371,34 +466,28 @@ input[type='file'],
   align-items: center;
   justify-content: center;
   font-size: 0.7rem;
-  color: var(--color-text-muted);
-  border-left: 1px dashed var(--color-border);
-  border-right: 1px dashed var(--color-border);
+  color: var(--color-muted);
+  border-left: 1px dashed var(--color-line);
+  border-right: 1px dashed var(--color-line);
   writing-mode: vertical-rl;
   cursor: pointer;
 }
 
 .timeline-empty {
   margin: 0;
-  padding: var(--size-pad);
-  color: var(--color-text-muted);
-}
-
-kbd {
-  font-family: var(--font-mono);
-  border: 1px solid var(--color-border);
-  padding: 0 4px;
+  padding: var(--space-3);
+  color: var(--color-muted);
 }
 
 .facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 2px var(--size-gap);
+  gap: 2px var(--space-3);
   margin: 0;
 }
 
 .facts dt {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 .facts dd {
@@ -407,8 +496,9 @@ kbd {
 }
 
 .decider {
-  border-left: 4px solid var(--color-border);
-  padding-left: var(--size-pad);
+  background: var(--color-panel);
+  border: 1px solid var(--color-hairline);
+  padding: var(--space-2) var(--space-3);
 }
 
 .roving {
@@ -422,8 +512,8 @@ kbd {
   gap: 2px;
   box-sizing: border-box;
   height: 100%;
-  padding: 2px var(--size-pad);
-  border-bottom: 1px solid var(--color-border);
+  padding: 2px var(--space-3);
+  border-bottom: 1px solid var(--color-line);
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: 0.85rem;
@@ -431,8 +521,8 @@ kbd {
 }
 
 .roving-row[aria-current='true'] {
-  background: var(--color-surface);
-  border-left: 4px solid var(--color-text);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 
 .row-title {
@@ -440,7 +530,7 @@ kbd {
 }
 
 .trail-counts {
-  margin: 0 0 var(--size-gap);
+  margin: 0 0 var(--space-3);
 }
 
 /* Long option text must not widen the page (10.4). */
