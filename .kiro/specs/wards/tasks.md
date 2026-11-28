@@ -359,8 +359,8 @@ Rules for every task:
   - [x] 39.1 Move Golf state into `AppState.golf`; per-hole text and kept attempts; the table resets per hole
     - _Requirements: 14.8, 14.9_
 
-- [ ] 40. Rule syntax reference (design 7.3; 3.14, 14.10)
-  - [ ] 40.1 `model/syntax.ts`, `SyntaxHelp`, placeholder, a test that parses the examples
+- [x] 40. Rule syntax reference (design 7.3; 3.14, 14.10)
+  - [x] 40.1 `model/syntax.ts`, `SyntaxHelp`, placeholder, a test that parses the examples
     - _Requirements: 3.14, 14.10_
 
 - [ ] 41. The Incident notice (design 5.1; 10.11, 4.11)

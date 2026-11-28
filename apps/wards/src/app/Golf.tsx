@@ -54,7 +54,7 @@ export function Golf({ golf, dispatch }: GolfProps) {
       <div class="golf-layout">
         <div class="golf-left">
           <HoleChooser entries={GOLF_ENTRIES} current={hole} onChoose={(id) => dispatch({ type: 'golfChoose', hole: id })} best={best} />
-          <RuleEditor candidate={candidate} text={text} onText={(next) => dispatch({ type: 'golfText', hole, text: next })} label={GOLF_EDITOR_LABEL} />
+          <RuleEditor candidate={candidate} text={text} onText={(next) => dispatch({ type: 'golfText', hole, text: next })} label={GOLF_EDITOR_LABEL} syntaxOpen />
           <button type="button" class="target golf-keep" onClick={keep}>
             Keep this attempt
           </button>

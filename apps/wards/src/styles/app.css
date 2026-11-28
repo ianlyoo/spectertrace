@@ -493,6 +493,59 @@ button.target.tab[aria-current='page'] {
   color: var(--color-text);
 }
 
+/* The quick reference and the "checked against" disclosure (3.14, 3.4a): small, inside the panel footer. */
+.syntax-help summary,
+.checked-against summary {
+  min-height: 28px;
+  color: var(--color-text);
+}
+
+.checked-against summary {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.syntax-fields {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.syntax-fields > div {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr);
+  gap: 8px;
+}
+
+.syntax-fields dt,
+.syntax-fields dd {
+  margin: 0;
+}
+
+.syntax-fields dt {
+  color: var(--color-text);
+}
+
+.syntax-note,
+.syntax-winner {
+  margin: 6px 0 2px;
+}
+
+.syntax-help .snippet {
+  margin: 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--size-radius);
+  color: var(--color-text);
+}
+
+.checked-against p {
+  margin: 2px 0 4px;
+  overflow-wrap: anywhere;
+}
+
 .copy-list .rule-list {
   display: grid;
   gap: 10px;

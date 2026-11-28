@@ -3,6 +3,8 @@ import type { ComponentChildren } from 'preact';
 import type { Candidate, RuleEntry } from '../rules/candidate';
 import { Icon } from './icons';
 import { RuleList } from './RuleList';
+import { SyntaxHelp } from './SyntaxHelp';
+import { RULES_PLACEHOLDER } from '../model/syntax';
 
 export interface RuleEditorProps {
   readonly candidate: Candidate;
@@ -12,6 +14,8 @@ export interface RuleEditorProps {
   readonly renderCopy?: (entry: RuleEntry) => ComponentChildren;
   // The visible label. Absent: "Rule set A (permissions.yaml)".
   readonly label?: string;
+  // The "Rule syntax" disclosure starts open (Permission Golf).
+  readonly syntaxOpen?: boolean;
 }
 
 // The character range of line `line` (1-based) in `text`, without its line break.
@@ -41,7 +45,7 @@ export function countText(candidate: Candidate): string {
 
 // A panel with a header (badge, label, live count), a text area with a line-number gutter, and a footer with Core's
 // reading of the text (3.1 to 3.10). Wards does not judge the text.
-export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleEditorProps) {
+export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxOpen = false }: RuleEditorProps) {
   const area = useRef<HTMLTextAreaElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
   const { name } = candidate;
@@ -84,6 +88,7 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleE
           class="rule-text"
           wrap="off"
           value={text}
+          placeholder={RULES_PLACEHOLDER}
           onInput={(e) => onText(e.currentTarget.value)}
           onScroll={(e) => {
             if (gutter.current !== null) gutter.current.scrollTop = e.currentTarget.scrollTop;
@@ -143,6 +148,7 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleE
             <RuleList candidate={candidate} {...(renderCopy === undefined ? {} : { renderCopy })} />
           </details>
         )}
+        <SyntaxHelp open={syntaxOpen} />
       </div>
     </div>
   );
