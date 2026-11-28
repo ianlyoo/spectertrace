@@ -183,11 +183,11 @@ Rules for every task:
     - P-W13 (DOM half) `[4.3, 4.12]` for any hostile rule text and rule list content, the rendered editor, errors and list contain it as text and add no element.
     - _Requirements: 3.1, 3.4 to 3.9, 4.3, 6.7, 9.2, 9.3, 11.9_
 
-- [ ] 16. Results table components (START NOW; takes a `View` as a prop)
-  - [ ] 16.1 Add `ResultsTable`, `ResultRow`, `VerdictCell`, `Summary`
+- [x] 16. Results table components (START NOW; takes a `View` as a prop)
+  - [x] 16.1 Add `ResultsTable`, `ResultRow`, `VerdictCell`, `Summary`
     - A real `<table>` with column headers: Request, A, B, and "Recorded in the log" when `view.hasRecorded`; the request in plain words with the source pointer as small text; each verdict cell with the label, glyph, border class, and a "why" disclosure button (`aria-expanded`) that holds the deciding rule, the reason and the flags; a "differs" badge on differing rows; the point row's marker line; the single "outcome unknown from here" band at the point and the dimmed style after it, with cells still readable; the recorded cell in a style that differs from the verdict cells; `Summary` as `role="status"` with the sentences and the counted-rows line; the headless caption of 6.10 while the toggle is on; the card markup for the narrow layout (same cells, labelled). Rows are `tabindex="-1"` so the strip can focus them.
     - _Requirements: 4.1 to 4.15, 5.1 to 5.7, 6.1 to 6.12, 7.2, 7.4 to 7.6, 8.1, 8.3, 11.7, 11.9, 11.10_
-  - [ ] 16.2 Tests
+  - [x] 16.2 Tests
     - `[4.2]` three or four columns by `hasRecorded`; `[4.6]` verdicts are told apart by text; `[4.7]` the disclosure reaches the deciding rule and reason by keyboard; `[4.11]` the differs badge; `[4.12]` the source pointer is text and no raw record is shown; `[5.1, 5.3, 5.4]` the summary sentences; `[6.5]` the recorded cell style class differs from every verdict class; `[6.9, 6.10]` with the toggle on there is no `ask` word in any verdict cell, `unanswered` shows with the plain reason and the caption has the replay-core 5.7 wording; `[6.12]` with it off no caption; `[7.4]` the dimmed rows show the one label and the summary has no count of them; `[7.5]` dimmed cells are readable text; `[7.6]` "no point where A and B differ"; `[4.15]` zero rows message; `[11.7]` the card markup carries the same cells and the same marker and dimming; `[11.9]` table keyboard reach; `[11.10]` the summary region announces changes.
     - _Requirements: 4.2, 4.6, 4.7, 4.11, 4.12, 4.15, 5.1, 5.3, 5.4, 6.5, 6.9, 6.10, 6.12, 7.4 to 7.6, 11.7, 11.9, 11.10_
 
