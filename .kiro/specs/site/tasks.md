@@ -44,3 +44,7 @@ Rules for every task:
   - [x] 5.2 Write `scripts/site-repo.test.mjs`: line checks on the workflow (triggers, permissions, concurrency, step order, every `uses:` pinned to `@vN`, no Playwright); the scan exits 0 on `site/`, the workflow and the new scripts, and exits 1 on a temporary file with a planted shape built at run time.
     - _Requirements: 6.x, 7.1, 7.2, 7.3_
   - [x] 5.3 Final check from a clean state: `npm run build`, `npm test`, `npm run build:site`, `npm run e2e:site`, `npm run scan -- --all`. If `npm test` needs a built core in a fresh clone, add the build step to the workflow (Design: 7).
+
+- [ ] 6. Public README and a landing-page wording fix
+  - [ ] 6.1 Replace `README.md` with the public README: one-sentence summary and the problem, live links and a demo-video placeholder, the two screenshots from `site/img`, repository map, quick start, "How we used Kiro" (the landing page links to `#how-we-used-kiro`), who did what, data and privacy, licence. Compute every count from the repository when writing. No private path, email or token.
+  - [ ] 6.2 In `site/index.html`, change the Wards line from "two candidate rules" to "two candidate permissions.yaml rule sets". Change nothing else on the page.
