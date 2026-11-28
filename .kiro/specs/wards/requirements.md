@@ -353,6 +353,8 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 11.17 AT 390 px THE divergence strip SHALL either be compact or not sticky, and SHALL keep its heading and the request numbers of its cells visible. It SHALL NOT float unlabelled boxes over the editors.
 
+11.18 AT every width from 720 px up, each Verdict chip in the Results table SHALL show its whole word on one line, whatever the mode and the length of the request text. THE A and B columns SHALL be as wide as the longest chip needs (the icon, the word "unanswered" and the chevron), so that they keep the same width when the mode changes.
+
 ### Requirement 12: Static site
 
 **User story:** As a maintainer, I want Wards to build into a static site that runs under a sub-path, so that it can be published on GitHub Pages.
