@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { joinVersions } from '../model/profile';
 import type { Candidate, RuleEntry } from '../rules/candidate';
 
 export interface RuleListProps {
@@ -22,7 +23,7 @@ export function RuleList({ candidate, renderCopy }: RuleListProps) {
           </p>
           {entry.copy.checked ? (
             <>
-              <p class="checked">checked in Kiro {entry.copy.versions.join(', ')}</p>
+              <p class="checked">checked in {joinVersions(entry.copy.versions)}</p>
               <details>
                 <summary>Recorded rows</summary>
                 <p>{entry.copy.rows.join(', ')}</p>

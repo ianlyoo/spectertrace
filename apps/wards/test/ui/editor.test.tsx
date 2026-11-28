@@ -119,9 +119,10 @@ describe('RuleEditor', () => {
   };
 
   it('[9.2] a checked entry shows its versions and row ids, and the copy slot', () => {
-    const candidate = withCopy({ checked: true, versions: ['3.5.0'], rows: ['CT-FILE-001', 'CT-FILE-002'] });
+    const candidate = withCopy({ checked: true, versions: ['kiro-cli 3.5.0'], rows: ['CT-FILE-001', 'CT-FILE-002'] });
     const { container } = render(<RuleEditor candidate={candidate} text="" onText={() => undefined} renderCopy={() => <button type="button">Copy rule</button>} />);
-    expect(container.textContent).toContain('checked in Kiro 3.5.0');
+    expect(container.textContent).toContain('checked in kiro-cli 3.5.0');
+    expect(container.textContent).not.toContain('Kiro kiro-cli');
     expect(container.querySelector('details')?.textContent).toContain('CT-FILE-001, CT-FILE-002');
     expect(screen.getByRole('button', { name: 'Copy rule' })).toBeTruthy();
   });

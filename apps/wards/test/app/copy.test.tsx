@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/preac
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../src/app/App';
+import { joinVersions } from '../../src/model/profile';
 import { conformanceInfo, formatRules, lookupCheckedShape, parsePermissions } from '../../src/core';
 import { installFakeClipboard } from '../support/guards';
 import type { FakeClipboard } from '../support/guards';
@@ -34,21 +35,21 @@ async function show(text: string): Promise<void> {
 }
 
 describe('copy-out', () => {
-  it('[9.2, 9.3] a button and "checked in Kiro" appear exactly where Core\'s lookup says checked; any other rule says local simulation only', async () => {
+  it('[9.2, 9.3] a button and "checked in" appear exactly where Core\'s lookup says checked; any other rule says local simulation only', async () => {
     for (const text of CANDIDATES) {
       cleanup();
       const lookup = lookupCheckedShape(parseOne(text));
       await show(text);
       const entry = document.querySelector('.rule-entry') as HTMLElement;
       if (lookup.checked) {
-        expect(entry.textContent).toContain(`checked in Kiro ${lookup.versions.join(', ')}`);
+        expect(entry.textContent).toContain(`checked in ${joinVersions(lookup.versions)}`);
         expect(copyButtons()).toHaveLength(1);
         expect(within(entry).getByText('Recorded rows')).toBeTruthy();
         expect(entry.querySelector('details')?.textContent).toContain(lookup.rows.join(', '));
         expect(entry.textContent).not.toContain('local simulation only');
       } else {
         expect(entry.textContent).toContain('local simulation only');
-        expect(entry.textContent).not.toContain('checked in Kiro');
+        expect(entry.textContent).not.toContain('checked in');
         expect(copyButtons()).toHaveLength(0);
       }
     }
@@ -60,7 +61,7 @@ describe('copy-out', () => {
       expect(checked).toEqual([]);
       await show(CHECKED_TEXT);
       expect(copyButtons()).toHaveLength(0);
-      expect(document.body.textContent).not.toContain('checked in Kiro');
+      expect(document.body.textContent).not.toContain('checked in');
     } else {
       expect(checked.length).toBeGreaterThan(0);
     }

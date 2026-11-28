@@ -59,11 +59,12 @@ describe('[8.3] profile line', () => {
   });
 
   it('[8.3] with versions it names them and lists the pending summaries verbatim', () => {
-    const line = profileLine(info(['3.5.0', '3.6.1'], ['the default when no rule applies']));
-    expect(line.text).toContain('Kiro 3.5.0, 3.6.1');
+    const line = profileLine(info(['Kiro IDE 1.5.11', 'kiro-cli 3.5.0'], ['the default when no rule applies']));
+    expect(line.text).toContain('recorded in Kiro IDE 1.5.11 and kiro-cli 3.5.0.');
     expect(line.text).toContain('1 decision still pending');
     expect(line.pending).toEqual(['the default when no rule applies']);
-    expect(profileLine(info(['3.5.0'], [])).text).toBe('Verdicts follow behaviour recorded in Kiro 3.5.0.');
+    expect(profileLine(info(['kiro-cli 3.5.0'], [])).text).toBe('Verdicts follow behaviour recorded in kiro-cli 3.5.0.');
+    expect(profileLine(info(['a 1', 'b 2', 'c 3'], [])).text).toBe('Verdicts follow behaviour recorded in a 1, b 2 and c 3.');
   });
 
   it('[8.3] Core\'s real info gives a line that names every pending summary', async () => {
