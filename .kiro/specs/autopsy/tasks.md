@@ -149,12 +149,12 @@ Rules for every task:
     - Unit tests: `[7.5]` empty trail; `[7.7]` request pending then answered when the cursor reaches the outcome; `[6.13]` empty drawer before the first action.
     - _Requirements: 1.7, 5.10, 5.11, 5.12, 6.13, 7.1, 7.2, 7.5, 7.6, 7.7, 13.5_
 
-- [ ] 11. Navigation functions (uses 8.x)
-  - [ ] 11.1 Add `src/nav/moves.ts` and `src/nav/jumps.ts`
+- [x] 11. Navigation functions (uses 8.x)
+  - [x] 11.1 Add `src/nav/moves.ts` and `src/nav/jumps.ts`
     - `moveByMarker`, `moveToEdge`, `hitTest`, `nextPermission`, `nextIssue`, each returning an event index, an issue, or null for "no change".
     - _Requirements: 5.1, 5.3, 5.4, 5.5, 5.6, 5.7_
     - _Design: Keyboard model, Interfaces_
-  - [ ] 11.2 Tests for navigation
+  - [x] 11.2 Tests for navigation
     - P-10 `[5.3, 5.4, 6.13]` right/left round trips, repeated right visits every marker once, Home and End.
     - P-11 `[5.5, 5.7, 6.13]` nearest `permission_request` in each direction; no target leaves state unchanged.
     - P-12 traversal half `[5.6, 5.7, 8.5, 8.14]` repeated next issue from before the first visits each issue once in order, previous in reverse, event targets are at the cursor and selected, non-event targets show the raw text (a blank-line entry shows its whole range).

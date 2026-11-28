@@ -6,6 +6,8 @@ import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
 import type { MarkerText } from '../session/describe';
 import { describeItem, describeMarker } from '../session/describe';
+import { jumpStates } from '../nav/jumps';
+import type { JumpName, JumpState } from '../nav/jumps';
 
 export interface MarkerView {
   readonly type: 'marker';
@@ -85,6 +87,7 @@ export interface ViewModel {
   readonly trailCounts: DeciderCounts;
   readonly issues: readonly IssueRowView[];
   readonly empty: EmptyState;
+  readonly controls: Record<JumpName, JumpState>;
 }
 
 const ANSWER: Record<string, AnswerWord> = { accept: 'accepted', reject: 'rejected', answered: 'answered', cancelled: 'cancelled', unknown: 'unknown' };
@@ -223,13 +226,14 @@ function drawerView(state: AppState, session: SessionModel): DrawerView {
   return { kind: 'event', event: selected, index, merged: mergedView(session, index), links: session.links.of(selected.order), outcome, warnings };
 }
 
+const NO_JUMPS = jumpStates({ events: [], issues: [] }, -1, null);
 const NO_COUNTS: DeciderCounts = { user: 0, policy: 0, unknown: 0, unresolved: 0 };
 
 export function selectView(state: AppState): ViewModel {
   const session = state.session;
   const timeline = state.timeline;
   if (session === null || timeline === null) {
-    return { hasSession: false, slots: [], cursor: -1, drawer: { kind: 'empty' }, trail: [], trailCounts: NO_COUNTS, issues: [], empty: 'no-session' };
+    return { hasSession: false, slots: [], cursor: -1, drawer: { kind: 'empty' }, trail: [], trailCounts: NO_COUNTS, issues: [], empty: 'no-session', controls: NO_JUMPS };
   }
   const cursorItem = timeline.cursor >= 0 ? session.itemOfEvent[timeline.cursor]! : -1;
   const selectedItem = timeline.selected !== null ? session.itemOfEvent[timeline.selected.order]! : -1;
@@ -242,5 +246,6 @@ export function selectView(state: AppState): ViewModel {
     trailCounts: deciderCounts(timeline.trail),
     issues: session.issues.map((issue) => ({ issue, active: issue.key === state.activeIssue })),
     empty: emptyKind(session),
+    controls: jumpStates(session, timeline.cursor, state.activeIssue),
   };
 }
