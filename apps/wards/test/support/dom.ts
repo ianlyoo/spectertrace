@@ -40,3 +40,21 @@ export function setText(name: 'A' | 'B', text: string): void {
 export const rule = (capability: string, effect: string, match?: readonly string[], exclude?: readonly string[]): string =>
   `  - capability: ${capability}\n${match === undefined ? '' : `    match: [${match.map((m) => JSON.stringify(m)).join(', ')}]\n`}${exclude === undefined ? '' : `    exclude: [${exclude.map((m) => JSON.stringify(m)).join(', ')}]\n`}    effect: ${effect}\n`;
 export const rules = (...items: string[]): string => `rules:\n${items.join('')}`;
+
+// The accessible name of a control, by the parts of the algorithm that this page uses: aria-labelledby, aria-label, a
+// label element (wrapping or `for`), the text content of a button, summary or link, then the title.
+export function accessibleName(el: Element): string {
+  const text = (node: Element | null): string => (node?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const labelledby = el.getAttribute('aria-labelledby');
+  if (labelledby !== null) return labelledby.split(/\s+/).map((id) => text(document.getElementById(id))).join(' ').trim();
+  const label = el.getAttribute('aria-label');
+  if (label !== null && label.trim() !== '') return label.trim();
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+    const labels = [...(el.labels ?? [])].map((l) => text(l)).join(' ').trim();
+    if (labels !== '') return labels;
+  } else {
+    const content = text(el);
+    if (content !== '') return content;
+  }
+  return (el.getAttribute('title') ?? '').trim();
+}

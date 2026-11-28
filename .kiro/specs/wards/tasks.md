@@ -256,8 +256,8 @@ Rules for every task:
     - P-W15 `[7.2, 7.3]` swapping A and B gives the same point index, the same `k` and `n`, and mirrored cells; equal rule texts under different candidate names give no point except an `unanswered` one in headless.
     - _Requirements: 4.1, 6.9, 7.2, 7.3, 13.6_
 
-- [ ] 23. Accessibility and layout tests (after 19)
-  - [ ] 23.1 Add the suite
+- [x] 23. Accessibility and layout tests (after 19)
+  - [x] 23.1 Add the suite
     - Every button, input, select, switch and disclosure has a non-empty accessible name `[11.9]`; Tab order is loader, editors, toggle, table controls, strip `[11.9]`; the table exposes column headers and the card markup keeps the row and cell roles `[4.13, 11.7]`; the verdict, the difference, the point and the dimmed state are conveyed in text and not by colour alone `[11.10]`; the set of controls rendered in the wide and the narrow layout is equal (the class switch is rendered both ways) `[11.8]`; live regions announce the load, the summary and the point `[11.10]`; the absence of a scrubber, a cursor and a drawer by role and name `[11.2, 13.4]`.
     - _Requirements: 4.13, 11.2, 11.7, 11.8, 11.9, 11.10, 13.4, 13.5_
 
