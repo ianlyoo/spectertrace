@@ -365,6 +365,31 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 10.14, 10.17, 10.18, 13.12_
   - Tests: the e2e checks of 10.18, including that the Source record's bottom edge is inside the window at 1920x1080 on the Incident's Moment.
 
+- [ ] 40. Drawer columns start level (10.19, 10.18)
+  - Wrap the Drawer's body in `.col-main` and `.col-side` containers (design: Drawer columns), remove the `grid-row` rule, and add the 1920x1080 checks of 10.19 to `e2e/smoke.spec.ts` (tool call, permission request, tool result, hook run; column 2's first section top within 4 px of the facts list's top; no horizontal overflow). Save the screenshots again.
+  - _Requirements: 10.17, 10.18, 10.19, 11.1_
+  - Tests: component test for the container order and contents of each kind; the static CSS test finds no `grid-row` on a `.event-view` child; the e2e checks.
+
+- [ ] 41. The Session tour agrees with itself (3.14, 13.15)
+  - Fix line 7 of `session-tour.jsonl` (the result of `read_file`) so that the result names `read_file` (`"kind":"read","actionType":"read_file"`), keep it synthetic, and update any test that pins its content. Add the all-samples check.
+  - _Requirements: 3.6, 3.14, 13.15_
+  - Tests: over every Bundled sample, a linked tool result and tool call name the same tool; the Session tour's Drawer for the result reads `read_file`.
+
+- [ ] 42. Default record of a folded call (6.20)
+  - Add `argumentsRecord` and use it as the initial expanded record in `SourceRecords`.
+  - _Requirements: 6.16, 6.20_
+  - Tests: the helper over calls with empty, one and several non-empty updates; on the Incident's Moment the expanded line contains `/.kiro/`; a property test: the chosen index is always in range.
+
+- [ ] 43. Single-chunk message text and stepper buttons (6.21)
+  - Show the text of a one-chunk message or thought; give the stepper buttons their natural width.
+  - _Requirements: 6.15, 6.21_
+  - Tests: Incident #1 and #14 show their text; the merged #2 still steps; the static CSS test finds no stretching rule for the stepper buttons.
+
+- [ ] 44. The name returns to the landing screen (10.20)
+  - Make `Autopsy` in the header a button with that accessible name that returns to the empty state.
+  - _Requirements: 10.20, 11.3_
+  - Tests: with a session open, activating the name shows the sample picker, by click and by keyboard; the heading level and accessible name stay.
+
 ## Notes
 
 - Tasks 1 to 6 are done. Tasks 7 to 11, 13 to 17 and 20 can start in order of the dependency graph, because the Core exports they use are on the branch. Only the parts that need `lineAt` (replay-core 29a) or `DeciderBasis` (replay-core 29c) wait: P-1 in 9.3, the raw record view in 15.1 and 16.1, and `deciders.ts` in 8.3. Task 12 and 23 are checkpoints.
@@ -410,7 +435,8 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
     { "id": 29, "tasks": ["33"] },
     { "id": 30, "tasks": ["34"] },
     { "id": 31, "tasks": ["35", "36", "37", "38"] },
-    { "id": 32, "tasks": ["39"] }
+    { "id": 32, "tasks": ["39"] },
+    { "id": 33, "tasks": ["40", "41", "42", "43", "44"] }
   ]
 }
 ```

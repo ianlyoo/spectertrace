@@ -123,6 +123,8 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 3.13 THE empty state and the sample select SHALL show the four hero samples (the Incident, the real sample, the session tour and the ACP stream tour) first, and SHALL put every other sample, the parser edge cases, behind a `More samples` disclosure that is closed on load. The select SHALL still list every sample, grouped so that the hero samples come first.
 
+3.14 WHEN a Bundled sample links a tool result to a tool call, THE two Events SHALL name the same tool, so that the Drawer of one never contradicts the Linked events of the other. The synthetic Session tour reads `read_file` on both.
+
 ### Requirement 4: Timeline
 
 **User Story:** As a developer, I want every event on one horizontal timeline, so that I can see what happened and in what order at a glance.
@@ -224,6 +226,10 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 6.18 WHEN a sample or a file has loaded and has at least one Event, THE Autopsy SHALL select its first Event, so that the Drawer shows it (6.13) and not the empty state. THE `Go to it` control of 10.12 and the deep link of 12.7 still move the Cursor and the selection to the Moment's Event.
 
 6.19 THE Drawer SHALL NOT show the tool-name source (`name source: acp-title`) beside the tool name. It SHALL show it as a field under the Event's details disclosure. A hook run SHALL read `Hook fired: <name>` in the explanation sentence, and not `Hook ran the hook <name>`.
+
+6.20 WHEN the selected Event is a tool call with folded records (6.16), THE Drawer SHALL show by default the line of the record that its Arguments came from: the latest record of the call that carries non-empty input, or the first record when none does. The other records stay behind their `Show line` controls. On the Incident's Moment (`#10 write .gitignore`) that is the line that holds the `/.kiro/` text, and not the earlier record whose input is empty.
+
+6.21 WHEN the selected Event is a message or a thought made of one chunk, THE Drawer SHALL show its text the way it shows a merged message's text (6.15), and not only `The agent said something (a fragment).`. The `Previous part` and `Next part` buttons of a merged message SHALL have their natural width and SHALL NOT stretch across the Drawer.
 
 ### Requirement 7: Decision trail
 
@@ -335,6 +341,10 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 10.18 THE smoke test of 13.12 SHALL check 5.13 (the Moment's Marker lies between 30 % and 50 % of the track after `Go to it`, and the Marker 48 ms after it on the real sample is visible), 6.18 (the Drawer shows an Event right after a sample loads), 10.16 and 10.17, and SHALL save the screenshots of 10.14 again.
 
+10.19 THE Drawer, from 1400 px wide, SHALL lay out every Event kind in two columns that start at the same top edge: the second column begins level with the facts list whatever the first column holds (a permission request's details, an outcome's details, a merged text). The two columns are two containers, so that a tall item in one never moves an item of the other, and the DOM order equals the visual order (11.1). The Drawer has no horizontal overflow. The smoke test SHALL check this at 1920x1080 on a tool call, a permission request, a tool result and a hook run from the Bundled samples.
+
+10.20 THE `Autopsy` name in the header SHALL be a link or button with the accessible name `Autopsy`, and activating it SHALL return to the landing screen (the sample picker), closing the open session.
+
 ### Requirement 11: Accessibility
 
 **User Story:** As a keyboard or screen reader user, I want to do everything with the keyboard and hear the state, so that the app is usable without a mouse.
@@ -416,6 +426,8 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 13.13 THE Autopsy SHALL run the Playwright smoke test only through the `e2e:smoke` script (12.3), and `npm test` SHALL NOT run it.
 
 13.14 THE Autopsy test suite SHALL call Core's `lineAt`, `loadLog` and `coalesceChunks` and SHALL contain no app-local replacement for them, and no app-local `detectFormat`.
+
+13.15 THE Autopsy test suite SHALL include a check over every Bundled sample: WHEN a tool result is linked to a tool call, both name the same tool (3.14).
 
 ## Open points
 

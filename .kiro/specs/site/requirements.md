@@ -58,7 +58,7 @@ This spec adds the landing page, a screenshot script, an assemble script, a brow
 
 3.1 A script, run with `npm run site:shots`, builds nothing itself beyond calling the apps' `build` scripts first. It serves each built `dist` under the Base path, opens it in Chromium (Playwright) at 1920x1080 and device scale 1, and writes `site/img/autopsy.png` and `site/img/wards.png`.
 
-3.2 For Autopsy it opens the Incident and goes to the moment (the Cursor on event order 13), and waits until the page is settled. For Wards it loads the Incident, turns the Headless toggle on, and checks the divergence at the README edit shows `unanswered` before it captures.
+3.2 For Autopsy it opens the Incident and goes to the moment (the Cursor on event order 10, stream index 13), and waits until the page is settled. For Wards it loads the Incident, turns the Headless toggle on, and checks the divergence at the README edit shows `unanswered` before it captures.
 
 3.3 The script fails, and writes no file, if the page logs a console error or the expected state is not reached.
 
