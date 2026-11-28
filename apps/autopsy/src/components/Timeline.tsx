@@ -1,9 +1,11 @@
 import { useRef } from 'preact/hooks';
 import { VirtualList } from './VirtualList';
 import { hitTest } from '../nav/moves';
+import { Icon } from './Icon';
 import type { MarkerView, SlotView } from '../app/view';
 
-export const SLOT_PITCH = 44;
+/** Every slot is this wide (design: Visual system). A chip, a turn rule and a gap tick all use one pitch. */
+export const SLOT_PITCH = 144;
 
 export interface TimelineProps {
   readonly slots: readonly SlotView[];
@@ -13,12 +15,13 @@ export interface TimelineProps {
 }
 
 function Marker({ m, slotIndex }: { m: MarkerView; slotIndex: number }) {
-  const classes = ['marker', `kind-${m.text.kind.replace('.', '')}`];
+  const classes = ['marker', `kind-${m.text.kind.replace('.', '')}`, `tone-${m.tone}`];
   if (m.cursor) classes.push('is-cursor');
   if (m.selected) classes.push('is-selected');
   if (m.open) classes.push('is-open');
   if (m.unrecognized) classes.push('is-unrecognized');
   if (m.permission) classes.push('is-permission');
+  if (m.rule) classes.push('is-rule');
   return (
     <div
       class={classes.join(' ')}
@@ -28,23 +31,25 @@ function Marker({ m, slotIndex }: { m: MarkerView; slotIndex: number }) {
       aria-label={m.label}
       data-event-order={m.firstEvent}
       data-slot={slotIndex}
-      title={`${m.text.actorWord}`}
+      title={`${m.short} (${m.text.actorWord})`}
     >
       <span class="marker-top">
-        {m.text.order}
-        {m.text.merged !== null ? ` ${m.text.merged}` : ''}
+        <Icon name={m.icon} />
+        <span class="num">
+          {m.text.order}
+          {m.text.merged !== null ? ` ${m.text.merged}` : ''}
+        </span>
       </span>
-      <span class={`glyph glyph-${m.text.kind.replace('.', '')}`} aria-hidden="true">
-        {m.unrecognized ? '?' : ''}
-      </span>
-      <span class="marker-kind">{m.text.kind}</span>
       <span class="marker-actor">
-        {m.text.actorLetter}
-        {m.open ? ' open' : ''}
+        <Icon name={m.actorIcon} />
+        <span class="visually-hidden">{m.text.actorWord}</span>
       </span>
-      <span class="marker-state" aria-hidden="true">
-        {m.cursor ? '▲' : ''}
-        {m.selected ? '●' : ''}
+      <span class="marker-kind">{m.short}</span>
+      {m.open ? <span class="marker-open">open</span> : null}
+      <span class="marker-state visually-hidden">
+        {m.cursor ? 'cursor' : ''}
+        {m.cursor && m.selected ? ' ' : ''}
+        {m.selected ? 'selected' : ''}
       </span>
     </div>
   );
@@ -53,7 +58,8 @@ function Marker({ m, slotIndex }: { m: MarkerView; slotIndex: number }) {
 function Gap({ g, onIssue }: { g: Extract<SlotView, { type: 'gap' }>; onIssue: (key: string) => void }) {
   return (
     <div class="gap-tick" aria-hidden="true" onClick={() => onIssue(g.issueKey)}>
-      {g.text}
+      <Icon name="unrecognized" />
+      <span>{g.text}</span>
     </div>
   );
 }

@@ -657,32 +657,124 @@ button.link {
   margin: 0;
 }
 
-/* Timeline (task 14). Colour is a secondary cue: kind and state are also text and shape. */
-.timeline-scroll {
-  height: var(--size-lane);
-  overflow-x: auto;
-  overflow-y: hidden;
+/* 4. Timeline (4.4, 10.11). Tone, icon and word carry kind; colour is never alone (11.7). */
+.tone-call {
+  --fill: var(--tone-call-fill);
+  --line: var(--tone-call-line);
+  --ink: var(--tone-call-ink);
+}
+
+.tone-result {
+  --fill: var(--tone-result-fill);
+  --line: var(--tone-result-line);
+  --ink: var(--tone-result-ink);
+}
+
+.tone-ask {
+  --fill: var(--tone-ask-fill);
+  --line: var(--tone-ask-line);
+  --ink: var(--tone-ask-ink);
+}
+
+.tone-accept {
+  --fill: var(--tone-accept-fill);
+  --line: var(--tone-accept-line);
+  --ink: var(--tone-accept-ink);
+}
+
+.tone-reject {
+  --fill: var(--tone-reject-fill);
+  --line: var(--tone-reject-line);
+  --ink: var(--tone-reject-ink);
+}
+
+.tone-nobody {
+  --fill: var(--tone-nobody-fill);
+  --line: var(--tone-nobody-line);
+  --ink: var(--tone-nobody-ink);
+}
+
+.tone-hook {
+  --fill: var(--tone-hook-fill);
+  --line: var(--tone-hook-line);
+  --ink: var(--tone-hook-ink);
+}
+
+.tone-say {
+  --fill: var(--tone-say-fill);
+  --line: var(--tone-say-line);
+  --ink: var(--tone-say-ink);
+}
+
+.tone-unrec {
+  --fill: var(--tone-unrec-fill);
+  --line: var(--tone-unrec-line);
+  --ink: var(--tone-unrec-ink);
+}
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .jump-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  min-height: var(--size-target);
+  gap: var(--space-2) var(--space-3);
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: 0;
+  margin-left: -1px;
+  font-size: var(--step--1);
+}
+
+.segmented button:first-child {
+  margin-left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.segmented button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.segmented button:focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 .jump-toolbar button[aria-disabled='true'] {
   color: var(--color-muted);
-  border-style: dashed;
+  background: var(--color-panel);
 }
 
 .jump-note {
   color: var(--color-muted);
+  font-size: var(--step--1);
+}
+
+.timeline-scroll {
+  height: calc(var(--size-lane) + 12px);
+  background: var(--color-panel);
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .marker-hit,
-.marker,
 .gap-tick {
   box-sizing: border-box;
   width: 100%;
@@ -690,91 +782,166 @@ button.link {
 }
 
 .marker {
+  position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  justify-items: center;
-  padding: 2px 0;
-  font-size: 0.7rem;
-  line-height: 1.2;
-  background: var(--color-bg);
-  border: 1px solid var(--color-line);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-1);
+  height: 100%;
+  padding: var(--space-2);
+  color: var(--ink);
+  background: var(--fill);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: var(--step--1);
+  line-height: 1.25;
   cursor: pointer;
   overflow: hidden;
 }
 
-.marker.is-cursor {
-  border: 3px solid var(--color-text);
+.marker-top {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: 600;
 }
 
-.marker.is-selected {
-  background: var(--color-panel);
-  box-shadow: inset 0 -6px 0 var(--color-text);
+.marker-actor {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.85;
+}
+
+.marker-kind {
+  grid-column: 1 / -1;
+  font-size: var(--step--1);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.marker-open {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--color-bg);
+}
+
+.marker.tone-nobody,
+.trail-row.tone-nobody {
+  background-image: var(--hatch-nobody);
 }
 
 .marker.is-unrecognized {
   border-style: dashed;
 }
 
-.marker.is-open .glyph {
-  background: transparent;
-  border: 2px solid var(--color-text);
+/* The cursor is a 2 px accent ring. The selected event adds a filled accent underline. The two marks differ in shape. */
+.marker.is-cursor {
+  outline: var(--size-ring) solid var(--color-accent);
+  outline-offset: 1px;
 }
 
-.glyph {
-  align-self: center;
-  width: 18px;
-  height: 18px;
-  background: var(--color-text);
-  color: var(--color-bg);
-  text-align: center;
-  font-weight: bold;
+.marker::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 4px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
-.glyph-call,
-.glyph-result {
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+.marker.is-selected::after {
+  transform: scaleX(1);
 }
 
-.glyph-result {
-  transform: scaleY(-1);
-}
-
-.glyph-ask,
-.glyph-answer {
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
-}
-
-.glyph-prompt {
+/* A turn boundary is a vertical rule with its label, not a box. */
+.marker.is-rule {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  color: var(--color-muted);
+  background: none;
+  border: 0;
   border-radius: 0;
+  outline-offset: -2px;
+  overflow: visible;
 }
 
-.glyph-say,
-.glyph-think {
-  border-radius: 50%;
+.marker.is-rule::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px solid var(--color-line);
 }
 
-.glyph-hook {
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+.marker.is-rule .marker-top,
+.marker.is-rule .marker-actor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.glyph-usage {
-  height: 8px;
-}
-
-.glyph-turn {
-  width: 4px;
+.marker.is-rule .marker-kind {
+  position: relative;
+  padding: 0 var(--space-2);
+  background: var(--color-panel);
+  font-size: var(--step--1);
+  text-align: center;
 }
 
 .gap-tick {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  font-size: var(--step--1);
   color: var(--color-muted);
-  border-left: 1px dashed var(--color-line);
-  border-right: 1px dashed var(--color-line);
-  writing-mode: vertical-rl;
+  border: 1px dashed var(--color-line);
+  border-radius: 4px;
   cursor: pointer;
+}
+
+.timeline-scroll .vl-slot {
+  padding: var(--space-2) 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker {
+    transition:
+      outline-color var(--motion-fast) ease-out,
+      background-color var(--motion-fast) ease-out;
+  }
+
+  .marker::after {
+    transition: transform var(--motion-slow) ease-out;
+  }
+}
+
+@media (max-width: 699px) {
+  .jump-text,
+  .segmented kbd {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .segmented {
+    flex-wrap: nowrap;
+  }
 }
 
 .timeline-empty {

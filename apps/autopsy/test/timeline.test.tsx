@@ -1,4 +1,5 @@
 // Tests for the timeline (task 14.3): markers, cursor, keyboard, pointer, announcements and windowing.
+import { SLOT_PITCH } from '../src/components/Timeline';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -21,7 +22,7 @@ describe('markers', () => {
     await userEvent.click(markers()[0]!.closest('.marker-hit')!);
     const m = cursorMarker();
     expect(m.classList.contains('is-selected')).toBe(true);
-    expect(m.querySelector('.marker-state')!.textContent).toBe('▲●');
+    expect(m.querySelector('.marker-state')!.textContent).toBe('cursor selected');
     expect(m.getAttribute('aria-selected')).toBe('true');
     expect(m.getAttribute('aria-label')).toContain('selected');
   });
@@ -35,16 +36,20 @@ describe('markers', () => {
     }
   });
 
-  it('[4.6, 4.7] unrecognized, permission and unresolved markers have their own treatment and text', () => {
+  it('[4.6, 4.7] unrecognized, permission and unresolved markers have their own treatment and text', async () => {
     renderLoaded(TOUR);
-    const all = Array.from(document.querySelectorAll<HTMLElement>('.marker'));
-    // Only mounted markers are in the DOM; the tour is short enough that all are.
-    expect(all.some((m) => m.classList.contains('is-unrecognized') && m.textContent!.includes('?'))).toBe(true);
-    expect(all.some((m) => m.classList.contains('is-permission'))).toBe(true);
-    const open = all.filter((m) => m.classList.contains('is-open'));
+    // The lane is virtualised, so only the markers near the start are mounted here.
+    const all = () => Array.from(document.querySelectorAll<HTMLElement>('.marker'));
+    expect(all().some((m) => m.classList.contains('is-permission') && m.querySelector('[data-icon=request]') !== null)).toBe(true);
+    const open = all().filter((m) => m.classList.contains('is-open'));
     expect(open.length).toBeGreaterThan(0);
     for (const m of open) expect(m.textContent).toContain('open');
     expect(open[0]!.getAttribute('aria-label')).toContain('no answer recorded');
+    listbox().focus();
+    await userEvent.keyboard('{End}');
+    const unrecognized = all().filter((m) => m.classList.contains('is-unrecognized'));
+    expect(unrecognized.length).toBeGreaterThan(0);
+    for (const m of unrecognized) expect(m.querySelector('[data-icon=unrecognized]')).not.toBeNull();
   });
 });
 
@@ -133,7 +138,7 @@ describe('edges', () => {
 });
 
 describe('pointer', () => {
-  const slotX = (n: number) => n * 44 + 10;
+  const slotX = (n: number) => n * SLOT_PITCH + 10;
   it('[5.2] dragging across markers moves the cursor to the marker under the pointer', () => {
     renderLoaded(TOUR);
     const box = listbox();
@@ -165,7 +170,7 @@ describe('windowing', () => {
 
   it('[4.8, 4.10] with 5,000 events only a window of markers is mounted and the cursor marker stays mounted and active', async () => {
     renderLoaded(big(5000), 'big.jsonl');
-    const limit = Math.ceil(800 / 44) + 2 * 5 + 1;
+    const limit = Math.ceil(800 / SLOT_PITCH) + 2 * 5 + 1;
     await waitFor(() => expect(markers().length).toBeGreaterThan(5));
     expect(markers().length).toBeLessThanOrEqual(limit);
     listbox().focus();

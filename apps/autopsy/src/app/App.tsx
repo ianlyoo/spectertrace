@@ -157,10 +157,12 @@ export function App(props: AppProps = {}) {
       <main class="app-main" id="main">
         {session === null ? <Welcome samples={samples} dragging={dragging} fileRef={fileRef} onSample={(id) => void loader.start({ kind: 'sample', id })} /> : null}
         <section class="panel timeline-region" aria-labelledby="timeline-heading">
-          <h2 id="timeline-heading" tabindex={-1}>
-            Timeline
-          </h2>
-          <JumpToolbar controls={view.controls} note={note} onJump={jump} />
+          <div class="timeline-head">
+            <h2 id="timeline-heading" tabindex={-1}>
+              Timeline
+            </h2>
+            <JumpToolbar controls={view.controls} note={note} onJump={jump} />
+          </div>
           {session !== null && session.events.length > 0 ? (
             <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} />
           ) : (

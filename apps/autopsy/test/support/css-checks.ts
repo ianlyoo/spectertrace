@@ -208,7 +208,9 @@ export function checkIndependence(css: string): string[] {
 /** 10.9: colours are defined in tokens.css only, and every `var(--x)` in app.css resolves. */
 export function checkTokenUse(css: string, tokens: string): string[] {
   const props = customProps(tokens);
+  // A custom property that app.css declares itself (a per-component alias of tokens) is allowed.
+  const local = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]!));
   const problems: string[] = [];
-  for (const m of css.matchAll(/var\((--[\w-]+)/g)) if (!props.has(m[1]!)) problems.push(`unknown token ${m[1]}`);
+  for (const m of css.matchAll(/var\((--[\w-]+)/g)) if (!props.has(m[1]!) && !local.has(m[1]!)) problems.push(`unknown token ${m[1]}`);
   return [...new Set(problems)];
 }

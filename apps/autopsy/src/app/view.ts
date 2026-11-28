@@ -167,7 +167,7 @@ function slotViews(session: SessionModel, cursorItem: number, selectedItem: numb
         key: `gap:${slot.issueKey}`,
         issueKey: slot.issueKey,
         issueType: issue.type,
-        text: issue.type === 'blank-lines' ? `␣ blank ×${issue.lineCount}` : '✕ rej.',
+        text: issue.type === 'blank-lines' ? `blank ×${issue.lineCount}` : 'rejected',
       });
       continue;
     }
