@@ -350,6 +350,39 @@ Rules for every task:
     - Four extra projects (1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844); screenshots `empty`, `incident-interactive`, `incident-headless`, `golf-unsolved`, `golf-solved` per project in `test-results/screens/`; at 1920x1080 the check that both editors and rows 1 to 3 are in the viewport and above the strip; no horizontal scroll at any size. Update `MANUAL_CHECKLIST.md` with the new sizes.
     - _Requirements: 11.6, 11.14, 11.16, 13.10_
 
+- [ ] 38. After the merge of main: the approval-log format and declared rows (design 5.1 "Words"; 1.15, 4.16)
+  - [ ] 38.1 Type check green
+    - `FORMAT_NAMES` covers every `LoadFormat` and the selector lists "Approval log"; the test helpers and arbitraries carry `declaredTools` and `declaredRow`. A row built from a declared tool shows the plain sentence of 4.16 and keeps the id for "checked against".
+    - _Requirements: 1.4, 1.15, 4.16_
+
+- [ ] 39. Golf state in the app (design 7.3; 14.9)
+  - [ ] 39.1 Move Golf state into `AppState.golf`; per-hole text and kept attempts; the table resets per hole
+    - _Requirements: 14.8, 14.9_
+
+- [ ] 40. Rule syntax reference (design 7.3; 3.14, 14.10)
+  - [ ] 40.1 `model/syntax.ts`, `SyntaxHelp`, placeholder, a test that parses the examples
+    - _Requirements: 3.14, 14.10_
+
+- [ ] 41. The Incident notice (design 5.1; 10.11, 4.11)
+  - [ ] 41.1 Rewrite `IncidentCaption`, ids behind "details", no second "differs" tag
+    - _Requirements: 10.6, 10.11, 4.11_
+
+- [ ] 42. Plain words for Core's messages and copy reasons (design 5.1 "Words"; 3.4a, 4.7, 9.2, 9.3)
+  - [ ] 42.1 `plain`, `CheckedAgainst`, refused-file explanation, copy reasons, singular and plural
+    - _Requirements: 3.4a, 4.7, 9.2, 9.3_
+
+- [ ] 43. Narrow layout fixes (design 5.1; 11.7, 11.17)
+  - [ ] 43.1 File bar actions that do not wrap mid-word; the strip labelled and not sticky below 720 px
+    - _Requirements: 11.7, 11.17_
+
+- [ ] 44. Request words, editor sizing, the first screen and long lines (design 5.1; 4.17, 3.15, 3.16, 11.14)
+  - [ ] 44.1 What a write adds; editors that size to content; five rows in one 1920x1080 view; long lines scroll inside the editor
+    - _Requirements: 3.15, 3.16, 4.17, 11.14_
+
+- [ ] 45. Smoke test waits for transitions (11.16)
+  - [ ] 45.1 Wait for transitions before screenshots; new first-screen and narrow checks
+    - _Requirements: 11.14, 11.16_
+
 ## Notes
 
 - Tasks 1 to 17 can start now. Tasks 18, 19, 20, 21, 22 and 25 wait on the replay-core exports named in their titles. Tasks 22.2, 20.3 (the 10.5 assertions), 25.1 (its last step), 26 and 27 also wait on replay-core task 40. Tasks 12 and 28 are checkpoints.

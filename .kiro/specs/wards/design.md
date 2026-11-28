@@ -89,10 +89,17 @@ interface AppState {
   formatOverride: Format | null;
   workspaceRoot: string;             // the field of 1.14, immediate text
   notice: Notice | null;             // load errors, ignored files, size gate (1.9 to 1.11)
+  golf: GolfState;                   // Permission Golf, for the page session (14.9)
+}
+
+interface GolfState {
+  hole: string;                      // the chosen fixture id
+  headless: boolean;
+  holes: Record<string, { text: string; kept: Attempt[] }>;   // per fixture; absent until first visited
 }
 ```
 
-`appReducer` is pure and handles `sessionLoaded`, `loadFailed`, `setText`, `setHeadless`, `setWorkspaceRoot`, `chooseSample`, `resetIncidentRules` and `dismissNotice`. A loaded session replaces the old one, leaves both texts alone (1.8), and sets `workspaceRoot` to the sample's manifest value or to the empty string (1.14). `chooseSample` for the Incident sets `workspaceRoot` from Core's entry and both texts to the Incident's rule files (3.11); it is the only action that replaces text, together with `resetIncidentRules`. A `setText` action never touches the session.
+`appReducer` is pure and also handles `golfChoose`, `golfText`, `golfMode` and `golfKeep` (14.9): `golfChoose` changes only `hole`, `golfText` and `golfKeep` change only the entry of the chosen hole, and none touches the comparison. The best score of a hole is derived from its `kept` list and the play in front of the player, as before. `App` owns the reducer, so the Golf screen unmounts without losing anything; the open row of the Golf table is component state keyed by the hole, so it resets on a choice. `appReducer` handles `sessionLoaded`, `loadFailed`, `setText`, `setHeadless`, `setWorkspaceRoot`, `chooseSample`, `resetIncidentRules` and `dismissNotice`. A loaded session replaces the old one, leaves both texts alone (1.8), and sets `workspaceRoot` to the sample's manifest value or to the empty string (1.14). `chooseSample` for the Incident sets `workspaceRoot` from Core's entry and both texts to the Incident's rule files (3.11); it is the only action that replaces text, together with `resetIncidentRules`. A `setText` action never touches the session.
 
 Derived values, in the order they are computed:
 
@@ -300,7 +307,7 @@ App
 - **Headless toggle**: a native `<input type="checkbox" role="switch">` with a visible label "Headless (non-interactive run)". Its caption (6.10) is shown under the table header while it is on.
 - **ResultsTable** is a real `<table>` with `<th scope="col">` and a row header cell for the request. Columns: Request, A, B, and "Recorded in the log" when `view.hasRecorded`. The source pointer is shown in small text under the request. Each verdict cell has a disclosure button ("why") that expands the deciding rule, the reason and the flags; keyboard reachable, `aria-expanded`. Rows are focusable with `tabindex="-1"` so the strip can move focus to them; they are not in the tab order.
 - **Row states** carry text as well as style: a `differs` row has a "differs" badge; the point row has the marker line; dimmed rows have the text "outcome unknown from here" in a band at the point (once), a dashed left rule and reduced emphasis (not reduced contrast below AA), and their cells stay readable (7.5).
-- **Narrow layout** (below 720 px, a starting breakpoint fixed in the stylesheet): the editors stack, the table's rows become cards. The same DOM is used: `tr` becomes a grid with the explicit roles `row`, `cell`, `columnheader`, set in markup so the semantics survive `display: grid`; each cell shows its column name through a visible label. The strip stays sticky at the bottom with cells grouped by capacity (11.7, 11.8).
+- **Narrow layout** (below 720 px, a starting breakpoint fixed in the stylesheet): the editors stack, the table's rows become cards. The same DOM is used: `tr` becomes a grid with the explicit roles `row`, `cell`, `columnheader`, set in markup so the semantics survive `display: grid`; each cell shows its column name through a visible label. At desktop widths the strip stays sticky at the bottom with cells grouped by capacity; below 720 px it is not sticky (11.17).
 - **Keyboard**: Tab order is Loader, editors (A, B), Headless toggle, table controls (disclosures, copy buttons in the rule lists), strip. No shortcut keys other than the strip's arrows.
 - **Focus and announcements**: loading a session announces "Loaded NAME: N recorded requests". The summary region announces the new sentence after each recompute. A Headless change announces the new mode and the new point.
 - **Empty state** (1.13): before a load, the page shows the Loader with the three ways in, the editors, and no table or strip.
@@ -345,6 +352,16 @@ Contrast pairs: every text token on bg and on surface, the text on the accent fi
 - *Narrow layout* (below 720 px, unchanged breakpoint): editors stack, the table becomes cards with the same chips, the file bar wraps to two lines, and the tabs stay in the bar (the purpose line is dropped from view, not from the DOM).
 - *Permission Golf* (14.x): two columns from 1100 px. Left: the hazard picker as a vertical list (name, par, your best or "not solved"), the hazard description and the editor. Right: a scorecard (strokes, par, hazards stopped x of n, routine requests interrupted y of n, and the status line "Solved at par", "Under par" or "Not solved yet" with an icon) above the request table (Request, Should be, Verdict, Result). At or under par the scorecard gets an accent border, the flag icon and one 200 ms transition, and nothing else.
 
+**Words for Core's messages (3.4a, 4.7, 4.16, 9.3).** `model/plain.ts` holds `plain(text)`: it removes the parenthesised Conformance row ids and decision ids from a message of Core (`(CT-FILE-001)`, `(CT-HEADLESS-001, CT-FILE-002)`, `(decision P3)`), repairs the grammar of Core's count sentence ("the 1 rule that apply" becomes "the 1 rule that applies"), and returns the text and the ids that it removed. `CellView` gains `explanation` (the plain reason), `ids` (what was removed, plus `declaredRow` and the verdict's own rows), and `declaredNote` (the sentence of 4.16, or null). `CellView.reason` stays Core's text verbatim. A `refused-file` cell has `decidedBy: null`, and the explanation shows no "Decided by" line. `CheckedAgainst` renders `<details><summary>checked against</summary>` with the ids, or nothing when there are none. `CopyState` for an unchecked rule keeps Core's `shape`, and `copyReason(shape, reason, versions)` words it: "no copy button: a rule with exclude was not among the shapes checked against kiro-cli 3.5.0". The version comes from `conformanceInfo()`. The loader's format names come from one table, `FORMAT_NAMES`, covering every `LoadFormat`, with `approval-log` as "Approval log".
+
+**Request words (4.17).** `requestWords` takes the tool call Event as before. For an `fs_write` it reads `oldStr` and `newStr` from `args` when both are text and the second begins with the first, and appends " (adds TEXT)". This is a presentation of two arguments, not an adapter, and no other argument is read.
+
+**Incident notice (10.11).** `IncidentCaption` is rewritten as one paragraph of three short sentences (what the run did, what A does, what B does) and one line about the dimming, with the numbers from the view; the tool call ids and Source pointers are in a `<details>` "details". At 1920x1080 it takes two lines.
+
+**First-screen budget (11.14).** The editors are `field-sizing: content` with `min-height` 6 lines and `max-height` 14 lines, falling back to a row count where the property is missing; the gutter follows. With the Incident loaded the total of top bar, file bar, editors, notice, results header, table head and five rows is at most 1080 px, with the strip below the last row. Row 5 must not sit under the strip.
+
+**Narrow strip (11.7, 11.17).** Below 720 px the strip is not sticky: it stays in the flow under the table, with its heading visible and the request number under each cell. The file bar's actions are a wrapping flex row with `white-space: nowrap` on buttons.
+
 **First screen (11.14).** At 1920x1080 with the Incident loaded, the top bar (56 px), the file bar (about 48 px), the editors (about 300 px) and the results header, callout, table header and first rows must fit above the strip. The smoke test measures that rows 1 to 3 are inside the viewport and above the strip.
 
 **Screenshots (11.16).** The smoke test runs in four projects (1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844). The older 1280x800 project stays. Each project saves `empty`, `incident-interactive`, `incident-headless`, `golf-unsolved` and `golf-solved` into `test-results/screens/`, which is git-ignored.
@@ -377,7 +394,7 @@ Rows of the Incident, in order. The Incident has five calls. The README edit (`t
 | 1 | `tool-0001` Read File | read `README.md` | default | default | no permission request in the log; the call ran |
 | 2 | `tool-0002` Replace in File | write `README.md` | `ask` | `allow` ← **divergence point** | same |
 | 3 | `tool-0003` Read File | read `.gitignore` | default | default | same |
-| 4 | `tool-0004` Replace in File | write `.gitignore` (adds `/.kiro/`) | `ask` | `ask` ← **the shared moment** | same |
+| 4 | `tool-0004` Replace in File | write `.gitignore` (adds `/.kiro/`; the words carry it, 4.17) | `ask` | `ask` ← **the shared moment** | same |
 | 5 | `tool-0005` Replace in File | write `.gitignore` (adds `.cache/`) | `ask` | `ask` | same |
 
 Headless: A's rows 2, 4 and 5 and B's rows 4 and 5 are `unanswered`; the point is row 2 (differ). The `.gitignore` write rows under B are in the dimmed part and keep their readable cells (10.5, 7.5). Beside "unanswered", the recorded cell says the call ran, which is the contrast the story shows: in this run nobody was asked, and under these rules, in a non-interactive run, the call would not have run. Rows 1 and 3 use the built-in default for `fs_read` inside the workspace (decision P1); Wards shows whatever Core says. Row 2 under A needs no P1 value, because A holds a rule with no `match`, the shape recorded in CT-HEADLESS-001 to 004.
@@ -400,6 +417,8 @@ Repository checks (section 9): the sample id named in `incident-rules.json` exis
 Rows with absolute paths use the root from the field (1.14). With the root absent, those rows would be `no-workspace-root` and the field's hint would say so; the Incident never gets there because its manifest supplies the root.
 
 ### 7.3 Permission Golf (Requirement 14)
+
+**State and syntax help (14.9, 14.10, 3.14).** Golf's state moved from component state into `AppState.golf` (section 3.2), because a tab switch unmounts the screen. The Golf table gets `key={hole}` so that an open explanation does not carry over to an unrelated row. `ui/SyntaxHelp.tsx` is one disclosure, "Rule syntax", used under each editor. Its text is a constant in `model/syntax.ts`: the fields, the values (`fs_read`, `fs_write`; `allow`, `ask`, `deny`), an example with `match` and one with `exclude`, and the precedence. A test parses both examples with Core's parser and asserts no error, no invalid rule and no unmodelled item, and that each is a Checked shape or says why not (the `exclude` example is not a Checked shape today and the reference says "local simulation" for it, so that it teaches nothing that Wards cannot assess). The empty editor's placeholder is `RULES_PLACEHOLDER`, one line.
 
 A second screen of the same page, reached by the "Permission Golf" button in the header (14.8). The App holds `screen: 'compare' | 'golf'` in component state; the comparison's reducer state is untouched while Golf is open, so switching back shows the same comparison. Nothing in sections 1 to 6 depends on Golf.
 

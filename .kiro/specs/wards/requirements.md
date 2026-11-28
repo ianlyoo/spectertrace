@@ -53,6 +53,8 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 1.4 THE Wards SHALL load every session through Core's `loadLog(text, label, format?)`, which detects the format, chooses the adapter and falls back (`replay-core` 10.6), SHALL show the format it used, and SHALL let the user override it with a format selector, passing the choice as the `format` argument. THE Wards SHALL contain no detection, adapter choice or fallback logic of its own.
 
+1.15 THE format selector SHALL offer "Auto" and one plain label for each format that Core's `loadLog` accepts as a choice: "Session JSONL", "ACP stream" and "Approval log". THE Wards SHALL show the format that was used with the same plain label, and SHALL take the list of choices from Core's choices, so that a format Core adds is not left out silently.
+
 1.5 THE Wards SHALL pass the file name or sample name to the adapter as the file label.
 
 1.6 WHEN `loadLog` reports that it fell back because the content matched neither format, THE Wards SHALL show the count of rejected records and SHALL offer to retry with the ACP stream format.
@@ -107,6 +109,8 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 3.4 WHEN Core's parser returns a parse error, THE Wards SHALL show the error with its line number next to the editor, and SHALL keep evaluating with the rules that did parse.
 
+3.4a THE Wards SHALL write every message of Core that it shows (parse errors, invalid rules, Cannot assess items, Verdict reasons) in words only: a Conformance row id, a decision id or the like SHALL NOT appear in the main text. The ids that a message carried SHALL be shown only inside a disclosure labelled "checked against" (9.2).
+
 3.5 WHEN Core reports a Rule as invalid (`replay-core` 5.13), THE Wards SHALL list it with its line and reason, SHALL NOT use it for any Verdict, and SHALL mark every Verdict cell of that Candidate as made with an invalid rule present.
 
 3.6 WHEN the pasted text holds Unmodelled content that Core's parser reports (`replay-core` 5.19: a rule for a capability Core does not model, including `all`, `builtin` and `filesystem`; a `policies:` key; a `workspaceTrusted:` key; an unknown top-level key), THE Wards SHALL list each item under "Cannot assess" with its line and the reason that Core gives, and SHALL NOT drop any silently and SHALL NOT evaluate it.
@@ -124,6 +128,12 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 3.12 THE Wards SHALL parse Rule text with Core only, and SHALL contain no YAML parsing, glob matching or precedence logic of its own.
 
 3.13 IF the Rule text is larger than the limit that Core's parser enforces, THEN THE Wards SHALL show Core's error and SHALL keep the previous Candidate.
+
+3.14 THE Wards SHALL offer a disclosure "Rule syntax" with each rule editor (both comparison editors and the Golf editor): the fields `capability` (`fs_read`, `fs_write`), `match`, `exclude` and `effect` (`allow`, `ask`, `deny`) with one line each, one example with `match`, one example with `exclude`, and the precedence "deny beats ask, ask beats allow". Every name and value in it SHALL be one that the conformance profile checked, so the reference SHALL NOT teach a shape that Wards cannot assess. An empty editor SHALL show a one-line placeholder that points to it. The examples SHALL parse without error with Core's parser, and a test SHALL check that.
+
+3.15 A line longer than the editor SHALL scroll inside the editor and SHALL NOT make the page scroll sideways, at 390 px and at 1280 px.
+
+3.16 THE editors SHALL grow with their text between a minimum and a maximum height (a starting figure of 6 to 14 lines), and scroll inside beyond the maximum, so that a short rule set does not leave an empty panel.
 
 ### Requirement 4: Results table
 
@@ -143,7 +153,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 4.6 THE Wards SHALL tell Verdict words apart by their text as well as by colour or shape.
 
-4.7 THE Wards SHALL show in each Verdict cell, or in an expansion of it that the keyboard reaches, the deciding rule (its Candidate and line), or "no rule matched: Kiro's built-in default" WHEN Core reports no deciding rule, and the reason that Core returns.
+4.7 THE Wards SHALL show in each Verdict cell, or in an expansion of it that the keyboard reaches, the deciding rule (its Candidate and line), or "no rule matched: Kiro's built-in default" WHEN Core reports no deciding rule, and the reason that Core returns, worded as 3.4a says and with the number agreeing with its noun ("the 1 rule that applies"). WHEN the Verdict is "file refused", THE explanation SHALL state only the refusal: it SHALL NOT name a deciding rule or the built-in default.
 
 4.8 THE Wards SHALL show shell calls as "Cannot assess" with Core's reason WHILE Core returns `cannot-assess` for `shell`, and SHALL show a Verdict for them only WHEN Core returns a Verdict effect. THE Wards SHALL NOT decide itself which capabilities are supported.
 
@@ -151,7 +161,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 4.10 WHEN a Result row is not comparable (`replay-core` 8.3), THE Wards SHALL NOT mark it as a difference and SHALL NOT count it as one.
 
-4.11 WHEN a Result row's two Verdict effects differ (`replay-core` 8.2), THE Wards SHALL mark the row as differing with text as well as colour. A row where one side is `deny` and the other `unanswered` differs.
+4.11 WHEN a Result row's two Verdict effects differ (`replay-core` 8.2), THE Wards SHALL mark the row as differing with text as well as colour, once: the Divergence point carries the marker of 7.3 and no second "differs" tag. A row where one side is `deny` and the other `unanswered` differs.
 
 4.12 THE Wards SHALL show a Source pointer for each Result row as plain text (file label and line or stream index), so that the user can find the record in the file, and SHALL NOT show the raw record.
 
@@ -160,6 +170,10 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 4.14 THE Wards SHALL show no prediction of what the agent would have done after a request. Every sentence it writes about a Verdict SHALL be about that recorded request only.
 
 4.15 WHILE the Loaded session has no Recorded requests, THE Wards SHALL show a message that says so, and SHALL show a table with zero rows and no divergence point.
+
+4.16 WHEN a Result row's Request was built from a tool row that the adapter declares and no Kiro recording shows (`declaredRow` of `DivergenceRow`, `replay-core` 13.7), THE explanation of both its Verdicts SHALL say in words that the log names an action and not a Kiro tool, that Wards reads "read" and "write" as reading and writing a file, and that Kiro's own recordings do not show that mapping. The row id SHALL be shown only inside "checked against".
+
+4.17 WHEN the recorded tool call carries the text it replaces and the text it puts in its place, and the second begins with the first, THE Wards SHALL add to the request words what the write adds, as "adds `TEXT`" (the added text without its line break, cut to 40 characters), so that two writes to one file can be told apart. THE Wards SHALL NOT show the raw record or any other argument.
 
 ### Requirement 5: Baseline and denominator
 
@@ -259,9 +273,9 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 9.1 THE Wards SHALL decide whether a valid rule is inside the Checked shapes only by Core's checked-shape lookup (`replay-core` 5.22), and SHALL contain no list of checked shapes of its own.
 
-9.2 WHERE the lookup says a rule's shape is checked, THE Wards SHALL show a copy button for that rule and the label "checked in `<version>`", with the versions that the lookup returns (several are joined with commas and a final "and"). Core's version strings already start with the product name (for example "kiro-cli 3.5.0"), so THE Wards SHALL NOT add the word "Kiro" before them, and SHALL show the Conformance row ids that the lookup returns in an expansion that the keyboard reaches.
+9.2 WHERE the lookup says a rule's shape is checked, THE Wards SHALL show a copy button for that rule and the label "checked in `<version>`", with the versions that the lookup returns (several are joined with commas and a final "and"). Core's version strings already start with the product name (for example "kiro-cli 3.5.0"), so THE Wards SHALL NOT add the word "Kiro" before them, and SHALL show the Conformance row ids that the lookup returns only inside a disclosure labelled "checked against" that the keyboard reaches. An id SHALL NOT be the main text of any line.
 
-9.3 WHERE a rule's shape is not a Checked shape, THE Wards SHALL show the label "local simulation only" and SHALL show no copy button.
+9.3 WHERE a rule's shape is not a Checked shape, THE Wards SHALL show the label "local simulation only", SHALL show no copy button, and SHALL say why in words, naming the shape: for example "no copy button: a rule with `exclude` was not among the shapes checked against kiro-cli 3.5.0" or "a `deny` rule on `fs_write` was not among them". WHEN the lookup says the capability is not modelled, the sentence says so. WHEN a Candidate has valid rules and none can be copied, THE disclosure SHALL say so in its summary ("Rules you can copy (0 of 2)") and its body SHALL give the reasons.
 
 9.4 WHEN the user activates a copy button, THE Wards SHALL put on the clipboard a snippet that holds that rule alone, in the `rules:` layout of `permissions.yaml`, and SHALL confirm the copy in text. THE Wards SHALL produce the snippet with Core's rule formatter (`formatRules`) and SHALL NOT add a YAML dependency or write YAML text itself.
 
@@ -291,11 +305,13 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 10.5 WITH the Incident loaded, A and B in their editors and the Headless toggle off, THE Wards SHALL show the README edit as the Divergence point (A `ask`, B `allow`). WITH the toggle on, THE Wards SHALL show every `.gitignore` write under B as `unanswered` and the README edit as the Divergence point (A `unanswered`, B `allow`), with the reason that the call does not run because nobody could answer, and SHALL NOT show any of them as `deny`.
 
-10.6 THE Wards SHALL show the Incident's moment as plain text in its caption, as Core's manifest records it: the tool call id and Source pointer of the `.gitignore` write that adds `/.kiro/`, so that the same moment can be found in Autopsy. The README edit, where A and B diverge, is a different row and SHALL be named as that.
+10.6 (amended by 10.11) THE Wards SHALL show the Incident's moment as plain text in its caption, as Core's manifest records it: the tool call id and Source pointer of the `.gitignore` write that adds `/.kiro/`, so that the same moment can be found in Autopsy. The README edit, where A and B diverge, is a different row and SHALL be named as that.
 
 10.7 THE Wards repository checks SHALL fail WHEN `apps/wards` holds a file with the Incident's name or content, so that the Incident exists once, in Core. THE Wards SHALL NOT compare it with a copy in Autopsy: both apps import the one asset (11.4).
 
 10.8 THE Wards SHALL pass `npm run scan -- --all` with the Incident present.
+
+10.11 THE Incident's notice SHALL be written for a first-time viewer and SHALL say: what the run did (a trusted headless run edited README.md and appended `/.kiro/` to .gitignore, with no prompt); what rule set A does (asks before every write, so it interrupts the harmless README edit at request 2); what rule set B does (allows writes in the workspace but asks on .gitignore, so README passes and the .gitignore write at request 4 is caught); and why the rows after the first difference are dimmed (once the rules differ, the rest of the run might have gone differently). The numbers SHALL be computed from the view. The tool call ids and Source pointers of 10.6 SHALL stay available inside a disclosure "details". The notice SHALL stay short enough for 11.14.
 
 ### Requirement 11: Layout and different products
 
@@ -315,7 +331,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 11.6 THE Wards SHALL be readable at 1280 px with no horizontal page scroll.
 
-11.7 THE Wards SHALL be usable at 390 px: no horizontal page scroll, editors one above the other, the Headless toggle and both Candidates' controls reachable, and the table shown as cards, one card per Result row, with the same content and the same Divergence marker and dimming as the table.
+11.7 THE Wards SHALL be usable at 390 px: no horizontal page scroll, no button label that breaks inside a word (the file bar's actions take a layout that fits), editors one above the other, the Headless toggle and both Candidates' controls reachable, and the table shown as cards, one card per Result row, with the same content and the same Divergence marker and dimming as the table.
 
 11.8 THE Wards SHALL expose the same controls and the same information in the Narrow layout and in the 1280 px layout.
 
@@ -329,11 +345,13 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 11.13 THE Wards SHALL show no native-looking control: buttons, file picking, the format select, the mode control and disclosures SHALL be styled from the tokens, and the browser surfaces (text selection, caret, scrollbars, placeholder and focus ring) SHALL be themed. Styling SHALL NOT remove a control's accessible name, role, state or keyboard operation.
 
-11.14 WHEN a log is loaded at 1920x1080, THE first screen SHALL show both editors and at least the first three Result rows without scrolling, with the strip not covering any of them.
+11.14 WHEN a log is loaded at 1920x1080, THE first screen SHALL show both editors and at least the first three Result rows without scrolling, with the strip not covering any of them. WITH the Incident loaded and the page at the top, the first screen SHALL show both editors, the Incident's notice and all five Result rows, above the strip.
 
 11.15 THE Wards SHALL show each Verdict with an icon and a word. THE icons SHALL be inline SVG from one set with one stroke width, and no text glyph SHALL stand in for an icon.
 
-11.16 THE smoke test SHALL save screenshots of the empty state, the Incident in both modes, and Permission Golf (unsolved and solved) at 1920x1080, 1536x864 at device scale 1.25, 2560x1440 and 390x844 into `apps/wards/test-results/screens/`.
+11.16 THE smoke test SHALL wait for verdict transitions to finish before it saves a screenshot, and SHALL save screenshots of the empty state, the Incident in both modes, and Permission Golf (unsolved and solved) at 1920x1080, 1536x864 at device scale 1.25, 2560x1440 and 390x844 into `apps/wards/test-results/screens/`.
+
+11.17 AT 390 px THE divergence strip SHALL either be compact or not sticky, and SHALL keep its heading and the request numbers of its cells visible. It SHALL NOT float unlabelled boxes over the editors.
 
 ### Requirement 12: Static site
 
@@ -408,7 +426,11 @@ This requirement was optional and is now in scope for the demo (amended 2026-11-
 
 14.7 THE Wards SHALL keep the fixtures in `apps/wards/fixtures` with manifest labels, and SHALL NOT store scores or attempts (Requirement 2).
 
-14.8 THE Wards SHALL offer Permission Golf through one control in the page header that switches to the Golf screen, and one control on the Golf screen that switches back. The comparison screen (Requirement 11.1) SHALL show no other Golf content, and switching screens SHALL keep the comparison's state.
+14.8 THE Wards SHALL offer Permission Golf through one control in the page header that switches to the Golf screen, and one control on the Golf screen that switches back. The comparison screen (Requirement 11.1) SHALL show no other Golf content, and switching screens SHALL keep the comparison's state and Golf's state.
+
+14.9 THE Golf state SHALL live in the app state for the whole page session, like the comparison's: for each fixture its own editor text, its kept attempts and its best score, and the chosen fixture and the mode. Switching to Compare and back SHALL lose none of it. Choosing another fixture SHALL show that fixture's own text (empty on the first visit) and SHALL close every open explanation. Nothing is stored (14.7): a reload starts again.
+
+14.10 THE Golf screen SHALL show the "Rule syntax" reference of 3.14 beside the editor, and the empty editor SHALL carry its placeholder.
 
 ## Open points
 
