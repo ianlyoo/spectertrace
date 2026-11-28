@@ -79,6 +79,7 @@ packages/core/
     permissions/          rules.ts  parse.ts  glob.ts  path.ts  tools.ts  requests.ts  profile.ts  evaluate.ts
     sanitize/             patterns.ts  sanitize.ts
     diverge/              diverge.ts
+    compare/              words.ts  recorded.ts  report.ts   (section 16)
   conformance/
     table.json            rows recorded from Kiro (section 8)
     evidence/             sanitized evidence files cited by rows
@@ -89,6 +90,7 @@ packages/core/
     *.test.ts, *.prop.test.ts
   tools/
     sanitize-file.mjs     maintainer CLI; does I/O, is not exported
+    compare.mjs           developer CLI (section 16); does I/O, is not exported
 ```
 
 - `"types": []` and `lib: ["ES2022"]` make `process`, `Buffer`, `fs`, `window` and `document` compile errors in `src/`. This enforces 10.4 at build time.
@@ -131,6 +133,10 @@ export type { SanitizeReport, SanitizeOptions } from './sanitize/sanitize.js';
 
 export { diverge } from './diverge/diverge.js';
 export type { DivergenceResult, DivergenceRow } from './diverge/diverge.js';
+
+export { compareRun, requestWords, verdictWords } from './compare/report.js';    // 14.2, 14.3 (section 16)
+export { refusalReason } from './permissions/evaluate.js';                       // 14.9
+export type { CompareInput, CompareReport, CompareRow, CompareSummary, PointReason } from './compare/report.js';
 ```
 
 Nothing else is exported. `ConformanceProfile`, the Tool table, the glob matcher and the arbitraries are private and are imported by tests through relative paths. `coalesceChunks` (Δ7), `lineAt`, `detectFormat`, `DisplayItem` and `DeciderBasis` are in the list because both apps need them: the Autopsy spec found that each app would otherwise copy them (requirements 4.10, 4.11, 10.5 to 10.8). `ruleKey`, `sameRuleSet`, `conformanceInfo` and `lookupCheckedShape` are in it because the Wards spec found the same (requirements 5.21, 5.22, 10.9). The profile itself is not exported, only the view of it in 7.7.
@@ -1292,6 +1298,8 @@ Also, a small clarification that needs no change: 2.8 rejects empty lines while 
 | 10 | 3 | boundary and purity tests |
 | 12 | 5.9 | adapter contract (task 44), hook file check |
 | 13 | 5.10 | approval-log tests, adapter contract (task 45) |
+| 14 | 16.1 to 16.3 | P-16, P-17, P-18, P-19, compare tool tests (tasks 50, 51) |
+| 15 | 16.4 | agent file and dogfood test (task 52) |
 
 ## 15. Decisions
 
@@ -1307,3 +1315,118 @@ Made on review:
 8. Wards' two needs: the parser reports unmodelled content (5.19, 5.20) and core exports a checked-shape lookup and a view of the profile (5.21, 5.22). Decided here, so open to change: the profile itself stays private and its public view is `conformanceInfo`; a shape is exact (a rule is checked only when its whole shape is listed); meta-capabilities are reported, not expanded; a malformed YAML document gives no rules while an invalid rule leaves the others; `match: []` and a single-string `match` are invalid until a probe shows what Kiro does.
 
 9. `formatRules` is in `parse.ts` (the one file that may import `yaml`) and is public (Wards' copy button, 5.23). Root `engines` is `^22.12.0 || >=24.0.0`: the floor is the one vitest 5 declares, and nothing in `src/` or `scripts/` uses an API newer than Node 22 (checked by search; `src/` targets ES2022).
+
+10. The compare tool and the agent (16): `compareRun` is one pure function in core that builds on `diverge`; the tool is the only file that does I/O. The tool has `--sample <id>` because the Incident has no file. The exit code 3 means `firstDifference` is set, not that a point exists. The agent file has no `prompt` key (the body is the prompt), `tools` is `read` and `shell`, and its shell rules are written for Kiro to decide: the evaluator decides only the file rules, and the test says so. Decided here, so open to change.
+
+## 16. The compare tool and the rule reviewer agent (Requirements 14 and 15)
+
+A third way to use the skeleton, next to the two apps: a command for a terminal or a pull request, and a Kiro agent that runs it. Both sit on one function in core, so the table the command prints, the JSON, and what the agent explains are the same numbers. Wards is not on this branch (it lives on `spec/wards`), so nothing under `apps/` changes. The wording that Wards also has is written in core, and 16.3 says how Wards can adopt it.
+
+### 16.1 The report (14.2 to 14.5)
+
+```ts
+interface CompareInput {
+  a: RuleSet; b?: RuleSet | null; events: readonly Event[]; mode: Mode;
+  workspaceRoot?: string | null;            // as DivergeInput (7.6)
+}
+type PointReason = 'differ' | 'unanswered';
+interface CompareRow {
+  number: number;                           // 1-based: row index + 1
+  words: string;                            // requestWords (14.3)
+  a: Verdict; b: Verdict | null;            // the evaluator's Verdicts; b is null when no B was given
+  recorded: string;                         // 14.4
+  comparable: boolean; differs: boolean;    // the flags of DivergenceRow; differs is false when b is null
+  point: PointReason | null;                // the marker: set on the row of the point only
+  notComparableReason: string | null;
+}
+interface CompareSummary { headline: string; detail: string; reasons: string }   // reasons: '' when none
+interface CompareReport {
+  mode: Mode; hasB: boolean;
+  workspaceRoot: string | null;             // the root the rows were built with (the option, or the log's root)
+  rows: readonly CompareRow[];
+  firstDifference: number | null;           // the request number (1-based), the diverge result + 1
+  point: { number: number; reason: PointReason } | null;
+  counts: { requests: number; counted: number; compared: number; differing: number; notComparable: number };
+  summary: CompareSummary;
+  incomplete: { a: boolean; b: boolean | null };   // invalid rules or unmodelled content in the file (5.13, 5.20)
+}
+```
+
+- **One call to `diverge`.** `compareRun` calls `diverge({ a, b: b ?? a, events, mode, workspaceRoot })`. With one rule set the second side is the first, so every row is "same" and the rows' Verdicts are A's. `b` in the report is `null` then, `differs` is forced to `false` and there is no point. Every Verdict in a row is the one `diverge` took from `evaluate`; the report never builds a Verdict, which is what P-16 checks.
+- **The point** is Wards' rule (its `pointOf`, written here in neutral words): in interactive mode the first difference; in headless mode the smaller of the first difference and the first row where either side is `unanswered`, with the reason of the smaller one (`differ` when both are the same row). A `cannot-assess` row is never a point. Rows after the point are not counted (`counted` is the point's row number, or all rows).
+- **The counts and the sentences** are Wards' `countUpTo` and `sentences`, over `rows.slice(0, counted)`: `compared = counted - notComparable`, and the reasons map is keyed by the codes of the sides that cannot assess (`code + code` for both, `no request` when the row has none). The headline strings are those of 14.5. The sentences carry numbers and fixed words only.
+- **`firstDifference` is over all rows**, so the exit code 3 of 14.8 does not depend on where the point is: A and B differ when `firstDifference` is not `null`, even if a headless `unanswered` point comes first. In that case the summary says where the point is, and the counts stop there.
+- **The recorded view (14.4)** is a statement about the log, built from `buildTrail(events)` and the tool results, by the call's `eventOrder` (the same lookup as the trail: by tool call id, or by order for a call with no id). It reads no Verdict and no Verdict reads it (8.8). The words are `recorded: accepted by user`, `recorded: rejected by policy`, `recorded: answered by <decider>`, `... decider not shown in the log` for an `unknown` decider, `recorded: asked, no answer in the log`, and `recorded: no permission request in the log; the call ran` or `...; the call failed` by the linked result's `success` (nothing after the semicolon when there is no result).
+- **The root.** `workspaceRoot` of the report is the option when given as a text, `null` when `null`, and `workspaceRootOf(events)` when absent. A path is written relative to the root of its own request (14.3), which `diverge` already fixed per row.
+
+**Request and verdict words (14.3).** `requestWords(row)` takes `{ request, notComparableReason }` and the tool name of the call (a `DivergenceRow` and the tool call Event are what Wards has at hand; `compareRun` passes the name it read from the Event at `eventOrder`). The relative path is `path` with `root + '/'` (or `root + '\\'`) removed when `path` starts with it, `.` when `path` equals the root, and the path as given otherwise. Control characters (C0, DEL and C1) in a path, a command or a tool name are replaced by `?`, so a hostile log cannot put an escape sequence into a terminal; the same function is used for the JSON `words`, so the two outputs match. `verdictWords(verdict)` is the effect, or `cannot assess (<code>)`.
+
+### 16.2 The tool (14.1, 14.6 to 14.10)
+
+`tools/compare.mjs` has the shape of `sanitize-file.mjs`: a `USAGE` line, a strict `parseArgs` that returns `null` on anything unexpected (an unknown option, a repeated option, a missing value, a value that starts with `--`, the wrong number of positionals), a `fail(code, message)` that writes to stderr and exits, the built package imported from `../dist/index.js`, and a size limit before it reads (200 MiB for a log, `MAX_PERMISSIONS_TEXT` for a rule file, checked by `statSync` first; the parser refuses a longer text as well). Steps:
+
+1. Parse the arguments (exit 2 with the usage line only on failure). `--sample <id>` replaces `<log>`; both or neither is a usage error.
+2. Read the rule files, then parse each with `parsePermissions(text, 'A' | 'B')`. A text that cannot be read: exit 1, `rule set A cannot be read`. A refused file (`ruleSet.refusal` set) or an error with the code `text-too-large`: exit 1, `rule set A is refused: <refusalReason>` (the reason that the evaluator puts in a `refused-file` Verdict, because both call `refusalReason`; for `text-too-large`, the parser's message). A file with other errors, invalid rules or unmodelled content is compared and marked incomplete.
+3. Read the log (a path: `readFileSync`; a sample: the item of `bundledSamples`, its text through `loadSampleText`), then `loadLog(text, label)`. The label is the base name of the path (it only appears in source pointers, which the tool does not print). When `loadLog` fell back, or `rejected.length > 0`, one line says it with the counts.
+4. `compareRun({ a, b, events, mode, workspaceRoot })` where `workspaceRoot` is `--root`, else the sample's root for `--sample`, else absent (the log's own).
+5. Print. JSON: `JSON.stringify(report, null, 2)` and nothing else. Text: the table, then the summary lines, then the notices.
+
+**The table.** Columns are padded to the widest cell (counted in code points; the words have no control characters):
+
+```
+#  request                            A           B       point
+1  read README.md                     allow       allow
+2  write to README.md                 ask         allow   <- A and B differ here
+...
+A vs B over the first 2 of 5 recorded requests; later rows are not counted. They differ at request 2.
+compared 2, differing 1, not comparable 0
+```
+
+With one rule set, the column B is replaced by `recorded` (14.4) and there is no point column. The notices, one line each when they apply: the log fell back or had rejected records (counts); no workspace root is known (14.7); a rule set is incomplete (`rule set A has invalid rules or content that Core does not evaluate; its verdicts say so`). A line is never longer than the content that was asked for.
+
+**Exit codes (14.8).** `0` when `firstDifference` is `null` or B is absent; `3` otherwise; `1` and `2` as above. In headless mode with both asks unanswered at the same row there is a point but no difference, and the exit is `0`: the exit code answers "do A and B differ", and the table and the summary show the unanswered row.
+
+**Why a separate `--sample`.** The Incident exists in the repository only as a TypeScript module (5.8), so there is no `.jsonl` file for an agent to name, and an agent that may not write files cannot make one. `--sample <id>` reads it through the public entry, as the apps do. A lazy real sample is read with `loadSampleText`.
+
+**Refusal reason.** `evaluate.ts` keeps `refusedReason(line, message, rows)` private. `refusalReason(ruleSet)` is added next to it and exported: it returns the same text from the refusal of the rule set and the rows of the default profile, and `null` for a set with no refusal. The Verdict of a refused file calls it, so the tool cannot word the reason differently from the evaluator.
+
+### 16.3 What Wards can adopt later
+
+Wards (on `spec/wards`) has its own `model/words.ts` (request words), `model/point.ts`, `model/summary.ts` and `model/recorded.ts`. Core now holds the same rules in neutral words, with these differences: request words are relative to the root and strip control characters; the recorded view is a string. When Wards is merged and its spec is open for change, it can replace `requestWords`, `pointOf`, `countUpTo`, `sentences` and `indexRecorded` by `compareRun` and `requestWords`, and drop its copies. Until then nothing in `apps/` changes and the two copies are checked by their own tests only. Differences between the copies are not a defect to fix now, but the next Wards task should compare the sentences with those of 14.5 (they are copied from `summary.ts` at the time of writing).
+
+### 16.4 The agent (Requirement 15)
+
+`.kiro/agents/rule-reviewer.md` follows the Markdown format of Kiro's configuration reference (checked on kiro.dev, `custom-agents/configuration-reference`, at the time of writing): front matter with `name`, `description`, `tools`, `permissions` and `resources`, and the body as the system prompt. The reference lists `prompt` among the fields of the JSON form; in the Markdown form the body is the prompt, so the file has no `prompt` key, to avoid two prompts that could disagree. A Markdown file is read as an agent wherever it sits in `.kiro/agents/`, so nothing else goes there; the conformance notes are in `packages/core/conformance/NOTES.md`.
+
+```yaml
+tools: ["read", "shell"]
+permissions:
+  rules:
+    - { capability: fs_read,  match: ["./**"], effect: allow }
+    - { capability: fs_read,  match: ["**/.env", "**/.env.*", "**/*.pem", "**/*.key"], effect: deny }
+    - { capability: shell,    match: ["node packages/core/tools/compare.mjs *", "npm run compare *"], effect: allow }
+    - { capability: shell,    match: ["*"], exclude: ["node packages/core/tools/compare.mjs *", "npm run compare *"], effect: deny }
+    - { capability: fs_write, effect: deny }
+    - { capability: web_fetch, effect: deny }
+    - { capability: web_search, effect: deny }
+    - { capability: mcp,      effect: deny }
+    - { capability: subagent, effect: deny }
+resources:
+  - file://.kiro/steering/product.md
+  - file://.kiro/steering/data-safety.md
+  - file://packages/core/conformance/NOTES.md
+```
+
+(The file is written in block style; the flow style above is shorthand.) The three layers are separate on purpose. `tools` decides which tools the agent sees. `permissions` decides what they may do. The prompt says what the agent should do. The agent can read in the workspace and run the compare tool; a write is denied by the rule, and the agent has no `write` tool at all. The second `shell` rule is a deny with the two command lines in `exclude`, so that "run nothing else" is a `deny` and not an `ask` that a person could approve by habit (precedence deny > ask > allow, 5.4). Kiro splits compound commands (`;`, `&&`, `||`, `|`) and checks each part (permissions documentation), so `compare.mjs ... && other` is judged part by part; a command that Kiro cannot parse is blocked. In a workspace the user has not trusted, Kiro does not load the workspace's agents at all (the same documentation), so the agent exists only in a trusted workspace.
+
+**What the evaluator can and cannot say (15.6).** It decides `fs_read` and `fs_write` only. For the agent's rules, by experiment on this build: a read of a workspace path is `allow` and a read of an `.env` file is `deny`; every write, to the workspace and to the agent file itself, is `deny`; a read of a path outside the workspace is `cannot-assess` (`conformance-pending`: no row records how `./**` or `**` match outside it); every `shell` request is `cannot-assess` with `shell-deferred` (6.1); `web_fetch`, `web_search`, `mcp` and `subagent` are `unsupported-capability`. So the test proves the file side (can read, cannot write) with Verdicts, and for the shell side proves only that the file says what the requirement says (the match and exclude lists are the two compare command lines, and that the `deny` rule excludes exactly the allowed ones), and lists the requests it cannot decide as `Kiro decides at run time`, with the rule text. It does not match a command line by a matcher of its own: a second, unverified implementation of Kiro's shell matching would be the guess that Requirement 6 keeps out. The rules of the other capabilities make the parse report unmodelled content (5.19), and every Verdict says `unmodelledPresent`; the test expects that.
+
+**The front matter in the test.** The test reads the file, takes the text between the first two `---` lines, finds the top-level keys by their indentation, reads `tools` as a JSON array (the file writes it in flow style with double quotes), takes the indented block under `permissions:`, removes the two spaces of indentation and passes it to `parsePermissions`. It does not import `yaml` (that is allowed in `parse.ts` only). The file is written in the plain style that this reading supports, and the test fails with a message when the layout changes.
+
+**Notes file.** `packages/core/conformance/NOTES.md` is short (under 4,000 characters) and written for the agent: what a Verdict effect means (`unanswered`, `refused-file`, `cannot assess` and its codes), that every probe was headless, the defaults (`fs_read` allow inside the workspace, ask outside; `fs_write` ask), and the open points of the requirements. It is documentation, not evidence: the table stays the evidence.
+
+### 16.5 Tests
+
+- **Core report (task 50).** Unit tests for the words, the point, the counts, the sentences, the recorded view and `refusalReason`. P-16 `[14.2, 9.6]`: for any rule sets, any mode and any logs of the fixtures, each row's `a` and `b` equal `evaluate` on the request of the row, and a row with no request has the extraction code. P-17 `[14.5, 8.6]`: swapping A and B keeps the point, its reason and the counts and swaps the verdicts. P-19 `[14.3, 14.6]`: for any request text (paths, commands, tool names with control characters, escape sequences, lone surrogates), the request words hold no control character and the relative path never escapes the root.
+- **The tool (task 51).** Spawned with `process.execPath` like `sanitize-cli.test.ts`, on temporary files built at run time. P-18 `[14.11, 9.6]` spawns the tool on the Incident with generated rule files (written with `formatRules`) and compares its `--json` Verdicts with `evaluate` on the five requests built by hand from the Incident (not taken from `diverge`), in both modes. The number of runs is set low for this property (each run spawns a process), and the seed is printed on failure like the others.
+- **The agent (task 52).** The dogfood test of 15.6 and checks of the file's fields (15.1, 15.3, 15.5, 15.7).
