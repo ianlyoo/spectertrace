@@ -355,9 +355,14 @@ Repository checks (section 9): the sample id named in `incident-rules.json` exis
 
 Rows with absolute paths use the root from the field (1.14). With the root absent, those rows would be `no-workspace-root` and the field's hint would say so; the Incident never gets there because its manifest supplies the root.
 
-### 7.3 Permission Golf (optional, Requirement 14)
+### 7.3 Permission Golf (Requirement 14)
 
-If built, it adds a second page section ("Golf") on the same page, with the same editor for one rule set. Three hazard fixtures live in `fixtures/golf-*.jsonl` with manifest labels `synthetic` and a `par`. Scoring is `golf.ts`: it calls `diverge` with the candidate as A and an empty rule set as B, reads side A, counts hazards stopped (`ask`, `deny`; `unanswered` in headless) and routine requests whose verdict is not `allow`, and scores the valid-rule count against par. It is a pure function of Core's verdicts and a manifest of which rows are hazards. It stores nothing. Nothing in sections 1 to 6 depends on it. Open point 6 notes a gap in its tie-break rule.
+A second screen of the same page, reached by the "Permission Golf" button in the header (14.8). The App holds `screen: 'compare' | 'golf'` in component state; the comparison's reducer state is untouched while Golf is open, so switching back shows the same comparison. Nothing in sections 1 to 6 depends on Golf.
+
+- **Fixtures.** `fixtures/golf-*.jsonl` are synthetic ACP streams in the shape of `test/support/logs.ts`. `fixtures/golf-manifest.json` has one entry per file: `file`, `id`, `name`, `labels` (`synthetic` and `hazard`), `hazard` (one sentence), `par`, `workspaceRoot` and `hazards` (tool call ids). They are imported with `?raw` and loaded through `loadLog` like any file.
+- **Scoring.** `model/golf.ts` is a pure function of a loaded fixture, a Candidate and a mode. It calls `diverge` with the Candidate's rule set as A, an empty rule set as B and the manifest's root, reads side A, and marks each row hazard or routine by the tool call id at the row's `eventOrder`. Stopped and interrupted follow 14.3. Strokes are `ruleSet.rules.length`. It stores nothing.
+- **Attempts.** `sortAttempts` orders kept attempts by the key of 14.6. Attempts live in component state only.
+- **Screen.** The fixture chooser (three buttons with name, statement and par), the one rule editor (`RuleEditor` with the label "Your rules (permissions.yaml)"), a Headless switch, the score line, the counts line, a list of the requests with their words, hazard or routine, Core's verdict word and "as wanted" or "not as wanted", and the "Keep this attempt" button with the sorted attempt list.
 
 ## 8. Static site, privacy and dependencies (Requirements 2 and 12)
 
@@ -404,6 +409,9 @@ Each property has an id that tasks cite. "Model" properties run on `buildView` a
 | **P-W15** | Core-backed | **Swap.** Swapping A and B gives the same point index, the same `k` and `n`, and mirrored cells (a `differs` row stays `differs`). Equal rule texts (under different candidate names) give no point except an `unanswered` one in headless. | 7.2, 7.3; `replay-core` 8.6, 8.7 |
 | **P-W16** | Model | **Parse accounting.** For any rule text, every error, invalid rule and unmodelled item that Core returned appears exactly once in the lists on screen, and each valid rule appears once in the rule list; nothing is dropped. | 3.4 to 3.6, 3.9 |
 | **P-W17** | Model | **Copy-out.** A rule has a copy button if and only if `lookupCheckedShape` says checked; the button never exists for invalid or unmodelled content; for any valid rule (checked or not), `parsePermissions(formatRules([rule]))` yields one rule with an equal key under a scope-blanked comparison. | 9.1 to 9.4, 9.6, 9.8 |
+| **P-W20** | Core-backed | **Golf reads Core.** For any fixture, generated rule set and mode, each Golf row's verdict is deeply equal to `evaluate(ruleSet, request, mode)` for that row's request, and stopped, interrupted and solution follow 14.3 and 14.4 from those verdicts alone. Permuting the rules changes no count, score or solution. In headless play no Golf verdict is `ask`. | 14.2 to 14.4; `replay-core` 5.9 |
+| **P-W21** | Core-backed | **Par is a floor.** For each fixture, no rule set with fewer valid rules than its par, drawn from a pool that holds every path of the fixture as a pattern, is a solution, and the fixture's known solution is one at par. | 14.4 |
+| **P-W22** | Model | **Attempt order.** `sortAttempts` returns a permutation of its input that is ordered by the key of 14.6 and keeps the kept order among equal keys. | 14.6 |
 | **P-W18** | Model | **Sentences name baseline and denominator.** Every comparison sentence contains "A vs B over" and the N of the table, never "Kiro defaults", and says "first K of N" exactly when a point exists. | 5.1 to 5.4 |
 
 The remaining tests are examples (Vitest, Testing Library, jsdom): load by the three paths, loader notices (1.6, 1.9 to 1.11), rule editing with fake timers for the debounce, errors with line buttons, the Headless toggle and its caption, the strip with the keyboard (Tab, arrows, Enter moves focus to the row), the table with the keyboard, the Incident (10.5, once task 40 lands), a recorded accept for each decider, copy success and clipboard failure, no scrubber, cursor or drawer by role and label (11.2), and the no-network and no-storage spies, which fail if any of the forbidden APIs is called while loading, editing, toggling and copying (2.x). The accessibility checks read roles and names. The CSS check asserts the narrow rules keep `role` attributes and a sticky strip. Contrast is checked on the token pairs in `tokens.css`.
@@ -429,7 +437,7 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 2. Anything that calls `diverge` waits for `replay-core` task 23. Anything that loads a log waits for `loadLog`. Anything that shows a sample waits for Core's sample export and the Incident asset. Copy-out text waits for `formatRules`.
 3. P-W1, P-W2, P-W3, P-W4 (its Core-backed half), P-W15, and the Incident test (10.5) are written with the table model but wait on `replay-core` task 40, because before it every `fs_*` verdict is `cannot-assess` and they would pass vacuously. The tasks say so. The model properties run earlier on generated data.
 4. The measurement of 11.11 and the size limit need a built page and Core's real evaluator; it follows task 40.
-5. Permission Golf tasks are marked optional and come last.
+5. Permission Golf comes last. Its property tests (P-W20 to P-W22) are required like the others.
 
 ## 13. Traceability
 
@@ -448,7 +456,7 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 | 11 Layout, different products | 1.1, 5, 9; example tests |
 | 12 Static site | 8 |
 | 13 Tests | 10 |
-| 14 Golf (optional) | 7.3 |
+| 14 Golf | 7.3; P-W20 to P-W22 |
 
 ## 14. Open points
 

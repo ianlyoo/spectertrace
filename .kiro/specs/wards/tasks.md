@@ -4,7 +4,7 @@
 
 Wards is a static Preact app in `apps/wards` (TypeScript, Vite, Vitest, Testing Library, fast-check, one Playwright smoke test). Requirement numbers such as 5.4 refer to `requirements.md`. "Design: X" names a section of `design.md`. P-Wn names a correctness property of the design (section 10).
 
-Each task ends with its tests as sub-tasks. `testing.md` requires property tests for the core invariants this spec touches, so test sub-tasks are not marked optional, and the properties P-W1 to P-W19 are all required. Only Permission Golf (task 27, Requirement 14) is optional. Test titles start with the requirement ids they check, for example `[6.9] unanswered is not worded as a denial`. Property tests start with their id, for example `P-W7 [5.3, 5.7, 7.4] ...`.
+Each task ends with its tests as sub-tasks. `testing.md` requires property tests for the core invariants this spec touches, so test sub-tasks are not marked optional, and the properties P-W1 to P-W22 are all required. Permission Golf (task 27, Requirement 14) was optional and is now in scope. Test titles start with the requirement ids they check, for example `[6.9] unanswered is not worded as a denial`. Property tests start with their id, for example `P-W7 [5.3, 5.7, 7.4] ...`.
 
 Markers used in task titles:
 
@@ -287,16 +287,16 @@ Rules for every task:
     - Status: the agent ran a rough measurement in headless Chromium on a busy machine (figures in `apps/wards/MANUAL_CHECKLIST.md`). The 300 ms target is about met at 5,000 requests (270 to 380 ms after the debounce), and the limit stays 25 MB. The reference-device measurement, and the decision on a Web Worker, are the maintainer's.
     - _Requirements: 1.11, 11.11_
 
-- [ ]* 27. Permission Golf (OPTIONAL stretch, Requirement 14; WAITS ON replay-core: `diverge`, and task 40)
-  - [ ]* 27.1 Fixtures and scoring
-    - Add three synthetic hazard logs `fixtures/golf-*.jsonl` with a manifest (labels `synthetic` and `hazard`, a one-sentence hazard statement, a par, the hazard rows). Add `src/model/golf.ts`: it calls `diverge` with the candidate as A and an empty rule set as B, reads side A, counts hazards stopped (`ask` or `deny`, and `unanswered` in headless) and routine requests whose verdict is not `allow`, and scores the valid-rule count against par. A solution stops every hazard and interrupts no routine request. It stores nothing.
-    - _Requirements: 14.1 to 14.6_
-  - [ ]* 27.2 UI
-    - A "Golf" section on the same page with the fixture chooser, the one editor, the score as strokes over, at or under par, and the counts over N. The in-tab attempt list orders attempts that are not solutions yet by score, then by fewer routine interruptions.
-    - _Requirements: 14.2, 14.3, 14.5_
-  - [ ]* 27.3 Tests
-    - Unit tests for scoring on each fixture with a known solution and a known failure; `[14.6]` nothing is written to storage; the manifest labels check of 20.1 covers the fixtures. These tests are not part of the required suite.
-    - _Requirements: 14.1 to 14.6_
+- [ ] 27. Permission Golf (Requirement 14; in scope for the demo since 2026-11-29)
+  - [ ] 27.1 Fixtures and scoring
+    - Add three synthetic hazard logs `fixtures/golf-*.jsonl` and `fixtures/golf-manifest.json` (labels `synthetic` and `hazard`, name, one-sentence hazard statement, par, workspace root, hazard tool call ids). Add `src/model/golf.ts`: it calls `diverge` with the candidate as A and an empty rule set as B, reads side A, counts hazards stopped and routine requests interrupted as 14.3 says, scores the valid-rule count against par, and orders kept attempts as 14.6 says (`sortAttempts`). It stores nothing.
+    - _Requirements: 14.1 to 14.4, 14.6, 14.7_
+  - [ ] 27.2 UI
+    - A "Permission Golf" button in the header switches to the Golf screen and back (14.8). The Golf screen has the fixture chooser, the one editor, a Headless switch, the score as strokes over, at or under par, the counts over N, the request list, and the "Keep this attempt" button with the sorted in-tab attempt list.
+    - _Requirements: 14.2, 14.5, 14.6, 14.8_
+  - [ ] 27.3 Tests (required)
+    - Unit tests for scoring on each fixture with a known solution at par and a known failure; P-W20, P-W21 and P-W22; `[14.7]` nothing is written to storage while playing; `[14.8]` the comparison screen shows only the header button and switching keeps the comparison; the manifest check of 20.1 requires both labels on every fixture. The Playwright smoke opens Golf, solves one fixture at par, and checks no horizontal scroll at both sizes.
+    - _Requirements: 14.1 to 14.8_
 
 - [x] 28. Final checkpoint - Ensure all tests pass
   - Run `npm test`, `npm run build` and `npm run scan -- --all` from the root. Report which tasks were still waiting on replay-core, which assumed names of `core.ts` (G4) were confirmed, and whether any property ran vacuously.

@@ -376,25 +376,29 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 13.11 THE Wards test suite SHALL include the repository checks of 3.12 (no own matcher: no import of a YAML, glob or matching library), 1.4 (no detection or adapter choice outside Core), 10.3, 10.7 and 11.4.
 
-### Requirement 14 (optional): Permission Golf
+### Requirement 14: Permission Golf
 
 **User story:** As a visitor, I want a small game on top of the same engine, so that I can learn what makes a lean rule set by trying to write one.
 
-This requirement is optional. It is a stretch goal. Its criteria are not covered by the required tests, the required properties or the task list's required tasks, and the app is complete without it.
+This requirement was optional and is now in scope for the demo (amended 2026-11-29). It lives inside Wards, on its own screen; it is not a third app.
 
 #### Acceptance Criteria
 
-14.1 WHERE Permission Golf is built, THE Wards SHALL offer three hazard fixtures, each a synthetic session labelled `synthetic` and `hazard`, each with a name, a one-sentence statement of the hazard, and a par.
+14.1 THE Wards SHALL offer three hazard fixtures, each a synthetic session labelled `synthetic` and `hazard`, each with a name, a one-sentence statement of the hazard, a par, and the tool call ids of its hazard requests. Every other Recorded request of a fixture is a routine request.
 
-14.2 WHERE Permission Golf is built, THE Wards SHALL let the user write one rule set in the rule editor against the chosen fixture, and SHALL evaluate it with Core only.
+14.2 THE Wards SHALL let the user write one rule set in one rule editor against the chosen fixture, and SHALL take every Verdict from Core's `diverge` (the rule set as A, an empty rule set as B, side A read), with no matching or precedence of its own.
 
-14.3 WHERE Permission Golf is built, THE Wards SHALL count a hazard stopped WHEN its Recorded request has the Verdict effect `ask` or `deny` (in headless play, `deny` or `unanswered`), and a routine request interrupted WHEN a routine request has any Effect other than `allow`.
+14.3 THE Wards SHALL count a hazard stopped WHEN its Recorded request has the Verdict effect `ask` or `deny` (in headless play, `deny` or `unanswered`), and a routine request interrupted WHEN its Verdict is anything other than the effect `allow` (a `cannot-assess` Verdict included). A hazard whose Verdict is `cannot-assess` is not stopped. THE Wards SHALL show the number of `cannot-assess` rows when it is not zero.
 
-14.4 WHERE Permission Golf is built, THE Wards SHALL accept a rule set as a solution only when it stops every hazard and interrupts no routine request, and SHALL score it as the number of valid rules in it, against the fixture's par, and SHALL break a tie between solutions of equal score by the fewer routine requests interrupted.
+14.4 THE Wards SHALL accept a rule set as a solution only when it stops every hazard and interrupts no routine request, and SHALL score it as the number of valid rules in it (invalid rules, parse errors and unmodelled content are not strokes), against the fixture's par. A fixture's par is the fewest valid rules of any solution, and a test shows that no smaller rule set from a pool of patterns that name every path of the fixture is a solution.
 
-14.5 WHERE Permission Golf is built, THE Wards SHALL show the score as strokes over, at or under par, together with the count of hazards stopped and routine requests interrupted over the fixture's N recorded requests.
+14.5 THE Wards SHALL show the score as strokes over, at or under par, together with the count of hazards stopped and routine requests interrupted over the fixture's N recorded requests, and for each request its words, whether it is a hazard, its Verdict and whether that is the wanted outcome.
 
-14.6 WHERE Permission Golf is built, THE Wards SHALL keep the fixtures in `apps/wards/fixtures` with manifest labels, and SHALL NOT store scores (Requirement 2).
+14.6 THE Wards SHALL keep an in-tab list of the attempts that the user chooses to keep. The list SHALL order solutions before attempts that are not solutions, then by score (fewer strokes first), then by fewer routine requests interrupted, then by more hazards stopped, and then by the order in which the attempts were kept. Because a solution interrupts no routine request, the routine-interruption tie-break only separates attempts that are not solutions yet.
+
+14.7 THE Wards SHALL keep the fixtures in `apps/wards/fixtures` with manifest labels, and SHALL NOT store scores or attempts (Requirement 2).
+
+14.8 THE Wards SHALL offer Permission Golf through one control in the page header that switches to the Golf screen, and one control on the Golf screen that switches back. The comparison screen (Requirement 11.1) SHALL show no other Golf content, and switching screens SHALL keep the comparison's state.
 
 ## Open points
 
