@@ -123,7 +123,7 @@ describe('RuleEditor', () => {
     const { container } = render(<RuleEditor candidate={candidate} text="" onText={() => undefined} renderCopy={() => <button type="button">Copy rule</button>} />);
     expect(container.textContent).toContain('checked in kiro-cli 3.5.0');
     expect(container.textContent).not.toContain('Kiro kiro-cli');
-    expect(container.querySelector('details')?.textContent).toContain('CT-FILE-001, CT-FILE-002');
+    expect(container.querySelector('.rule-entry details')?.textContent).toContain('CT-FILE-001, CT-FILE-002');
     expect(screen.getByRole('button', { name: 'Copy rule' })).toBeTruthy();
   });
 
@@ -132,7 +132,7 @@ describe('RuleEditor', () => {
     const { container } = render(<RuleEditor candidate={candidate} text="" onText={() => undefined} renderCopy={() => <button type="button">Copy rule</button>} />);
     expect(container.textContent).toContain('local simulation only');
     expect(screen.queryByRole('button', { name: 'Copy rule' })).toBeNull();
-    expect(container.querySelector('details')).toBeNull();
+    expect(container.querySelector('.rule-entry details')).toBeNull();
   });
 
   it('P-W13 [4.3, 4.12] hostile rule text and rule list content is rendered as text and adds no element', () => {

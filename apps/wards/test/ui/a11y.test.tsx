@@ -56,9 +56,9 @@ describe('accessibility', () => {
       if (el.closest('#strip') !== null && order[order.length - 1] === 'strip' && i > 10 && el.classList.contains('strip-cell')) break;
     }
     expect(order.filter((o) => o !== 'other')).toEqual(['skip-links', 'load-area', 'editors', 'results', 'strip']);
-    // Within the editors the toggle comes after both text areas.
-    const editors = [...document.querySelectorAll<HTMLElement>('#editors textarea, #editors input[role="switch"]')];
-    expect(editors.map((e) => e.tagName.toLowerCase() + (e.getAttribute('role') ?? ''))).toEqual(['textarea', 'textarea', 'inputswitch']);
+    // The mode switch is in the results header, after both text areas.
+    const all = [...document.querySelectorAll<HTMLElement>('#editors textarea, #results input[role="switch"]')];
+    expect(all.map((e) => e.tagName.toLowerCase() + (e.getAttribute('role') ?? ''))).toEqual(['textarea', 'textarea', 'inputswitch']);
   });
 
   it('[4.13, 11.7] the table exposes column headers, and rows and cells keep their roles for the card layout', async () => {

@@ -56,14 +56,13 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
   return (
     <>
       {renderLoadArea(view === null ? null : view.rows.length, rootHint)}
-      <Frame id="editors" heading="Rule sets">
+      <Frame id="editors" heading="Rule sets" quietHeading>
         <div class="editors">
           <RuleEditor candidate={a} text={state.textA} onText={(text) => dispatch({ type: 'setText', name: 'A', text })} renderCopy={(entry) => <CopyButton entry={entry} name="A" />} />
           <RuleEditor candidate={b} text={state.textB} onText={(text) => dispatch({ type: 'setText', name: 'B', text })} renderCopy={(entry) => <CopyButton entry={entry} name="B" />} />
         </div>
-        <HeadlessToggle checked={state.headless} onChange={(value) => dispatch({ type: 'setHeadless', value })} />
       </Frame>
-      <Frame id="results" heading="Results" hidden={view === null}>
+      <Frame id="results" heading="Results" quietHeading={view === null} tools={<HeadlessToggle checked={state.headless} onChange={(value) => dispatch({ type: 'setHeadless', value })} />}>
         {incident === undefined || state.session === null ? null : (
           <IncidentCaption
             sample={incident}

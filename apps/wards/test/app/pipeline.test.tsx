@@ -27,7 +27,8 @@ describe('results pipeline with real Core', () => {
     render(<App />);
     expect(screen.queryByRole('table')).toBeNull();
     expect(document.querySelector('.empty-state')).not.toBeNull();
-    expect((document.getElementById('results') as HTMLElement).hidden).toBe(true);
+    // The results region holds only the mode control until a log is open.
+    expect(document.querySelector('#results table')).toBeNull();
     await open();
     const rows = tableRows();
     expect(rows.map((r) => r.request)).toEqual([`read ${ROOT}/a.txt`, `write to ${ROOT}/a.txt`, `write to ${ROOT}/b.txt`]);

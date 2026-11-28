@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Candidate, RuleEntry } from '../rules/candidate';
+import { Icon } from './icons';
 import { RuleList } from './RuleList';
 
 export interface RuleEditorProps {
@@ -29,9 +30,20 @@ export const EVALUATED_WITH = "evaluated with: your rules, and Kiro's built-in d
 export const EMPTY_LABEL = "no rules, Kiro's built-in defaults only";
 export const UNMODELLED_NOTE = 'Verdicts do not cover this content. It is read and listed, and Wards does not evaluate it.';
 
-// A labelled text area with Core's reading of it underneath (3.1 to 3.10). Wards does not judge the text.
+export const lineNumbers = (text: string): string => Array.from({ length: text.split('\n').length }, (_, i) => String(i + 1)).join('\n');
+
+// The live line of the panel header: the parse error (3.3), or how many valid rules Core read.
+export function countText(candidate: Candidate): string {
+  if (candidate.errors.length > 0) return `parse error on line ${candidate.errors[0]?.line ?? 1}`;
+  const n = candidate.entries.length;
+  return `${n} ${n === 1 ? 'rule' : 'rules'}`;
+}
+
+// A panel with a header (badge, label, live count), a text area with a line-number gutter, and a footer with Core's
+// reading of the text (3.1 to 3.10). Wards does not judge the text.
 export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleEditorProps) {
   const area = useRef<HTMLTextAreaElement>(null);
+  const gutter = useRef<HTMLDivElement>(null);
   const { name } = candidate;
   // Set as an attribute: Preact would drop `spellcheck={false}` where the DOM has no such property, and a string would be read as true.
   useEffect(() => area.current?.setAttribute('spellcheck', 'false'), []);
@@ -43,16 +55,44 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleE
     el.setSelectionRange(start, end);
   };
   const lineButton = (line: number) => (
-    <button type="button" class="line-button target" onClick={() => select(line)}>
+    <button type="button" class="line-button target btn-quiet" onClick={() => select(line)}>
       line {line}
     </button>
   );
+  const copyable = candidate.entries.filter((e) => e.copy.checked).length;
+  const failed = candidate.errors.length > 0;
   return (
-    <div class="rule-editor" data-candidate={name}>
-      <label for={`rules-${name}`}>{label ?? `Rule set ${name} (permissions.yaml)`}</label>
-      <textarea id={`rules-${name}`} ref={area} class="rule-text" value={text} onInput={(e) => onText(e.currentTarget.value)} />
-      <p class="evaluated-with">{EVALUATED_WITH}</p>
-      {candidate.empty ? <p class="empty-label">{EMPTY_LABEL}</p> : null}
+    <div class="rule-editor panel" data-candidate={name}>
+      <div class="panel-head">
+        {name === 'A' || name === 'B' ? (
+          <span class={`letter-badge letter-${name}`} aria-hidden="true">
+            {name}
+          </span>
+        ) : null}
+        <label for={`rules-${name}`}>{label ?? `Rule set ${name} (permissions.yaml)`}</label>
+        <span class={`rule-count${failed ? ' is-error' : ''}`} data-error={failed ? 'true' : undefined}>
+          {countText(candidate)}
+        </span>
+      </div>
+      <div class="editor-body">
+        <div class="gutter" ref={gutter} aria-hidden="true">
+          {lineNumbers(text)}
+        </div>
+        <textarea
+          id={`rules-${name}`}
+          ref={area}
+          class="rule-text"
+          wrap="off"
+          value={text}
+          onInput={(e) => onText(e.currentTarget.value)}
+          onScroll={(e) => {
+            if (gutter.current !== null) gutter.current.scrollTop = e.currentTarget.scrollTop;
+          }}
+        />
+      </div>
+      <div class="panel-foot">
+        <p class="evaluated-with">{EVALUATED_WITH}</p>
+        {candidate.empty ? <p class="empty-label">{EMPTY_LABEL}</p> : null}
       {candidate.keptPrevious === null ? null : (
         <p class="kept-previous" role="alert">
           {candidate.keptPrevious.message}. The previous rules of {name} are still in use.
@@ -94,7 +134,16 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleE
           </ul>
         </div>
       )}
-      <RuleList candidate={candidate} {...(renderCopy === undefined ? {} : { renderCopy })} />
+        {candidate.entries.length === 0 ? null : (
+          <details class="copy-list">
+            <summary>
+              Rules you can copy ({copyable})
+              <Icon name="chevron" class="icon-chevron" />
+            </summary>
+            <RuleList candidate={candidate} {...(renderCopy === undefined ? {} : { renderCopy })} />
+          </details>
+        )}
+      </div>
     </div>
   );
 }

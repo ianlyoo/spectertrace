@@ -317,11 +317,11 @@ Rules for every task:
     - Empty panel with "Load the Incident", "Open a log file" (styled label around the hidden input), the dashed drop zone, the other samples as quiet buttons; the file bar with the file name, provenance, format, counts, "Log settings" (Format, Workspace root and hint) and "Close". `Close` clears the session and keeps the texts. Tests: pick, drop and sample still end in one handler set; Close returns to the empty state and keeps both texts; the drag-over state; the file bar shows the same counts as before; Format and the root field are reachable in "Log settings".
     - _Requirements: 1.1, 1.2, 1.3, 1.7, 1.13, 1.14, 11.13_
 
-- [ ] 32. Editors and the mode control (design 5.1; 3.x, 6.7, 9.x, 11.1)
-  - [ ] 32.1 Editor panels
+- [x] 32. Editors and the mode control (design 5.1; 3.x, 6.7, 9.x, 11.1)
+  - [x] 32.1 Editor panels
     - Header with the badge, label and live rule count or error; line-number gutter that follows the textarea scroll; footer with the "evaluated with" line and the "Rules you can copy (N)" disclosure (closed by default) that holds the copy-out. Tests: the gutter has one number per line; the count follows the text; the disclosure is closed and holds the copy buttons; no copy-out content outside the editors.
     - _Requirements: 3.1, 3.9, 9.1, 9.2, 11.1_
-  - [ ] 32.2 Segmented mode control in the results header
+  - [x] 32.2 Segmented mode control in the results header
     - `HeadlessToggle` keeps the checkbox with `role="switch"`, drawn as "Interactive" and "Headless", placed at the right of the results header. Tests: Space toggles it; a click on either option sets that mode; the accessible name is unchanged; the tab order still lists the editors before it.
     - _Requirements: 6.7, 6.8, 11.9_
 
