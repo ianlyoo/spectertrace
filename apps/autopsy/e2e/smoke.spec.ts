@@ -70,6 +70,44 @@ test('autopsy smoke', async ({ page }) => {
   await checkAtSize(page, 390, 844, problems);
 });
 
+/** 10.19: at 1920x1080 the second column of the Drawer starts level with the facts list for every Event kind. */
+test('autopsy drawer columns', async ({ page }) => {
+  const problems = watch(page);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const seen = new Set<string>();
+  for (const id of ['session-tour', 'acp-tour', 'incident-gitignore']) {
+    await page.goto(URL);
+    await chooseSample(page, id);
+    await expect(page.locator('.marker').first()).toBeVisible();
+    const timeline = page.getByRole('listbox', { name: 'Timeline' });
+    await timeline.focus();
+    await page.keyboard.press('Home');
+    let previous = '';
+    for (let step = 0; step < 80; step++) {
+      const order = (await page.locator('#drawer-heading').getAttribute('data-event-order'))!;
+      if (order === previous) break;
+      previous = order;
+      const facts = page.locator('.event-view dl.facts').first();
+      const kind = (await facts.locator('dd').first().textContent())!;
+      seen.add(kind);
+      const f = (await facts.boundingBox())!;
+      // The sections of column 2 are the ones that lie to the right of the facts list. The first of them starts level with it.
+      const tops = await page.locator('.event-view section').evaluateAll(
+        (els, left) => els.map((el) => el.getBoundingClientRect()).filter((r) => r.left >= left).map((r) => r.top),
+        f.x + f.width - 1,
+      );
+      expect(tops.length, `${id} #${order} (${kind}): column 2 has content`).toBeGreaterThan(0);
+      expect(Math.abs(Math.min(...tops) - f.y), `${id} #${order} (${kind}): column 2 top vs facts top`).toBeLessThanOrEqual(4);
+      const overflow = await page.locator('.drawer').evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(overflow, `${id} #${order}: drawer horizontal overflow`).toBeLessThanOrEqual(0);
+      await page.keyboard.press('ArrowRight');
+    }
+  }
+  for (const kind of ['tool call', 'permission request', 'tool result', 'hook run']) expect([...seen], `kinds checked`).toContain(kind);
+  await noHorizontalScroll(page);
+  expect(problems).toEqual([]);
+});
+
 /** 10.14: the empty state, the Incident and the real sample on their moments, and a permission request selected, at four screen sizes. */
 const SCREENS = [
   { name: '1920x1080', width: 1920, height: 1080, scale: 1 },

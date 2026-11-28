@@ -365,7 +365,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 10.14, 10.17, 10.18, 13.12_
   - Tests: the e2e checks of 10.18, including that the Source record's bottom edge is inside the window at 1920x1080 on the Incident's Moment.
 
-- [ ] 40. Drawer columns start level (10.19, 10.18)
+- [x] 40. Drawer columns start level (10.19, 10.18)
   - Wrap the Drawer's body in `.col-main` and `.col-side` containers (design: Drawer columns), remove the `grid-row` rule, and add the 1920x1080 checks of 10.19 to `e2e/smoke.spec.ts` (tool call, permission request, tool result, hook run; column 2's first section top within 4 px of the facts list's top; no horizontal overflow). Save the screenshots again.
   - _Requirements: 10.17, 10.18, 10.19, 11.1_
   - Tests: component test for the container order and contents of each kind; the static CSS test finds no `grid-row` on a `.event-view` child; the e2e checks.

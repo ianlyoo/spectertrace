@@ -337,7 +337,7 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 10.16 WHILE the Narrow layout is shown, THE Timeline region SHALL NOT stay pinned to the top of the scroll area, so that it scrolls away with the page and the Drawer under it can use the whole window. The menu button of the narrow top bar SHALL have the accessible name `Menu`, and SHALL NOT share a name with any item in the menu.
 
-10.17 WHILE the Incident is loaded with the Cursor on its Moment at 1920x1080, THE Drawer SHALL (from 1400 px wide, in two columns: facts and linked events, then source records) show the Moment's Arguments, the Linked events and the Source record inside the window, with the Source record's last line not cut by the bottom edge. The vertical spacing of the Drawer is set for that.
+10.17 WHILE the Incident is loaded with the Cursor on its Moment at 1920x1080, THE Drawer SHALL (from 1400 px wide, in two columns: the facts and the request details, then the linked events and source records) show the Moment's Arguments, the Linked events and the Source record inside the window, with the Source record's last line not cut by the bottom edge. The vertical spacing of the Drawer is set for that.
 
 10.18 THE smoke test of 13.12 SHALL check 5.13 (the Moment's Marker lies between 30 % and 50 % of the track after `Go to it`, and the Marker 48 ms after it on the real sample is visible), 6.18 (the Drawer shows an Event right after a sample loads), 10.16 and 10.17, and SHALL save the screenshots of 10.14 again.
 

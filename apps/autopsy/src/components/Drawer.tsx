@@ -329,28 +329,32 @@ export function Drawer({ view, session, headingRef, onNavigate }: DrawerProps) {
       ) : view.kind === 'event' && session !== null ? (
         <div class="event-view" key={view.event.order}>
           <p class="explain">{view.event.kind === 'unrecognized' ? 'This record is unrecognized. Autopsy does not interpret it.' : explainEvent(view.event)}</p>
-          <Facts event={view.event} session={session} outcome={view.outcome} />
-          {view.event.kind === 'permission_request' ? <RequestDetails event={view.event} outcome={view.outcome} /> : null}
-          {view.event.kind === 'permission_outcome' ? <OutcomeDetails event={view.event} /> : null}
-          {view.warnings.map((w, i) => (
-            <p class="warning" role="note" key={i}>
-              Warning: {w}
-            </p>
-          ))}
-          <Linked
-            groups={view.links}
-            events={session.events}
-            onActivate={(o) => {
-              onNavigate(o);
-              headingRef.current?.focus();
-            }}
-          />
-          {view.merged !== null ? <Stepper merged={view.merged} onNavigate={onNavigate} /> : null}
-          {view.event.kind === 'tool_call' && view.event.data.updates.length > 0 ? (
-            <SourceRecords key={view.event.order} event={view.event} text={session.text} />
-          ) : (
-            <Raw text={session.text} pointer={view.event.source} />
-          )}
+          <div class="col-main">
+            <Facts event={view.event} session={session} outcome={view.outcome} />
+            {view.event.kind === 'permission_request' ? <RequestDetails event={view.event} outcome={view.outcome} /> : null}
+            {view.event.kind === 'permission_outcome' ? <OutcomeDetails event={view.event} /> : null}
+            {view.warnings.map((w, i) => (
+              <p class="warning" role="note" key={i}>
+                Warning: {w}
+              </p>
+            ))}
+            {view.merged !== null ? <Stepper merged={view.merged} onNavigate={onNavigate} /> : null}
+          </div>
+          <div class="col-side">
+            <Linked
+              groups={view.links}
+              events={session.events}
+              onActivate={(o) => {
+                onNavigate(o);
+                headingRef.current?.focus();
+              }}
+            />
+            {view.event.kind === 'tool_call' && view.event.data.updates.length > 0 ? (
+              <SourceRecords key={view.event.order} event={view.event} text={session.text} />
+            ) : (
+              <Raw text={session.text} pointer={view.event.source} />
+            )}
+          </div>
         </div>
       ) : null}
     </>
