@@ -43,7 +43,17 @@ export interface UnmodelledItem {
   readonly reason: string;
 }
 
+// Why Kiro refuses the file the rule set came from: the first parse error that has `kiroRefuses` (design 7.2).
+export interface FileRefusal {
+  // From 1.
+  readonly line: number;
+  readonly message: string;
+}
+
 export interface RuleSet {
+  // Present only when Kiro refuses the file (CT-FILE-001, 003, 005, 007, 008, 009, 013). Kiro then denies every tool call,
+  // so the evaluator gives every request the verdict `refused-file` and reads no rule.
+  readonly refusal?: FileRefusal;
   // The valid rules, which are evaluated.
   readonly rules: readonly Rule[];
   readonly invalid: readonly InvalidRule[];
@@ -86,9 +96,12 @@ function keySet(ruleSet: Pick<RuleSet, 'rules'>): string[] {
   return [...new Set(ruleSet.rules.map(ruleKey))].sort();
 }
 
-// True when two rule sets evaluate alike: the same valid rules, in any order, with any repeats. Invalid rules and
+// True when two rule sets evaluate alike: the same valid rules, in any order, with any repeats (two refused files are alike). Invalid rules and
 // unmodelled content are never evaluated, so they are not part of this; the Verdict flags (5.13, 5.20) carry them.
-export function sameRuleSet(a: Pick<RuleSet, 'rules'>, b: Pick<RuleSet, 'rules'>): boolean {
+export function sameRuleSet(a: Pick<RuleSet, 'rules' | 'refusal'>, b: Pick<RuleSet, 'rules' | 'refusal'>): boolean {
+  // A refused file evaluates as `refused-file` whatever its rules, so it is never the same as a file that is read.
+  if ((a.refusal !== undefined) !== (b.refusal !== undefined)) return false;
+  if (a.refusal !== undefined) return true;
   const x = keySet(a);
   const y = keySet(b);
   return x.length === y.length && x.every((key, i) => key === y[i]);

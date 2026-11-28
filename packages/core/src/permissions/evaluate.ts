@@ -15,9 +15,11 @@ import { ruleKey } from './rules.js';
 import type { Effect, Mode, Rule, RuleRef, RuleSet } from './rules.js';
 import { readShapeInput } from './shape.js';
 
-// What a Verdict says: the effect of a rule, or `unanswered` (5.7): a headless run raised a permission request and
-// cancelled it because nobody can answer, so the call does not run.
-export type VerdictEffect = Effect | 'unanswered';
+// What a Verdict says: the effect of a rule, `unanswered` (5.7): a headless run raised a permission request and
+// cancelled it because nobody can answer, so the call does not run, or `refused-file` (5.25): Kiro refused the whole
+// permissions file and denies every tool call. The last two are effects of their own, so that a rule's `deny`, an
+// unanswered `ask`, a refused file and a person's rejection stay four different things, and `diverge` (8.2) compares them as such.
+export type VerdictEffect = Effect | 'unanswered' | 'refused-file';
 
 export type CannotAssessCode =
   | 'unsupported-capability'
@@ -98,6 +100,18 @@ export function flagsOf(ruleSet: unknown): Flags | null {
   };
 }
 
+function readRefusal(ruleSet: unknown): { line: number; message: string } | null {
+  const refusal = Object.hasOwn(ruleSet as object, 'refusal') ? (ruleSet as { refusal: unknown }).refusal : undefined;
+  if (typeof refusal !== 'object' || refusal === null) return null;
+  const line = Object.hasOwn(refusal, 'line') ? (refusal as { line: unknown }).line : undefined;
+  const message = Object.hasOwn(refusal, 'message') ? (refusal as { message: unknown }).message : undefined;
+  return { line: typeof line === 'number' && Number.isFinite(line) ? line : 1, message: typeof message === 'string' ? message : 'the file could not be read' };
+}
+
+function refusedReason(line: number, message: string, rows: readonly string[]): string {
+  return `Kiro refused the permissions file (line ${line}: ${message}) and denies every tool call, reads included, until the file is fixed (${rows.join(', ')}). This is neither a deny by a rule, nor an ask that nobody answered, nor a rejection by a person`;
+}
+
 // A value as a Request, or the reason that it is not one. A missing text field is read as null; a field of the wrong
 // type is not accepted.
 function readRequest(value: unknown): Request | string {
@@ -137,6 +151,17 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   if (mode !== 'interactive' && mode !== 'headless') return cannot('bad-request', 'the mode must be "interactive" or "headless"', flags);
   const read = readRequest(request);
   if (typeof read === 'string') return cannot('bad-request', read, flags);
+
+  // Step 0b: Kiro refuses the whole file and denies every tool call, reads and shell included (CT-FILE rows, 5.25).
+  const refusal = readRefusal(ruleSet);
+  if (refusal !== null) {
+    if (profile.refusedFile === PENDING) return cannot('conformance-pending', 'the permissions file is refused by Kiro, and the profile records no row that shows what Kiro does then', flags);
+    return {
+      status: 'effect', effect: 'refused-file', mode, ruleEffect: 'deny', decidedBy: null, alsoMatched: [],
+      reason: refusedReason(refusal.line, refusal.message, profile.refusedFile.rows),
+      invalidRulesPresent: flags.invalidRulesPresent, unmodelledPresent: flags.unmodelledPresent,
+    };
+  }
 
   // Step 1: shell is a later requirement.
   if (read.capability === 'shell') {

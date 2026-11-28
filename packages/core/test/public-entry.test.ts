@@ -6,8 +6,8 @@ import * as core from '../src/index.js';
 // A compile-only check: every exported type is imported here, so a name that the entry stops exporting breaks `tsc -p tsconfig.test.json`.
 import type {
   AcpParseResult, Actor, BundledSample, CannotAssessCode, ConformanceInfo, DecisionId, Decider, DeciderBasis, DisplayItem, DivergeInput, DivergenceResult, DivergenceRow,
-  Effect, Event, EventBase, EventKind, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
-  ParseError, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
+  Effect, Event, EventBase, EventKind, FileRefusal, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
+  ParseError, ParseErrorCode, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
   PermissionRequestEvent, PermissionTrigger, PermissionsParse, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
   SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData,
   ToolCallEvent, ToolNameSource, ToolRef, ToolResultData, ToolResultEvent, TrailEntry, TurnBoundaryData, TurnBoundaryEvent, UnmodelledItem, UnmodelledKind,
@@ -18,8 +18,8 @@ import { listFiles, readText, rel } from './support/files.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const NAMES = [
   'AcpParseResult', 'Actor', 'BundledSample', 'CannotAssessCode', 'ConformanceInfo', 'DecisionId', 'Decider', 'DeciderBasis', 'DisplayItem', 'DivergeInput', 'DivergenceResult', 'DivergenceRow',
-  'Effect', 'Event', 'EventBase', 'EventKind', 'Format', 'HookRunData', 'HookRunEvent', 'InvalidRule', 'JsonObject', 'JsonValue', 'LoadFormat', 'LoadedLog', 'MessageData', 'MessageEvent', 'Mode', 'Origin',
-  'ParseError', 'ParseResult', 'PatternFeature', 'PendingDecision', 'PermissionDecision', 'PermissionOption', 'PermissionOutcomeData', 'PermissionOutcomeEvent', 'PermissionRequestData',
+  'Effect', 'Event', 'EventBase', 'EventKind', 'FileRefusal', 'Format', 'HookRunData', 'HookRunEvent', 'InvalidRule', 'JsonObject', 'JsonValue', 'LoadFormat', 'LoadedLog', 'MessageData', 'MessageEvent', 'Mode', 'Origin',
+  'ParseError', 'ParseErrorCode', 'ParseResult', 'PatternFeature', 'PendingDecision', 'PermissionDecision', 'PermissionOption', 'PermissionOutcomeData', 'PermissionOutcomeEvent', 'PermissionRequestData',
   'PermissionRequestEvent', 'PermissionTrigger', 'PermissionsParse', 'PromptData', 'PromptEvent', 'Rejected', 'Request', 'RequestOrigin', 'Rule', 'RuleRef', 'RuleSet', 'RuleShape', 'RunStatus',
   'SampleMoment', 'SanitizeCategory', 'SanitizeOptions', 'SanitizeReport', 'SanitizeResult', 'ShapeLookup', 'SourcePointer', 'Time', 'TimelineAction', 'TimelineState', 'ToolCallData',
   'ToolCallEvent', 'ToolNameSource', 'ToolRef', 'ToolResultData', 'ToolResultEvent', 'TrailEntry', 'TurnBoundaryData', 'TurnBoundaryEvent', 'UnmodelledItem', 'UnmodelledKind',
@@ -27,8 +27,8 @@ const NAMES = [
 ];
 // Keeps the type imports in use.
 export type Imported = [AcpParseResult, Actor, BundledSample, CannotAssessCode, ConformanceInfo, DecisionId, Decider, DeciderBasis, DisplayItem, DivergeInput, DivergenceResult, DivergenceRow,
-  Effect, Event, EventBase, EventKind, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
-  ParseError, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
+  Effect, Event, EventBase, EventKind, FileRefusal, Format, HookRunData, HookRunEvent, InvalidRule, JsonObject, JsonValue, LoadFormat, LoadedLog, MessageData, MessageEvent, Mode, Origin,
+  ParseError, ParseErrorCode, ParseResult, PatternFeature, PendingDecision, PermissionDecision, PermissionOption, PermissionOutcomeData, PermissionOutcomeEvent, PermissionRequestData,
   PermissionRequestEvent, PermissionTrigger, PermissionsParse, PromptData, PromptEvent, Rejected, Request, RequestOrigin, Rule, RuleRef, RuleSet, RuleShape, RunStatus,
   SampleMoment, SanitizeCategory, SanitizeOptions, SanitizeReport, SanitizeResult, ShapeLookup, SourcePointer, Time, TimelineAction, TimelineState, ToolCallData,
   ToolCallEvent, ToolNameSource, ToolRef, ToolResultData, ToolResultEvent, TrailEntry, TurnBoundaryData, TurnBoundaryEvent, UnmodelledItem, UnmodelledKind,
@@ -50,10 +50,10 @@ function exportedTypes(): string[] {
 describe('the public entry', () => {
   it('[10.1] the runtime exports are exactly the listed functions and values', () => {
     expect(Object.keys(core).sort()).toEqual([
-      'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'lookupCheckedShape',
+      'MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'lookupCheckedShape',
       'parseAcpStream', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents',
     ]);
-    for (const name of Object.keys(core)) expect(typeof (core as Record<string, unknown>)[name], name).toMatch(/^(function|object)$/);
+    for (const name of Object.keys(core)) expect(typeof (core as Record<string, unknown>)[name], name).toMatch(/^(function|object|number)$/);
   });
 
   it('[10.1, 10.5, 10.6, 10.7, 10.8, 10.9] the exported types are exactly the ones that the compile-only list imports, with no repeat', () => {

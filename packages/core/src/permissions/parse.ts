@@ -18,14 +18,19 @@ export interface ParseError {
   // True when a recording shows that Kiro refuses a file with this defect and denies every tool call until it is fixed
   // (CT-FILE rows). False when it is not recorded what Kiro does with it.
   readonly kiroRefuses: boolean;
+  // Set for the errors that an app may need to tell apart without reading the message.
+  readonly code?: ParseErrorCode;
 }
+
+// `text-too-large`: the text is longer than MAX_PERMISSIONS_TEXT. Not recorded, so Kiro's behaviour is not claimed.
+export type ParseErrorCode = 'text-too-large';
 
 export interface PermissionsParse {
   readonly ruleSet: RuleSet;
   readonly errors: readonly ParseError[];
 }
 
-// Larger text is refused (the limit is in UTF-16 code units).
+// Larger text is refused with the error code `text-too-large` (the limit is in UTF-16 code units).
 export const MAX_PERMISSIONS_TEXT = 2 * 1024 * 1024;
 
 // Aliases are accepted (CT-FILE-011), at most this many in one file: the walk reads each reference of an anchored rule
@@ -225,11 +230,20 @@ const byLine = <T extends { readonly line: number }>(a: T, b: T): number => a.li
 // The library error codes that are not a syntax error of the file: no recording shows what Kiro does with them.
 const NOT_SYNTAX: ReadonlySet<string> = new Set(['DUPLICATE_KEY', 'MULTIPLE_DOCS']);
 
+// The result for a file that Kiro refuses: no rules, and the first refusing error carried on the rule set, so that the
+// evaluator denies every call as Kiro does (CT-FILE rows, design 7.2). `errors` is sorted by line.
+function refusedFile(errors: readonly ParseError[]): PermissionsParse {
+  const first = errors.find((e) => e.kiroRefuses);
+  return { ruleSet: first === undefined ? EMPTY : { ...EMPTY, refusal: { line: first.line, message: first.message } }, errors };
+}
+
 const refuseNote = ' (Kiro refuses a file like this and denies every tool call until it is fixed: CT-FILE)';
 
 function parseText(text: string, scope: string): PermissionsParse {
-  const fail = (line: number, message: string, kiroRefuses = false): PermissionsParse => ({ ruleSet: EMPTY, errors: [{ line, message, kiroRefuses }] });
-  if (text.length > MAX_PERMISSIONS_TEXT) return fail(1, `the text is larger than ${MAX_PERMISSIONS_TEXT} characters`);
+  const fail = (line: number, message: string, kiroRefuses = false): PermissionsParse => refusedFile([{ line, message, kiroRefuses }]);
+  if (text.length > MAX_PERMISSIONS_TEXT) {
+    return { ruleSet: EMPTY, errors: [{ line: 1, message: `the text is larger than ${MAX_PERMISSIONS_TEXT} characters`, kiroRefuses: false, code: 'text-too-large' }] };
+  }
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   const counter = new LineCounter();
   const doc = parseDocument(source, { version: '1.2', schema: 'core', uniqueKeys: true, merge: false, strict: true, prettyErrors: true, lineCounter: counter });
@@ -258,7 +272,7 @@ function parseText(text: string, scope: string): PermissionsParse {
     },
   });
   if (aliases > MAX_ALIASES) errors.push({ line: 1, message: `the file has ${aliases} aliases; at most ${MAX_ALIASES} are read`, kiroRefuses: false });
-  if (errors.length > 0) return { ruleSet: EMPTY, errors: errors.sort(byLine) };
+  if (errors.length > 0) return refusedFile(errors.sort(byLine));
 
   const root = doc.contents;
   if (root === null) return { ruleSet: EMPTY, errors: [] };
@@ -295,7 +309,7 @@ function parseText(text: string, scope: string): PermissionsParse {
     }
   }
   // A rule that Kiro refuses the file for: the file gives no rules, and every such defect is an error.
-  if (refused.length > 0) return { ruleSet: EMPTY, errors: refused.sort(byLine) };
+  if (refused.length > 0) return refusedFile(refused.sort(byLine));
   return { ruleSet: { rules, invalid: invalid.sort(byLine), unmodelled: unmodelled.sort(byLine) }, errors: [] };
 }
 

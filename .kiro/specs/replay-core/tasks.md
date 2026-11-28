@@ -338,7 +338,7 @@ The hook `.kiro/hooks/new-adapter-contract.kiro.hook` exists (written with this 
 
 Task 45 stays reserved for the IDE. Task 46 does not touch the adapters folder.
 
-- [ ] 46. A refused file is a verdict; the size limit and its error code are public
+- [x] 46. A refused file is a verdict; the size limit and its error code are public
   - Implement design 7.2 and 7.4 step 0b: `RuleSet.refusal` set by the parser from the first `kiroRefuses` error; the Verdict effect `refused-file`; `RECORDED_PROFILE.refusedFile` with the CT-FILE rows; `sameRuleSet` counts the refusal. Export `MAX_PERMISSIONS_TEXT`, `FileRefusal` and `ParseErrorCode` from the public entry; the oversize error has the code `text-too-large`.
   - _Requirements: 5.25, 5.26, 5.13, 5.14, 8.2_
   - Tests: a parse for each of the seven recorded defects gives `ruleSet.refusal` equal to the first refusing error; a parse error without `kiroRefuses` (a duplicate key, a text too large) gives none; `evaluate` on a refused set gives `refused-file` for `fs_read`, `fs_write` and `shell`, in both modes, with the line, message and CT-FILE rows in the reason; `diverge` between a refused set and an empty set differs on a read, and between two refused sets does not; `bad-request` is still returned for a bad request. Property: for any request and mode the refused verdict does not depend on the rules in the set, and headless equals interactive. Teeth: dropping the refusal check, or keeping only the written `deny`, fails a test. The public entry test lists the new exports; `MAX_PERMISSIONS_TEXT` equals the size at which the parser starts to refuse.

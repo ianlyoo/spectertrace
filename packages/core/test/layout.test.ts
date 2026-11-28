@@ -18,7 +18,7 @@ const parseRow = (id: string) => parsePermissions(file(id).file as string, 'work
 describe('the layout of the file: the rows of the probes', () => {
   it(`${cite('CT-FILE-008')} a bare list, with no rules key, is refused: an error that says so, and no rules`, () => {
     const r = parseRow('CT-FILE-008');
-    expect(r.ruleSet).toEqual({ rules: [], invalid: [], unmodelled: [] });
+    expect(r.ruleSet).toMatchObject({ rules: [], invalid: [], unmodelled: [] });
     expect(r.errors).toHaveLength(1);
     expect(r.errors[0]).toMatchObject({ line: 1, kiroRefuses: true });
     expect(r.errors[0]?.message).toMatch(/top level is a list.*Kiro refuses a file like this and denies every tool call/);
@@ -208,7 +208,7 @@ describe('properties', () => {
     fc.assert(
       fc.property(fc.string({ maxLength: 80 }), (text) => {
         const r = parsePermissions(text, 'u');
-        if (r.errors.some((e) => e.kiroRefuses)) expect(r.ruleSet).toEqual({ rules: [], invalid: [], unmodelled: [] });
+        if (r.errors.some((e) => e.kiroRefuses)) expect(r.ruleSet).toMatchObject({ rules: [], invalid: [], unmodelled: [] });
         expect(parsePermissions(text, 'u')).toEqual(r);
       }),
     );

@@ -58,10 +58,10 @@ export { coalesceChunks } from './reducer/chunks.js';
 export type { DisplayItem } from './reducer/chunks.js';
 
 export { ruleKey, sameRuleSet } from './permissions/rules.js';
-export type { Effect, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';
+export type { Effect, FileRefusal, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';
 
-export { formatRules, parsePermissions } from './permissions/parse.js';
-export type { ParseError, PermissionsParse } from './permissions/parse.js';
+export { MAX_PERMISSIONS_TEXT, formatRules, parsePermissions } from './permissions/parse.js';
+export type { ParseError, ParseErrorCode, PermissionsParse } from './permissions/parse.js';
 
 export { evaluate } from './permissions/evaluate.js';
 export type { CannotAssessCode, Request, RequestOrigin, Verdict, VerdictEffect } from './permissions/evaluate.js';

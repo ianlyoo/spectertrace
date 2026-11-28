@@ -82,6 +82,9 @@ export interface ConformanceProfile {
   readonly layout: Recorded;
   // P8: what Kiro does with an invalid rule or file. No code reads it yet.
   readonly invalidRules: Recorded;
+  // The rows that show Kiro refusing the whole file for a defect and denying every tool call, reads included (5.25). Not a
+  // decision: it gates the verdict `refused-file`, and is `PENDING` only in a profile that cites no such row.
+  readonly refusedFile: Recorded;
   // The shapes that Kiro was seen to treat as recorded (7.7).
   readonly checkedShapes: readonly CheckedShapeEntry[];
   // The pattern features that no Conformance row covers. A rule of the Request's capability that has a pattern with one of
@@ -102,6 +105,7 @@ export const PENDING_PROFILE: ConformanceProfile = {
   headlessDeny: PENDING,
   layout: PENDING,
   invalidRules: PENDING,
+  refusedFile: PENDING,
   checkedShapes: [],
   unverifiedFeatures: [],
 };
