@@ -370,7 +370,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 10.17, 10.18, 10.19, 11.1_
   - Tests: component test for the container order and contents of each kind; the static CSS test finds no `grid-row` on a `.event-view` child; the e2e checks.
 
-- [ ] 41. The Session tour agrees with itself (3.14, 13.15)
+- [x] 41. The Session tour agrees with itself (3.14, 13.15)
   - Fix line 7 of `session-tour.jsonl` (the result of `read_file`) so that the result names `read_file` (`"kind":"read","actionType":"read_file"`), keep it synthetic, and update any test that pins its content. Add the all-samples check.
   - _Requirements: 3.6, 3.14, 13.15_
   - Tests: over every Bundled sample, a linked tool result and tool call name the same tool; the Session tour's Drawer for the result reads `read_file`.

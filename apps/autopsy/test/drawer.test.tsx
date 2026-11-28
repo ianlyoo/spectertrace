@@ -18,6 +18,20 @@ const ACP = readFixture('acp-tour.jsonl');
 const drawer = () => document.querySelector<HTMLElement>('.drawer')!;
 const heading = () => document.getElementById('drawer-heading')!;
 
+describe('[3.14] the Session tour agrees with itself', () => {
+  it('the read_file call and its result both read read_file in the Drawer, and the call lists the result as read_file', () => {
+    const events = loadLog(SESSION, 'session-tour.jsonl').events;
+    const result = events.findIndex((e) => e.kind === 'tool_result');
+    const call = events.findIndex((e) => e.kind === 'tool_call');
+    renderAt(SESSION, 'session-tour.jsonl', result);
+    expect(drawer().textContent).toContain('read_file');
+    expect(drawer().textContent).not.toContain('run_command');
+    cleanup();
+    renderAt(SESSION, 'session-tour.jsonl', call);
+    expect(drawer().querySelector('.linked')!.textContent).toContain(`#${result} tool result: read_file`);
+  });
+});
+
 describe('one example per event kind', () => {
   it('[6.1, 6.3, 6.4, 6.12] each event shows its heading, plain-words sentence, source pointer and exact raw line', () => {
     const seen = new Set<EventKind>();

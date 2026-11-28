@@ -2,11 +2,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bundledSamples, coalesceChunks, loadLog, sanitize, validateEvents } from '@spectertrace/core';
+import { bundledSamples, coalesceChunks, loadLog, loadSampleText as loadCoreText, sanitize, validateEvents } from '@spectertrace/core';
 import type { LoadedLog } from '@spectertrace/core';
 import { describe, expect, it } from 'vitest';
 import type { CoverTag, SampleEntry } from '../../src/load/samples';
 import { SAMPLES } from '../../src/load/samples';
+import { buildLinks } from '../../src/session/links';
 
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'fixtures');
 const textOf = (file: string): string => readFileSync(join(FIXTURES, file), 'utf8');
@@ -77,6 +78,25 @@ export function checkNotShared(entries: readonly Pick<SampleEntry, 'id' | 'file'
   return out;
 }
 
+/** Every tool result that is linked to a tool call names the same tool as the call (3.14). */
+export function checkSameTool(id: string, events: LoadedLog['events']): string[] {
+  const links = buildLinks(events);
+  const out: string[] = [];
+  for (const e of events) {
+    if (e.kind !== 'tool_call') continue;
+    for (const g of links.of(e.order)) {
+      if (g.relation !== 'result') continue;
+      for (const o of g.orders) {
+        const r = events[o]!;
+        if (r.kind === 'tool_result' && r.data.tool?.name !== e.data.tool?.name) {
+          out.push(`${id}: #${e.order} ${e.data.tool?.name ?? 'no tool'} but its result #${o} ${r.data.tool?.name ?? 'no tool'}`);
+        }
+      }
+    }
+  }
+  return out;
+}
+
 const REQUIRED: CoverTag[] = ['user-answered-request', 'unresolved-request', 'decider-unknown', 'rejected-record', 'unrecognized-event', 'hook-run'];
 const sanitizedLabel = 'real, sanitized';
 
@@ -84,6 +104,20 @@ describe('samples through Core', () => {
   it('[13.10] every Autopsy sample and every Core sample loads with no throw and a valid event list', () => {
     for (const s of SAMPLES) expect(checkLoads(textOf(s.file), s.file, s.format), s.id).toEqual([]);
     for (const s of bundledSamples) expect(checkLoads(s.text, s.fileLabel, s.format), s.id).toEqual([]);
+  });
+
+  it('[3.14, 13.15] in every sample a linked tool result names the same tool as its tool call', async () => {
+    // A real, sanitized session is kept as Kiro wrote it: its results name an action type (`run_command`) where the call names the tool (`execute_bash`). Only samples we write are held to this.
+    for (const s of SAMPLES.filter((x) => x.provenance !== sanitizedLabel)) expect(checkSameTool(s.id, loadLog(textOf(s.file), s.file, s.format).events)).toEqual([]);
+    for (const s of bundledSamples.filter((x) => x.label !== 'sanitized')) {
+      const text = s.text !== '' ? s.text : await loadCoreText(s);
+      expect(checkSameTool(s.id, loadLog(text, s.fileLabel, s.format).events)).toEqual([]);
+    }
+  });
+
+  it('[13.15] the check reports a result that names another tool than its call', () => {
+    const tour = textOf('session-tour.jsonl').replace('"actionType":"read_file"', '"actionType":"run_command"');
+    expect(checkSameTool('t', loadLog(tour, 't', 'session-jsonl').events).length).toBeGreaterThan(0);
   });
 
   it('[13.9] every declared covers tag is true of the computed log', () => {
