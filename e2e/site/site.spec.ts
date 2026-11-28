@@ -89,6 +89,17 @@ test('[5.4] the apps link to each other', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Open the Incident' })).toBeVisible();
 });
 
+test('[1.4a, 1.4b] screenshots link to the apps, and headings and Open links are above the fold at 1280x720', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`${origin}${BASE}`);
+  for (const [alt, href, heading, open] of [[/^Autopsy, the light app/, './autopsy/', 'Autopsy', 'Open Autopsy'], [/^Wards, the dark app/, './wards/', 'Wards', 'Open Wards']] as const) {
+    await expect(page.getByRole('link', { name: alt })).toHaveAttribute('href', href);
+    for (const box of [await page.getByRole('heading', { level: 2, name: heading }).boundingBox(), await page.getByRole('link', { name: open, exact: true }).boundingBox()]) {
+      expect(box!.y + box!.height, `${heading} bottom edge`).toBeLessThanOrEqual(720);
+    }
+  }
+});
+
 for (const width of [1920, 1280, 390]) {
   test(`[5.5, 2.3] no horizontal scroll at ${width} px, and a missing path gets the 404 page`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

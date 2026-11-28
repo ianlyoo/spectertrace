@@ -46,6 +46,12 @@ test('[1.4, 1.6, 1.7] links and footer text', () => {
   assert.match(footer, /built with Kiro for Kiroween 2026/);
 });
 
+test('[1.4a] each screenshot is a link to its app, and the text links stay', () => {
+  for (const app of ['autopsy', 'wards']) {
+    assert.match(html, new RegExp(`<a class="shot" href="\\./${app}/"><img src="\\./img/${app}\\.png"[^>]* alt="[^"]+" ?/></a>`));
+  }
+});
+
 test('[3.4] image width and height equal the PNG header, alt is not generic', () => {
   const imgs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
   assert.equal(imgs.length, 2);
