@@ -22,6 +22,10 @@ Rules for every task:
 6. Core exports no generators, so Wards writes its own in `test/support/` (task 3.2).
 7. No commits. The maintainer reviews and commits.
 
+## Status of Core (updated after the merge of main)
+
+`bundledSamples`, `loadLog`, `formatRules` and `diverge` now exist in Core's public entry, so tasks that waited only on them can start. The Incident has five calls (`tool-0001` to `tool-0005`): the README edit is `tool-0002` and the shared moment is `tool-0004`. Rule 7 above is superseded: the maintainer asked for one commit per task. The assumed-types block of `src/core.ts` holds only names that Core has still not shipped.
+
 ## Tasks
 
 - [ ] 1. Scaffold the `apps/wards` workspace (START NOW)

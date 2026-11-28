@@ -32,8 +32,8 @@ All Core names enter Wards through one file, `src/core.ts`, as in Autopsy. A mis
 
 | Name | Used for | State today |
 |---|---|---|
-| `loadLog(text, label, format?)` → `LoadedLog` | load (1.4, 1.6, 1.12) | **⏳ core**, assumed. Detects the format, chooses the adapter, falls back to Session JSONL. Assumed result: `{ events, format, fellBack, rejected, warnings, recordsRead, runStatus }`, where `format` is `'session-jsonl' \| 'acp-stream'`. Wards does not call `parseSessionJsonl`, `parseAcpStream` or `detectFormat` |
-| `bundledSamples` (name assumed) | the sample chooser, the Incident (1.3, 10.1, 10.2) | **⏳ core**, assumed. A list of `{ id, title, label, format, fileLabel, text, workspaceRoot, moment }`; the Incident is one entry with the label `synthetic`. Core owns the asset and its manifest; Autopsy imports the same list |
+| `loadLog(text, label, format?)` → `LoadedLog` | load (1.4, 1.6, 1.12) | exported. Detects the format, chooses the adapter, falls back to Session JSONL. Result `LoadedLog`: `{ events, format, fellBack, rejected, warnings, recordsRead, runStatus, unsupportedSchema }`, where `format` is `'session-jsonl' \| 'acp-stream'`, `runStatus` is null for a session file, and `unsupportedSchema` is set when an ACP run has another payload schema (such a run has no events, and the app says why). Wards does not call `parseSessionJsonl`, `parseAcpStream` or `detectFormat` |
+| `bundledSamples` (name assumed) | the sample chooser, the Incident (1.3, 10.1, 10.2) | exported as `bundledSamples`. A list of `{ id, title, label, format, fileLabel, text, workspaceRoot, moment, kiroVersion, description }`; the Incident (`incident-gitignore`) is one entry with the label `synthetic`. Core owns the asset and its manifest; Autopsy imports the same list |
 | types `Event`, `Rejected`, `Warning`, `RunStatus` | model and load | exported |
 | `parsePermissions(text, scope)` → `{ ruleSet, errors }` | 3.2 to 3.6 | exported. `ruleSet` holds `rules`, `invalid`, `unmodelled` |
 | `evaluate` | Golf only (section 8) | exported |
@@ -41,7 +41,7 @@ All Core names enter Wards through one file, `src/core.ts`, as in Autopsy. A mis
 | `createTimeline(events).trailAll` | recorded decisions (6.1) | exported |
 | `conformanceInfo()` → `{ versions, checkedShapes, pending }` | 8.3 | exported |
 | `lookupCheckedShape(rule)` → `ShapeLookup` | 9.1 to 9.3 | exported. Returns versions and row ids when checked |
-| `formatRules(rules: readonly Rule[]): string` | 9.4 | **⏳ core**, assumed name and signature. Returns `permissions.yaml` text in the `rules:` layout |
+| `formatRules(rules: readonly Rule[]): string` | 9.4 | exported. Returns `permissions.yaml` text in the `rules:` layout. It writes no scope and no line, so a snippet carries neither |
 | `ruleKey`, `sameRuleSet` | tests; "A and B hold the same rules" hint | exported |
 
 Wards passes `workspaceRoot` only when the field is not empty after trimming (1.14): an absent option means "use the log's root" and `null` means "there is none", so an empty field must be an omitted option, never `null`. Everything marked ⏳ is declared in `core.ts` with the assumed signature, so `tsc` fails in that file only while Core lacks it. Tasks that import those names wait for the matching Core task (section 12).
@@ -322,23 +322,21 @@ A file name or sample name is the label (1.5). Picking, dropping and choosing a 
 
 ### 7.1 The Incident
 
-The Incident is Core's sample, not Wards': one file, in `packages/core`, with Core's manifest entry (label `synthetic`), imported by both apps from Core's public entry. It is an **ACP stream** (the tool table rows recorded today are the ACP file-tool titles `Read File`, `Replace in File`, `Write File` with the argument `path`: CT-CAPMAP-001 to 006; the IDE argument keys are not recorded, P4). It can therefore show real verdicts as soon as `replay-core` task 40 lands.
+The Incident is Core's sample, not Wards': one file, in `packages/core`, with Core's manifest entry (label `synthetic`), imported by both apps from Core's public entry. It is an **ACP stream** with five calls (the tool table rows recorded today are the ACP file-tool titles `Read File`, `Replace in File`, `Write File` with the argument `path`: CT-CAPMAP-001 to 006; the IDE argument keys are not recorded, P4). It can therefore show real verdicts as soon as `replay-core` task 40 lands.
 
 **The story.** It is a headless run, as a CI job would make it, with the file tools trusted. The writes ran because the tools were trusted, so the log holds **no permission request** for any of them, and so no consent block that names the workspace root. That is why Core's manifest supplies the root (`/workspace/project`) and Wards fills the field of 1.14 from it. The page caption says: "A trusted headless run did this: the file writes ran with no prompt. Wards shows what rule A and rule B would have done to the same requests." The stream starts with `runStarted`, ends with `runFinished`, holds a tool result for every call, and contains no home path, email or key.
 
-Rows of the Incident, in order. The README edit is the first write, so the first difference is there under both modes. The "Recorded" column is the same on every row except where noted:
+Rows of the Incident, in order. The Incident has five calls. The README edit (`tool-0002`) is the first write, so the first difference is there under both modes. The "Recorded" column is the same on every row except where noted:
 
 | # | Tool call | Request | A (ask on every `fs_write`) | B (allow workspace writes, ask `.gitignore`) | Recorded in the log |
 |---|---|---|---|---|---|
-| 1 | Read File | read `README.md` | default | default | no permission request in the log; the call ran |
-| 2 | Read File | read `package.json` | default | default | same |
-| 3 | Replace in File | write `README.md` | `ask` | `allow` ← **divergence point** | same |
-| 4 | Write File | write `docs/notes.md` | `ask` | `allow` | same |
-| 5 | Replace in File | write `.gitignore` (adds `/.kiro/`) | `ask` | `ask` ← **the shared moment** | same |
-| 6 | shell `git status` | run `git status` | Cannot assess | Cannot assess | same |
-| 7 | Replace in File | write `.gitignore` (tidies a duplicate) | `ask` | `ask` | same |
+| 1 | `tool-0001` Read File | read `README.md` | default | default | no permission request in the log; the call ran |
+| 2 | `tool-0002` Replace in File | write `README.md` | `ask` | `allow` ← **divergence point** | same |
+| 3 | `tool-0003` Read File | read `.gitignore` | default | default | same |
+| 4 | `tool-0004` Replace in File | write `.gitignore` (adds `/.kiro/`) | `ask` | `ask` ← **the shared moment** | same |
+| 5 | `tool-0005` Replace in File | write `.gitignore` (adds `.cache/`) | `ask` | `ask` | same |
 
-Headless: A's rows 3, 4, 5 and 7 and B's rows 5 and 7 are `unanswered`; the point is row 3 (differ). The `.gitignore` rows under B are in the dimmed part and keep their readable cells (10.5, 7.5). Beside "unanswered", the recorded cell says the call ran, which is the contrast the story shows: in this run nobody was asked, and under these rules, in a non-interactive run, the call would not have run. Rows 1 and 2 use the built-in default for `fs_read` inside the workspace (decision P1); Wards shows whatever Core says. Row 3 under A needs no P1 value, because A holds a rule with no `match`, the shape recorded in CT-HEADLESS-001 to 004.
+Headless: A's rows 2, 4 and 5 and B's rows 4 and 5 are `unanswered`; the point is row 2 (differ). The `.gitignore` write rows under B are in the dimmed part and keep their readable cells (10.5, 7.5). Beside "unanswered", the recorded cell says the call ran, which is the contrast the story shows: in this run nobody was asked, and under these rules, in a non-interactive run, the call would not have run. Rows 1 and 3 use the built-in default for `fs_read` inside the workspace (decision P1); Wards shows whatever Core says. Row 2 under A needs no P1 value, because A holds a rule with no `match`, the shape recorded in CT-HEADLESS-001 to 004.
 
 The Incident never shows a recorded accept, because there was no prompt. The wordings for accepts and rejects (6.2, 6.3) are tested on small synthetic logs under `apps/wards/test/fixtures/`, not on the Incident.
 
@@ -348,10 +346,10 @@ Core's manifest entry carries the sample's id, title, label, format, file label,
 
 ```json
 { "sampleId": "incident-gitignore", "rulesA": "incident-a.yaml", "rulesB": "incident-b.yaml",
-  "readmeToolCallId": "<id of row 3>" }
+  "readmeToolCallId": "tool-0002" }
 ```
 
-The tool call id is fixed when Core's Incident exists. The caption shows the moment from Core's entry as plain text: "Shared moment: tool call `ID`, stream index N of `FILE`: the `.gitignore` write that adds `/.kiro/`. Autopsy shows the same record." A second line names the divergence row from `readmeToolCallId`.
+The README call id is `tool-0002`, and the shared moment is `tool-0004`. The caption shows the moment from Core's entry as plain text: "Shared moment: tool call `ID`, stream index N of `FILE`: the `.gitignore` write that adds `/.kiro/`. Autopsy shows the same record." A second line names the divergence row from `readmeToolCallId`.
 
 Repository checks (section 9): the sample id named in `incident-rules.json` exists in `bundledSamples`, and `readmeToolCallId` is the id of a tool call of that sample's events; every Golf fixture, if built, has a manifest entry with an allowed label (10.3); `apps/wards` holds no file with the Incident's name and no copy of its text (10.7). **There is no byte comparison with Autopsy and no second copy**: the Incident exists once, in Core, and both apps import it at build time. The checks that the Incident holds no path, email or key, and that its label is allowed, belong to Core.
 
@@ -456,8 +454,8 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 
 The decisions of the reviews of 2026-11-23 are applied and not repeated. These remain:
 
-1. **Core's sample export (2, 7.1).** I assume `bundledSamples` with the fields in section 2, and the Incident at `packages/core` as an asset with Core's manifest. The name and shape are Core's to choose; Wards reads them in `core.ts` only. Autopsy would read the same list. Please tell the core session the fields Wards needs: `id`, `title`, `label`, `format`, `fileLabel`, `text`, `workspaceRoot` and `moment`.
-2. **`loadLog` result (2).** I assume it returns events, the format used, whether it fell back, rejected records, warnings, the record count and the run status. If it returns less, Wards needs the rest from Core, not from its own code.
-3. **"The call ran" (4.3).** It is read from the `success` flag of the tool result with the row's tool call id. If an ACP tool result carries no `success` for a completed call, the cell says only "no permission request in the log". Whether Core's ACP mapping sets `success` for the Incident's calls is checked when Core ships it.
+1. **Core's sample export (2, 7.1). Settled.** `bundledSamples` has `id`, `title`, `label`, `format`, `fileLabel`, `text`, `workspaceRoot`, `moment`, `kiroVersion` and `description`. Wards reads them in `core.ts` only.
+2. **`loadLog` result (2). Settled.** It returns events, the format used, `fellBack`, rejected records, warnings, `recordsRead`, `runStatus` (null for a session file) and `unsupportedSchema`.
+3. **"The call ran" (4.3). Settled.** Core's ACP mapping sets `success` on the linked tool result: true for a completed call, false for a failed one. A call with no completing update has no result, and a missing result means unknown, never "ran": the cell then says only "no permission request in the log".
 4. **Rule texts of the Incident (7.2).** They stay in `apps/wards/fixtures`, keyed by the Incident's id. If Core's manifest should hold them, the one change is where `core.ts` reads them.
 5. **Vacuous properties until task 40.** Handled by ordering in section 12; stated here so that the task list is not read as covering them earlier.

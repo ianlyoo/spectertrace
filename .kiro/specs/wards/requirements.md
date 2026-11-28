@@ -281,9 +281,9 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 #### Acceptance Criteria
 
-10.1 THE Wards SHALL offer the Incident from Core's sample asset: a synthetic headless run in which a trusted agent edits the README, adds `/.kiro/` to `.gitignore`, and runs other routine calls. THE log SHALL hold no permission request for the file writes, because the run trusted the tools. THE Wards SHALL label it `synthetic` next to its name in the chooser and on the main view while it is open, and SHALL say in its caption that a trusted run did this and that Wards shows what rule A and rule B would have done to the same requests.
+10.1 THE Wards SHALL offer the Incident from Core's sample asset: a synthetic headless run of five calls: it reads the README, edits it (`tool-0002`), reads `.gitignore`, adds `/.kiro/` to it (`tool-0004`, the moment) and adds `.cache/` to it. THE log SHALL hold no permission request for the file writes, because the run trusted the tools. THE Wards SHALL label it `synthetic` next to its name in the chooser and on the main view while it is open, and SHALL say in its caption that a trusted run did this and that Wards shows what rule A and rule B would have done to the same requests.
 
-10.2 THE Wards SHALL import the Incident, its manifest entry (title, label, format, workspace root, moment) from Core through Core's public entry, SHALL keep no copy of it, and SHALL hold only the Incident's two rule texts and the id of the README row in `apps/wards/fixtures`, keyed by the Incident's id. THE Incident SHALL contain no path, email, key or account id (`data-safety.md`), which is checked in Core.
+10.2 THE Wards SHALL import the Incident, its manifest entry (title, label, format, file label, workspace root, moment) from Core through Core's public entry, SHALL keep no copy of it, and SHALL hold only the Incident's two rule texts and the id of the README row in `apps/wards/fixtures`, keyed by the Incident's id. THE Incident SHALL contain no path, email, key or account id (`data-safety.md`), which is checked in Core.
 
 10.3 THE Wards repository checks SHALL fail WHEN a Bundled sample that Wards lists, or a Golf fixture, has no manifest entry or an entry with a label other than the two allowed values, and WHEN the Incident's rule texts or README row id name an Incident that Core does not ship.
 
@@ -400,6 +400,6 @@ This requirement is optional. It is a stretch goal. Its criteria are not covered
 
 The decisions of the reviews of 2026-11-23 are applied above and are not repeated. The points below are the ones that remain.
 
-1. **Core's sample export (1.3, 10.2).** I assume Core exports the Incident through its public entry as data (text, file label, format, title, label, workspace root, moment). The name and shape are Core's to choose. Wards reads them in one facade file, and tasks that need them wait for it.
-2. **"The call ran" (6.4).** It is read from the tool result that Core links to the call, not from the lack of a prompt. If Core does not link tool results to requests, the cell says only "no permission request in the log". Please confirm this reading.
+1. **Core's sample export (1.3, 10.2). Settled.** Core exports `bundledSamples` (id, title, label, format, file label, text, workspace root, moment, Kiro version, description). Wards reads them in one facade file.
+2. **"The call ran" (6.4). Settled.** It is read from the tool result that Core links to the call (`success` true for a completed call, false for a failed one), not from the lack of a prompt. A call with no result is unknown, and the cell says only "no permission request in the log".
 3. **Where the Incident's rule texts live (10.2).** Rules A and B are about Wards, not about the log, so they stay in `apps/wards/fixtures`, keyed by the Incident's id. If you prefer them in Core's manifest, the one change is where Wards reads them.
