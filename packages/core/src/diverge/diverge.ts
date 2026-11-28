@@ -5,7 +5,7 @@ import type { Event } from '../contract/event.js';
 import type { SourcePointer } from '../contract/source.js';
 import { evaluateWith, flagsOf } from '../permissions/evaluate.js';
 import type { Request, Verdict } from '../permissions/evaluate.js';
-import { DEFAULT_PROFILE } from '../permissions/profile.js';
+import { DEFAULT_PROFILE } from '../permissions/default.js';
 import type { ConformanceProfile } from '../permissions/profile.js';
 import { extractRequests } from '../permissions/requests.js';
 import type { ExtractOptions } from '../permissions/requests.js';

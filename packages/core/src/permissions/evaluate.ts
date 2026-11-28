@@ -4,18 +4,22 @@
 // file, no clock and no network, and it never throws, whatever it is given. When it cannot say, it says so with a code
 // and a reason, and never with a guess.
 
-import { matchGlob, parseGlob } from './glob.js';
+import { matchGlob, parseGlob, patternFeatures } from './glob.js';
+import type { PatternFeature } from './glob.js';
 import type { Glob, GlobOptions } from './glob.js';
 import { normalisePath } from './path.js';
-import { DEFAULT_PROFILE, PENDING, pendingReason } from './profile.js';
-import type { ConformanceProfile, DecisionField } from './profile.js';
+import { DEFAULT_PROFILE } from './default.js';
+import { PENDING, pendingReason } from './profile.js';
+import type { ConformanceProfile, DecisionField, PathPolicy } from './profile.js';
 import { ruleKey } from './rules.js';
 import type { Effect, Mode, Rule, RuleRef, RuleSet } from './rules.js';
 import { readShapeInput } from './shape.js';
 
-// What a Verdict says: the effect of a rule, or `unanswered` (5.7): a headless run raised a permission request and
-// cancelled it because nobody can answer, so the call does not run.
-export type VerdictEffect = Effect | 'unanswered';
+// What a Verdict says: the effect of a rule, `unanswered` (5.7): a headless run raised a permission request and
+// cancelled it because nobody can answer, so the call does not run, or `refused-file` (5.25): Kiro refused the whole
+// permissions file and denies every tool call. The last two are effects of their own, so that a rule's `deny`, an
+// unanswered `ask`, a refused file and a person's rejection stay four different things, and `diverge` (8.2) compares them as such.
+export type VerdictEffect = Effect | 'unanswered' | 'refused-file';
 
 export type CannotAssessCode =
   | 'unsupported-capability'
@@ -96,6 +100,18 @@ export function flagsOf(ruleSet: unknown): Flags | null {
   };
 }
 
+function readRefusal(ruleSet: unknown): { line: number; message: string } | null {
+  const refusal = Object.hasOwn(ruleSet as object, 'refusal') ? (ruleSet as { refusal: unknown }).refusal : undefined;
+  if (typeof refusal !== 'object' || refusal === null) return null;
+  const line = Object.hasOwn(refusal, 'line') ? (refusal as { line: unknown }).line : undefined;
+  const message = Object.hasOwn(refusal, 'message') ? (refusal as { message: unknown }).message : undefined;
+  return { line: typeof line === 'number' && Number.isFinite(line) ? line : 1, message: typeof message === 'string' ? message : 'the file could not be read' };
+}
+
+function refusedReason(line: number, message: string, rows: readonly string[]): string {
+  return `Kiro refused the permissions file (line ${line}: ${message}) and denies every tool call, reads included, until the file is fixed (${rows.join(', ')}). This is neither a deny by a rule, nor an ask that nobody answered, nor a rejection by a person`;
+}
+
 // A value as a Request, or the reason that it is not one. A missing text field is read as null; a field of the wrong
 // type is not accepted.
 function readRequest(value: unknown): Request | string {
@@ -136,6 +152,17 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   const read = readRequest(request);
   if (typeof read === 'string') return cannot('bad-request', read, flags);
 
+  // Step 0b: Kiro refuses the whole file and denies every tool call, reads and shell included (CT-FILE rows, 5.25).
+  const refusal = readRefusal(ruleSet);
+  if (refusal !== null) {
+    if (profile.refusedFile === PENDING) return cannot('conformance-pending', 'the permissions file is refused by Kiro, and the profile records no row that shows what Kiro does then', flags);
+    return {
+      status: 'effect', effect: 'refused-file', mode, ruleEffect: 'deny', decidedBy: null, alsoMatched: [],
+      reason: refusedReason(refusal.line, refusal.message, profile.refusedFile.rows),
+      invalidRulesPresent: flags.invalidRulesPresent, unmodelledPresent: flags.unmodelledPresent,
+    };
+  }
+
   // Step 1: shell is a later requirement.
   if (read.capability === 'shell') {
     return cannot('shell-deferred', 'shell commands are not evaluated yet: shell support is a later requirement (Requirement 6)', flags);
@@ -157,17 +184,31 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
 
   // Step 5: the path to match, and whether it is inside the workspace.
   const normalised = normalisePath(profile.path.value, read.path, read.workspaceRoot);
-  if (!normalised.ok) return cannot(normalised.code, normalised.reason, flags);
+  if (!normalised.ok) return cannot(normalised.code === 'unrecorded' ? 'conformance-pending' : normalised.code, normalised.reason, flags);
 
-  // Step 6: the rules that apply.
+  // Step 6: the rules that apply. First what no row covers (task 34): a rule of this capability that could apply to a path
+  // outside the workspace, or that has a pattern that uses an unverified feature, makes the verdict unknown.
   const rules = readRules(ruleSet);
   if (typeof rules === 'string') return cannot('bad-request', rules, flags);
-  const applicable: Applicable[] = [];
+  const unrecorded = unrecordedCase(profile.path.value, profile.unverifiedFeatures, normalised.inside, rules.filter((e) => e.rule.capability === read.capability));
+  if (unrecorded !== null) return cannot('conformance-pending', unrecorded, flags);
+  let applicable: Applicable[] = [];
   for (const entry of rules) {
     if (entry.rule.capability !== read.capability) continue;
     const applies = ruleApplies(entry.rule, normalised.path, profile.glob.value);
     if (typeof applies !== 'boolean') return cannot(applies.code, applies.reason, flags);
     if (applies) applicable.push(entry);
+  }
+
+  // Step 6b: in a headless run an `evaluate` rule is not active (P5, CT-HEADLESS-008), so it does not apply and is not
+  // listed. The reasons say how many were skipped.
+  let skippedNote = '';
+  if (mode === 'headless' && profile.headlessEvaluate !== PENDING && profile.headlessEvaluate.value === 'skipped') {
+    const skipped = applicable.filter((e) => e.rule.effect === 'evaluate').length;
+    if (skipped > 0) {
+      applicable = applicable.filter((e) => e.rule.effect !== 'evaluate');
+      skippedNote = `; ${skipped} evaluate rule${skipped === 1 ? ' was' : 's were'} skipped because Kiro does not run evaluate rules in a headless run`;
+    }
   }
 
   // Step 7: no rule applies, so the built-in default decides.
@@ -179,7 +220,7 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
     }
     const effect = normalised.inside ? policy.inside : policy.outside;
     const where = normalised.inside ? 'inside' : 'outside';
-    return finish(profile, mode, flags, effect, null, [], `no matching rule: Kiro's built-in default for ${read.capability} ${where} the workspace is ${effect}`);
+    return finish(profile, mode, flags, effect, null, [], `no matching rule: Kiro's built-in default for ${read.capability} ${where} the workspace is ${effect}${skippedNote}`);
   }
 
   // Step 8: the most restrictive effect wins. The deciding rule is the smallest key among the rules with that effect.
@@ -188,7 +229,7 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   const decider = applicable.find((e) => e.rule.effect === winning) as Applicable;
   const alsoMatched = applicable.filter((e) => e !== decider).map((e) => e.ref);
   const count = applicable.length;
-  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? '' : 's'} that apply is ${winning}`;
+  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? '' : 's'} that apply is ${winning}${skippedNote}`;
   return finish(profile, mode, flags, winning, decider.ref, alsoMatched, reason);
 }
 
@@ -223,6 +264,30 @@ function readRules(ruleSet: RuleSet): Applicable[] | string {
     if (known === undefined || line < known.ref.position) byKey.set(key, { rule, ref: { scope: rule.scope, key, position: line } });
   }
   return [...byKey.values()].sort((x, y) => (x.ref.key < y.ref.key ? -1 : x.ref.key > y.ref.key ? 1 : 0));
+}
+
+const FEATURE_TEXT: Readonly<Partial<Record<PatternFeature, string>>> = {
+  absolute: 'starts with a slash',
+  tilde: 'starts with ~',
+  escape: 'uses a backslash',
+  'empty-segment': 'has an empty segment (a doubled slash)',
+  'parent-segment': 'has a .. segment',
+};
+
+// A reason for a verdict that waits for a case that no Conformance row covers, or null. The rules are the ones of the
+// Request's capability, sorted by key, and the patterns of a rule are sorted too, so the reason does not depend on order.
+function unrecordedCase(policy: PathPolicy, unverified: readonly PatternFeature[], inside: boolean, candidates: readonly Applicable[]): string | null {
+  if (candidates.length === 0) return null;
+  if (!inside && policy.outsideMatching === 'unrecorded') {
+    return 'a rule of this capability could apply to a path outside the workspace, and no Conformance row shows whether or how a pattern matches such a path (decision P3)';
+  }
+  for (const { rule } of candidates) {
+    for (const pattern of [...new Set([...(rule.match ?? []), ...rule.exclude])].sort()) {
+      const found = patternFeatures(pattern).find((f) => unverified.includes(f));
+      if (found !== undefined) return `the pattern "${pattern}" ${FEATURE_TEXT[found] ?? `uses ${found}`}, and no Conformance row shows how Kiro matches such a pattern (decision P3)`;
+    }
+  }
+  return null;
 }
 
 type Undecided = { readonly code: 'glob-budget' | 'bad-request'; readonly reason: string };
@@ -273,7 +338,8 @@ function finish(profile: ConformanceProfile, mode: Mode, flags: Flags, winning: 
     const why = `${reason}. Kiro decides at run time`;
     if (mode === 'interactive') return done('evaluate', why);
     if (profile.headlessEvaluate === PENDING) return cannot('conformance-pending', pendingReason(['headlessEvaluate']), flags);
-    return done(profile.headlessEvaluate.value, why);
+    const how = profile.headlessEvaluate.value;
+    return done(how === 'skipped' ? 'evaluate' : how, why);
   }
   if (winning === 'ask' && mode === 'headless') return done('unanswered', `${reason}; in headless mode ${UNANSWERED_REASON}`);
   return done(winning, reason);

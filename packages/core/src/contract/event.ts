@@ -35,8 +35,9 @@ export type Decider = (typeof DECIDERS)[number];
 //  - `ide-option-selected`: the session file shows that an option was selected or a question answered, so the user decided.
 //  - `no-selection-recorded`: the session file shows no selection (an automatic answer, a cancel), so nobody is named.
 //  - `acp-no-decider-field`: the ACP stream has no field that shows who answered (3.11).
-// A code for the headless cancellation is added in task 39, with the rule that produces it.
-export const DECIDER_BASES = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field'] as const;
+//  - `acp-cancelled-no-responder`: the ACP stream shows the request was cancelled with no option selected, as a headless run does
+//    when nobody can answer (3.16, CT-HEADLESS-001 to 007). No rule decided and nobody answered.
+export const DECIDER_BASES = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder'] as const;
 export type DeciderBasis = (typeof DECIDER_BASES)[number];
 
 // Where a tool name came from (1.6, 3.15). The same tool has a different name in each source.
@@ -130,8 +131,12 @@ export interface PermissionRequestData {
   trigger: PermissionTrigger | null;
 }
 
+// `cancelled`: the request was cancelled with no option selected (3.16).
+export const PERMISSION_DECISIONS = ['accept', 'reject', 'answered', 'cancelled', 'unknown'] as const;
+export type PermissionDecision = (typeof PERMISSION_DECISIONS)[number];
+
 export interface PermissionOutcomeData {
-  decision: 'accept' | 'reject' | 'answered' | 'unknown';
+  decision: PermissionDecision;
   selectedOption: string | null;
   // Taken from the paired request's options.
   optionKind: string | null;

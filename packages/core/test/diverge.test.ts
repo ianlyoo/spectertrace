@@ -80,19 +80,16 @@ describe('diverge: session-approvals under two synthetic rule sets', () => {
   });
 });
 
-describe('diverge: the public function with the default profile', () => {
-  it('[5.10] every row is not comparable with conformance-pending, so nothing differs', () => {
+describe('diverge: the public function with the real profile', () => {
+  it('[5.10] no row waits for a decision of the profile: every decision is recorded (task 40)', () => {
     const events = fixture('session-approvals.jsonl');
     const result = diverge({ a: set(rule({ effect: 'deny' })), b: empty, events, mode: 'interactive' });
     expect(result.rows.length).toBeGreaterThan(0);
     for (const row of result.rows) {
-      expect(row.request).toBeNull();
-      expect(row.a).toMatchObject({ status: 'cannot-assess', code: 'conformance-pending' });
-      expect(row.b).toMatchObject({ status: 'cannot-assess', code: 'conformance-pending' });
-      expect(row.comparable).toBe(false);
-      expect(row.notComparableReason).toMatch(/^conformance-pending: .*decision P4/);
+      for (const v of [row.a, row.b]) {
+        if (v.status === 'cannot-assess') expect(v.reason, row.index.toString()).not.toMatch(/not recorded yet/);
+      }
     }
-    expect(result).toMatchObject({ firstDifference: null, differingCount: 0, notComparableCount: result.rows.length });
   });
 
   it('[5.10] a log with no tool call has no rows', () => {

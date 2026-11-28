@@ -250,7 +250,7 @@ describe('validateEvents: one test per violation code', () => {
       (e[4] as Loose)['data'].deciderBasis = bad;
       expectViolations(e, [{ order: 4, field: 'data.deciderBasis', code: 'bad-type' }]);
     }
-    for (const good of ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field']) {
+    for (const good of ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder']) {
       const e = log();
       (e[4] as Loose)['data'].deciderBasis = good;
       expect(validateEvents(e), good).toEqual([]);

@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { conformanceInfo, lookupCheckedShape, parsePermissions } from '../src/index.js';
 import type { Rule } from '../src/index.js';
-import { DECISIONS, DEFAULT_PROFILE, PENDING, infoOf, lookupShapeWith, pendingReason } from '../src/permissions/profile.js';
+import { DEFAULT_PROFILE } from '../src/permissions/default.js';
+import { DECISIONS, PENDING, PENDING_PROFILE, infoOf, lookupShapeWith, pendingReason } from '../src/permissions/profile.js';
 import type { ConformanceProfile, DecisionId } from '../src/permissions/profile.js';
 import { readShapeInput, shapeKey, shapeOf } from '../src/permissions/shape.js';
 import type { RuleShape } from '../src/permissions/shape.js';
@@ -149,8 +150,16 @@ describe('lookupCheckedShape', () => {
     }
   });
 
-  it('[5.22] the public lookup uses the profile of this build: nothing is checked yet', () => {
-    expect(lookupCheckedShape(rule())).toEqual({ checked: false, shape: { capability: 'fs_write', effect: 'ask', match: 'absent', exclude: 'absent' }, reason: 'not-in-profile' });
+  it('[5.22] the public lookup uses the profile of this build: an fs_write ask with no match is checked (CT-HEADLESS-001 to 004), an fs_read rule is not', () => {
+    expect(lookupCheckedShape(rule())).toEqual({
+      checked: true,
+      shape: { capability: 'fs_write', effect: 'ask', match: 'absent', exclude: 'absent' },
+      versions: ['kiro-cli 3.5.0'],
+      rows: ['CT-HEADLESS-001', 'CT-HEADLESS-002', 'CT-HEADLESS-003', 'CT-HEADLESS-004'],
+    });
+    expect(lookupCheckedShape(rule({ capability: 'fs_read' }))).toMatchObject({ checked: false, reason: 'not-in-profile' });
+    expect(lookupCheckedShape(rule({ effect: 'evaluate' }))).toMatchObject({ checked: false, reason: 'not-in-profile' });
+    expect(lookupCheckedShape(rule({ match: [] }))).toMatchObject({ checked: false, reason: 'not-in-profile' });
     expect(lookupCheckedShape(rule({ capability: 'shell' }))).toMatchObject({ checked: false, reason: 'capability-not-modelled' });
     expect(lookupCheckedShape(null as never)).toEqual({ checked: false, shape: null, reason: 'not-a-rule' });
     expect(lookupShapeWith(DEFAULT_PROFILE, rule())).toEqual(lookupCheckedShape(rule()));
@@ -162,8 +171,15 @@ describe('lookupCheckedShape', () => {
 });
 
 describe('conformanceInfo', () => {
-  it('[5.21] says that nothing is recorded yet: no versions, no checked shapes, all nine fields of the eight decisions pending, in order', () => {
+  it('[5.21] the profile of this build has nothing pending, the two Kiro versions of its rows, and six checked shapes', () => {
     const info = conformanceInfo();
+    expect(info.pending).toEqual([]);
+    expect(info.versions).toEqual(['Kiro IDE 1.5.11', 'kiro-cli 3.5.0']);
+    expect(info.checkedShapes).toBe(6);
+  });
+
+  it('[5.21] with nothing recorded: no versions, no checked shapes, all nine fields of the eight decisions pending, in order', () => {
+    const info = infoOf(PENDING_PROFILE);
     expect(info.versions).toEqual([]);
     expect(info.checkedShapes).toBe(0);
     expect(info.pending.map((p) => [p.decision, p.field])).toEqual([
@@ -182,8 +198,8 @@ describe('conformanceInfo', () => {
     const a = conformanceInfo();
     (a.versions as string[]).push('x');
     (a.pending as unknown[]).length = 0;
-    expect(conformanceInfo().pending).toHaveLength(9);
-    expect(conformanceInfo().versions).toEqual([]);
+    expect(conformanceInfo().versions).toEqual(['Kiro IDE 1.5.11', 'kiro-cli 3.5.0']);
+    expect(conformanceInfo().checkedShapes).toBe(6);
     expect(conformanceInfo()).not.toBe(conformanceInfo());
   });
 
@@ -196,7 +212,7 @@ describe('conformanceInfo', () => {
 
   it('[5.21] a partly filled profile lists what is left, and the versions of what is filled', () => {
     const profile: ConformanceProfile = {
-      ...DEFAULT_PROFILE,
+      ...PENDING_PROFILE,
       noMatch: { value: { fs_read: { inside: 'allow', outside: 'ask' } }, rows: ['CT-NOMATCH-001'], versions: ['kiro-cli 3.5.0'] },
       scopes: { value: null, rows: ['CT-SCOPE-001'], versions: ['Kiro IDE 1.5.11', 'kiro-cli 3.5.0'] },
     };
@@ -277,7 +293,7 @@ describe('shape and information: properties', () => {
         fc.array(fc.option(fc.array(arbVersion, { maxLength: 2 }), { nil: null }), { minLength: 9, maxLength: 9 }),
         fc.array(fc.array(arbVersion, { maxLength: 2 }), { maxLength: 3 }),
         (perField, perShape) => {
-          const profile: Record<string, unknown> = { ...DEFAULT_PROFILE };
+          const profile: Record<string, unknown> = { ...PENDING_PROFILE };
           fields.forEach((field, i) => {
             const v = perField[i];
             profile[field] = v === null || v === undefined ? PENDING : { value: field === 'noMatch' ? {} : null, rows: ['r'], versions: v };

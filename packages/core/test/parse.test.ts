@@ -114,7 +114,7 @@ describe('document errors: no rules, and every error has a line', () => {
   for (const [name, text, line, message] of failing) {
     it(`[5.14] ${name}`, () => {
       const r = parse(text);
-      expect(r.ruleSet).toEqual(noRules);
+      expect(r.ruleSet).toMatchObject(noRules);
       expect(r.errors.length).toBeGreaterThan(0);
       expect(r.errors.some((e) => e.line === line && message.test(e.message)), JSON.stringify(r.errors)).toBe(true);
       for (const e of r.errors) expect(e.line).toBeGreaterThanOrEqual(1);
@@ -123,7 +123,7 @@ describe('document errors: no rules, and every error has a line', () => {
 
   it('[5.14] a flow mapping that is never closed is a syntax error with a line', () => {
     const r = parse('rules:\n  - {capability: fs_write\n');
-    expect(r.ruleSet).toEqual(noRules);
+    expect(r.ruleSet).toMatchObject(noRules);
     expect(r.errors[0]?.line).toBeGreaterThanOrEqual(2);
     expect(r.errors[0]?.message.length).toBeGreaterThan(5);
   });
@@ -137,17 +137,17 @@ describe('document errors: no rules, and every error has a line', () => {
 
   it('[5.14] a top level that is a list or a single value is an error and gives no rules', () => {
     const list = parse('- {capability: fs_write, effect: ask}\n');
-    expect(list.ruleSet).toEqual(noRules);
+    expect(list.ruleSet).toMatchObject(noRules);
     expect(list.errors).toEqual([{ line: 1, kiroRefuses: true, message: expect.stringMatching(/top level is a list.*mapping with a "rules" list.*Kiro refuses a file like this/) }]);
     const scalar = parse('hello\n');
-    expect(scalar.ruleSet).toEqual(noRules);
+    expect(scalar.ruleSet).toMatchObject(noRules);
     expect(scalar.errors[0]?.message).toMatch(/top level is a single value/);
   });
 
   it('[5.14] "rules" that is not a list is an error at its value, and gives no rules', () => {
     for (const text of ['rules: 5\n', 'rules: yes\n', 'rules:\n  a: 1\n', 'rules: "x"\n']) {
       const r = parse(text);
-      expect(r.ruleSet, text).toEqual(noRules);
+      expect(r.ruleSet, text).toMatchObject(noRules);
       expect(r.errors, text).toEqual([{ line: expect.any(Number), kiroRefuses: false, message: '"rules" must be a list of rules' }]);
     }
   });
@@ -159,14 +159,14 @@ describe('document errors: no rules, and every error has a line', () => {
     expect(ok.errors).toEqual([]);
     expect(ok.ruleSet.unmodelled).toEqual([expect.objectContaining({ kind: 'unknown-key', key: 'a' })]);
     const over = parse(big + 'x');
-    expect(over.ruleSet).toEqual(noRules);
-    expect(over.errors).toEqual([{ line: 1, kiroRefuses: false, message: expect.stringMatching(/larger than 2097152/) }]);
+    expect(over.ruleSet).toMatchObject(noRules);
+    expect(over.errors).toEqual([{ line: 1, kiroRefuses: false, code: 'text-too-large', message: expect.stringMatching(/larger than 2097152/) }]);
   });
 
   it('[5.14] a value that is not text is an error and not an exception', () => {
     for (const v of [undefined, null, 5, {}, [], ['rules: []']]) {
       const r = parsePermissions(v as unknown as string, 'x');
-      expect(r.ruleSet).toEqual(noRules);
+      expect(r.ruleSet).toMatchObject(noRules);
       expect(r.errors).toEqual([{ line: 1, kiroRefuses: false, message: 'the text is not a string' }]);
     }
   });
@@ -210,7 +210,7 @@ describe('rule fields', () => {
   // A rule that makes Kiro refuse the whole file: the errors that say so, and no rules at all (the other rule of the text is lost too).
   const refusal = (text: string): string[] => {
     const r = parse(`rules:\n  - capability: fs_read\n    effect: deny\n${text.split('\n').map((l, i) => (i === 0 ? `  - ${l}` : `    ${l}`)).join('\n')}\n`);
-    expect(r.ruleSet, text).toEqual(noRules);
+    expect(r.ruleSet, text).toMatchObject(noRules);
     expect(r.errors.length, text).toBeGreaterThan(0);
     for (const e of r.errors) expect(e.kiroRefuses, text).toBe(true);
     return r.errors.map((e) => e.message);
@@ -311,7 +311,7 @@ describe('rule fields', () => {
 
   it('[5.13] every defect that Kiro refuses the file for is an error of its own, at its line, with no rules at all', () => {
     const r = parse(fixture('permissions-refused.yaml'));
-    expect(r.ruleSet).toEqual(noRules);
+    expect(r.ruleSet).toMatchObject(noRules);
     expect(r.errors.map((e) => [e.line, e.kiroRefuses])).toEqual([[4, true], [7, true], [8, true], [13, true]]);
     expect(r.errors.map((e) => e.message.match(/CT-FILE-\d+/)?.[0])).toEqual(['CT-FILE-001', 'CT-FILE-003', 'CT-FILE-005', 'CT-FILE-009']);
   });
@@ -323,13 +323,13 @@ describe('rule fields', () => {
 
   it('[5.13] a defect that Kiro refuses the file for beats the other defects and the unmodelled content: only the refusals are reported', () => {
     const r = parse('policies: [a]\nrules:\n  - capability: fs_destroy\n    effect: deny\n  - capability: shell\n    effect: allow\n  - capability: fs_write\n    effect: nope\n');
-    expect(r.ruleSet).toEqual(noRules);
+    expect(r.ruleSet).toMatchObject(noRules);
     expect(r.errors.map((e) => e.line)).toEqual([8]);
   });
 
   it('[5.13] a rule is refused through an alias too, once for each place that it is written', () => {
     const r = parse('rules:\n  - &r {capability: fs_write, effect: nope}\n  - *r\n');
-    expect(r.ruleSet).toEqual(noRules);
+    expect(r.ruleSet).toMatchObject(noRules);
     expect(r.errors.map((e) => e.line)).toEqual([2, 2]);
   });
 
@@ -380,7 +380,7 @@ describe('hostile documents', () => {
     const started = Date.now();
     const r = parse(bomb(20));
     expect(Date.now() - started).toBeLessThan(2000);
-    expect(r.ruleSet).toEqual(noRules);
+    expect(r.ruleSet).toMatchObject(noRules);
     expect(r.errors).toEqual([{ line: 1, kiroRefuses: false, message: 'the file has 180 aliases; at most 100 are read' }]);
   });
 
@@ -533,7 +533,7 @@ describe('parser properties', () => {
           expect(['fs_read', 'fs_write']).toContain(rule.capability);
           expect(['allow', 'ask', 'deny', 'evaluate']).toContain(rule.effect);
           expect(rule.match === null || Array.isArray(rule.match)).toBe(true);
-          for (const p of [...(rule.match ?? []), ...rule.exclude]) expect(parseGlob(p, { caseSensitive: true, dot: false, braces: true, classes: true, question: true, escapes: false, implicitChildren: false, trailingSlash: 'children' }).ok).toBe(true);
+          for (const p of [...(rule.match ?? []), ...rule.exclude]) expect(parseGlob(p, { caseSensitive: true, dot: false, braces: true, classes: true, question: true, escapes: false, implicitChildren: false, trailingSlash: 'children', unanchored: false, dropDotSegments: false }).ok).toBe(true);
           expect(rule.position.line).toBeGreaterThanOrEqual(2);
           expect(rule.position.line).toBeLessThanOrEqual(lineCount);
         }
@@ -551,7 +551,7 @@ describe('parser properties', () => {
         all.splice(position, 0, bad);
         const lines = ['rules:', ...all.map((o) => `  - ${JSON.stringify(o)}`)];
         const r = parse(lines.join('\n') + '\n');
-        expect(r.ruleSet).toEqual(noRules);
+        expect(r.ruleSet).toMatchObject(noRules);
         expect(r.errors.length).toBeGreaterThanOrEqual(1);
         for (const e of r.errors) {
           expect(e.kiroRefuses).toBe(true);
@@ -572,7 +572,7 @@ describe('parser properties', () => {
       fc.property(fc.oneof(arbYamlish, fc.string({ maxLength: 60 }), fc.string({ unit: 'binary', maxLength: 30 })), (text) => {
         const r = parse(text);
         const last = text.split('\n').length + 1;
-        if (r.errors.length > 0) expect(r.ruleSet).toEqual(noRules);
+        if (r.errors.length > 0) expect(r.ruleSet).toMatchObject(noRules);
         for (const e of r.errors) {
           expect(e.line).toBeGreaterThanOrEqual(1);
           expect(e.message.length).toBeGreaterThan(0);

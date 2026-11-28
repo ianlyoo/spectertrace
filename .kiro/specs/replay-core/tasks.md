@@ -30,6 +30,7 @@ Tasks 29a to 29c were added after the first approval (the Autopsy spec needs `li
 | G. Sanitizer | 24 to 28 | `sanitize` and the maintainer CLI |
 | H. Close-out | 29, 29a to 29c, 30, 31 | end-to-end, public entry, traceability |
 | I. Filled from the table | 32 to 40 | P1 to P8 and the final switch-over |
+| K. Skeleton extension | 44, 45 | shared adapter contract, approval-log adapter (task 45 runs in the IDE) |
 
 Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess` with `conformance-pending` for `fs_read` and `fs_write`. That is intended (design 7.4 step 5, 8.3). Their logic is fully tested earlier on a synthetic profile that is labelled as not Kiro's.
 
@@ -205,8 +206,8 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
 
 ## Part H. Close-out
 
-- [ ] 29. End-to-end test and fixture hygiene
-  - Add an integration test that, for every fixture in the manifest, parses it, validates the events, creates a timeline and scrubs through every cursor, and runs `diverge` on the session fixtures with two synthetic rule sets (expecting `conformance-pending` rows from the public function). A fixture test runs the scan on `packages/core/fixtures` and `conformance/`.
+- [x] 29. End-to-end test and fixture hygiene
+  - Add an integration test that, for every fixture in the manifest, parses it, validates the events, creates a timeline and scrubs through every cursor, and runs `diverge` on the session fixtures with two synthetic rule sets, in both modes (the profile is complete since task 40, so every row is a verdict or a named `cannot-assess` reason, and none is `conformance-pending`). A fixture test runs the scan on `packages/core/fixtures` and `conformance/`.
   - _Requirements: 1.9, 2.1, 3.1, 4.5, 8.1, 9.12_
   - Tests: the integration test above. Property: for any fixture and any prefix of its lines, the whole chain (adapter, validator, timeline) does not throw. Manifest completeness (every file listed, every listed file exists, kind is `synthetic` or `sanitized`).
 
@@ -225,12 +226,12 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 10.8, 1.8, 1.11_
   - Tests: type tests that `DeciderBasis` is exactly the union and that `PermissionOutcomeData['deciderBasis']` is it; the validator reports each value outside the union (`bad-type` at `data.deciderBasis`); `[1.11]` property: every outcome that any adapter produces from generated text has a basis in the union and the validator accepts it; a compile-only check that the mappers' codes are all in the union.
 
-- [ ] 30. Public entry and package boundary
+- [x] 30. Public entry and package boundary
   - Make `index.ts` export exactly the surface in design 3.2 (including `coalesceChunks`, `DisplayItem`, `lineAt`, `detectFormat`, `Format`, `DeciderBasis`, `ruleKey`, `sameRuleSet`, `conformanceInfo` and `lookupCheckedShape`), and nothing else. Check `dist` for Node-only APIs.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9_
   - Tests: `[10.1]` the set of runtime exports equals the expected list, and a compile-only test file imports every exported type. `[10.2]` no file in `packages/core` imports from `apps/`. `[10.3]` root `npm test` and `npm run build` run the core scripts. `[10.4]` `dist/` contains no `node:` imports, `process.`, `Buffer`, `require(` or `fs` use, and the purity guard is green.
 
-- [ ] 31. Traceability and test hygiene checks
+- [x] 31. Traceability and test hygiene checks
   - Add a meta test that reads the test files and checks the citation rules.
   - _Requirements: 9.1, 9.11, 9.12_
   - Tests: every test whose title starts with `P-` cites at least one requirement id and the ten properties P-1 to P-10 plus P-11 and P-12 all exist (`[9.1]`); every file in `test/regressions/` has a header naming the property and the original seed (`[9.11]`); no test reads `~/.kiro`, the home directory or the network (searches for `homedir`, `.kiro/sessions`, `fetch(`, `http://`, `https://` in `test/`), and `npm run scan -- --all` exits 0 (`[9.12]`).
@@ -253,48 +254,48 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.13_
   - Tests: one test per row; `[5.13]` property: invalid rules are never used for a verdict, and a refused file has no rules.
 
-- [ ] 34. P3: glob dialect and path normalisation
+- [x] 34. P3: glob dialect and path normalisation
   - **Unblocked by:** CT-GLOB-001 to 026, CT-PATH-001 to 010.
   - Add the glob option `unanchored` (a pattern with no slash matches at any depth), fill `profile.glob` (case-insensitive, dotfiles matched, braces, classes, `?`, implicit children, trailing slash as children) and `profile.path` (relative to the root, `./`, `..` and `//` resolved, a path above the root named absolute, `~` as given and outside). What no row covers is not guessed: a pattern that uses a backslash escape, `~`, a leading `/` or an empty segment, a request path that ends in a slash, and any rule that could apply to a path outside the workspace give `conformance-pending` naming it. Requests for `fs_*` stop returning `conformance-pending` for the rest. `ConformanceInfo` lists the unverified pattern features.
   - **Stays open:** the list in 8.6.2 (P3), with the probes that would settle it.
   - _Requirements: 5.2, 5.3, 5.12, 5.15_
   - Tests: one test per row, named `CT-GLOB-…` or `CT-PATH-…`; the replay harness covers them; each unrecorded case gives `conformance-pending`; P-5, P-6 and P-7 re-run.
 
-- [ ] 35. P1: no matching rule
+- [x] 35. P1: no matching rule
   - **Unblocked by:** CT-NOMATCH-001 to 006.
   - Fill `profile.noMatch`: `fs_read` allows inside and asks outside, `fs_write` asks inside and outside. The same value serves both modes (nothing in the rows depends on the mode: the headless result of an ask is the cancellation).
   - _Requirements: 5.10_
   - Tests: one test per row; `[5.10]` the reason says "no matching rule"; P-6 re-runs.
 
-- [ ] 36. P2: scopes
+- [x] 36. P2: scopes
   - **Unblocked by:** CT-SCOPE-001, 002, CT-PRECEDENCE-001 to 003.
   - Fill `profile.scopes` (rows only: the value stays `null`, because scope is a label). No scope overrides another in the pairs that the rows show, so 5.4 and 5.5 stand as written and the resolution step of 7.4 does not change.
   - **Stays open:** the session scope and the scopes that only the documentation names.
   - _Requirements: 5.4, 5.5_
   - Tests: one test per row; P-5 re-runs with the scope names `user` and `workspace`; the scope-label unit test uses them.
 
-- [ ] 37. P5: `evaluate` in headless mode
+- [x] 37. P5: `evaluate` in headless mode
   - **Unblocked by:** CT-HEADLESS-008.
   - `profile.headlessEvaluate` gets a third value, `skipped`: in a headless run an `evaluate` rule is not active and does not apply. The profile says `skipped`. In the interactive mode `evaluate` is returned as before (not probed). Requirements 5.6, 9.7 and property P-6 are reworded (headless equals interactive for the same rules without their `evaluate` rules, with `ask` replaced by `unanswered`).
   - **Stays open:** `evaluate` in the IDE.
   - _Requirements: 5.6, 5.7, 9.7_
   - Tests: one test per row; `[5.7, 5.8]` P-6 re-runs in its new wording; a skipped rule is not in `alsoMatched` and the reason says that it was skipped.
 
-- [ ] 38. P4: tool table rows
+- [x] 38. P4: tool table rows
   - **Unblocked by:** CT-CAPMAP-001 to 018.
   - Fill `profile.tools` from the capability rows: every row is a table row (the vendor-document rows too, marked by their row id). When two rows name the same tool, they must agree on the capability, and the argument key is the one that a row gives. A tool whose capability is not modelled gives a request with no path (the evaluator says `unsupported-capability` or `shell-deferred`) instead of `missing-argument`. The tools of `unverified` are still `unknown-tool`.
   - **Stays open:** the capability of `grep_search`, `remote_web_search` and `web_fetch`, the IDE `read_file` argument key, and the four spec tools (the IDE probe PR-19).
   - _Requirements: 5.17_
   - Tests: one test per row; `[5.17]` a tool name that is not in the table is still `cannot-assess` with the name in the reason; `diverge` golden test re-run with real rows.
 
-- [ ] 39. P6: the cancelled outcome and the headless denial
+- [x] 39. P6: the cancelled outcome and the headless denial
   - **Unblocked by:** CT-HEADLESS-001 to 008, CT-NOMATCH-002 to 006 (the cancelled request), CT-PRECEDENCE-003, CT-SCOPE-002 (the explicit deny).
   - Map a cancelled request (an `interaction_resolved` with outcome `cancelled` and no option) to the decision `cancelled` (a new value of `PermissionOutcomeData.decision`, in the contract and the validator), the decider `unknown` and the new `DeciderBasis` code `acp-cancelled-no-responder`; never `policy` or `user` (3.16). The explicit deny has a shape of its own, but it has no permission events at all (a failed tool call with the rule named in its message), so no outcome exists whose decider could be `policy`: the adapter adds nothing, and 3.11 says why.
   - **Stays blocked:** the recorded `runError`: no probe produced one, so the fixture of task 9 stays the assumed shape (it says so).
   - _Requirements: 3.7, 3.11, 3.16_
   - Tests: one test per row; `[3.11]` the decider is `policy` for no outcome that an adapter produces. `[3.16]` a cancelled outcome has the decision `cancelled`, the decider `unknown` and the new basis code, in the adapter and in the trail (task 13's tests), and the validator accepts only the codes of the union.
 
-- [ ] 40. Switch-over: the public evaluator and `diverge` use the real profile
+- [x] 40. Switch-over: the public evaluator and `diverge` use the real profile
   - **Unblocked by:** tasks 32 to 39, for what the rows settle.
   - Fill `checkedShapes` from the rows (each entry with its versions and rows, design 7.7), so that `conformanceInfo` and `lookupCheckedShape` answer from recorded behaviour: a shape is listed when a rule of that exact shape applied in a row and the request echoed it or its effect was observed, in the CLI, headless. No `fs_read` shape is listed (no row shows an `fs_read` rule applying), and `evaluate` and an empty `match` are not (headless only; one row). Make `DEFAULT_PROFILE` the real profile; what the rows do not settle gives `conformance-pending` (task 34 lists it). Re-run the golden `diverge` test with real rows, and check the Incident (rule A against rule B: the README edit is the first difference; headless turns the `.gitignore` rows of B into `unanswered`). Update the open-points section of `requirements.md` and the pending markers in `design.md`.
   - **Stays open, and is said in the verdicts' reasons or in `ConformanceInfo.pending`:** the interactive mode (every probe was headless), the unverified pattern features, matching against paths outside the workspace, the session scope.
@@ -317,3 +318,27 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - Add `samples/incident.ts` (the stream, built from plain objects; design 5.8) and `samples/index.ts` (`bundledSamples`, `BundledSample`, `SampleMoment`; frozen). Export `bundledSamples` and the two types. Update `product.md` and `structure.md` only if they name the sample (they do not today).
   - _Requirements: 10.12, 10.13_
   - Tests: every sample has the listed fields with the right types, unique ids, an allowed label, and is deeply frozen; its text is detected as its format, loads with no fallback, no rejected record and no warning, passes `validateEvents`, builds a timeline that scrubs through every cursor, and ends with a finished run (ACP). The moment names a `tool_call` Event whose Source pointer equals the manifest's. The Incident: five calls in the order of design 5.8, each with a result linked to it that has `success: true`; no `permission_request`, no `permission_outcome`, no consent block (`workspaceRootOf` is `null`); every path is under `workspaceRoot`; the moment's call appends `/.kiro/` to `.gitignore`. The ACP mapping sets `success: true` for a completed call and `false` for a failed one (on `acp-tools`). Under the synthetic profile and a synthetic tool table (rows CT-CAPMAP-001 to 003), rule A and rule B (fixtures `rules-a.yaml`, `rules-b.yaml`) first differ at call 2 in `interactive` and `headless` mode, and agree on calls 4 and 5. With the public `evaluate` every request is `conformance-pending`; the test says that task 40 changes it.
+
+## Part K. Added after the first approval of the skeleton extension (Requirements 12 and 13)
+
+The hook `.kiro/hooks/new-adapter-contract.kiro.hook` exists (written with this amendment). Task 44 must be done before task 45, because the hook asks the agent to use the shared adapter contract.
+
+- [x] 44. The shared adapter contract and the hook file check
+  - Build `test/support/adapterContract.ts` (design 5.9) from the checks that the session and ACP adapter tests already hold, and add `test/session-jsonl.contract.test.ts` and `test/acp-stream.contract.test.ts` that call it. Add a test that reads `.kiro/hooks/new-adapter-contract.kiro.hook` and checks that it is JSON, enabled, fires on `fileEdited` with the pattern `packages/core/src/adapters/*.ts`, is not a manual trigger, and that its prompt names the shared contract file, `lineAt`, `validateEvents`, the manifest and `loadLog`. Existing tests stay as they are.
+  - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5_
+  - Tests: the contract on both adapters (valid fixtures, generated text, every line prefix); teeth: a stub adapter that emits an invalid Event, one that is not deterministic, one whose pointer is off by one, and one that throws each fail the contract (the contract is run against them with `expect` on the failure, not committed as failing tests). The hook file test above. `P-3`-style property: for generated text, the contract's checks hold for both adapters.
+
+- [ ] 45. Approval log adapter. **Run in the IDE so the hook fires.**
+  - Do not start this task from the command line. Open the repository in Kiro IDE and ask the agent to implement it; creating `packages/core/src/adapters/approval-log.ts` and saving it fires `new-adapter-contract.kiro.hook`, which must be seen to create the contract test, the fixture and the registration (12.3, 12.6). Write the adapter first and let the hook do its steps; do not write those three by hand beforehand. Record in the task notes whether the hook fired and what it did.
+  - Implement design 5.10: `adapters/approval-log.ts` with `parseApprovalLog(text, label)`; `approval-log` in `ORIGINS`, `Format`, `LoadFormat`, `detectFormat` and `loadLog`; the two `DeciderBasis` codes; `approval-action` as a `ToolNameSource`; the two declared tool rows and their report in `ConformanceInfo`; the exports in design 3.2 and the public entry test. Add `fixtures/synthetic/approval-log.jsonl` (one item of each decision, an item with no decision, an interleaved pair; invented values only) and its manifest entry. Add a bundled sample for it and its test only if the hook's registration leaves that to this task.
+  - _Requirements: 13.1 to 13.8, 12.1, 12.3, 12.6, 10.6, 10.11_
+  - Tests: the shared adapter contract (from the hook); unit tests for each record type and field; `approve`, `reject`, `no_answer` and an undecided request; an unlinked `decided`; each rejection class; a timeline over the fixture whose trail pairs each request with its outcome and decider. `detectFormat` on the fixture, on a mix with ACP lines (`unknown`), and unchanged on every existing fixture. `loadLog` equals the adapter. Wards: `diverge` on the fixture with two rule sets in both modes gives a Verdict for `read` and `write` items and `unknown-tool` for another action, and the reason says the mapping is declared. `[13.5]` property: for any text the adapter does not throw, and its Events pass the validator. The end-to-end test (task 29) includes the new fixture through the manifest with no change.
+
+## Part L. Added after Wards found two gaps (Requirements 5.25 and 5.26)
+
+Task 45 stays reserved for the IDE. Task 46 does not touch the adapters folder.
+
+- [x] 46. A refused file is a verdict; the size limit and its error code are public
+  - Implement design 7.2 and 7.4 step 0b: `RuleSet.refusal` set by the parser from the first `kiroRefuses` error; the Verdict effect `refused-file`; `RECORDED_PROFILE.refusedFile` with the CT-FILE rows; `sameRuleSet` counts the refusal. Export `MAX_PERMISSIONS_TEXT`, `FileRefusal` and `ParseErrorCode` from the public entry; the oversize error has the code `text-too-large`.
+  - _Requirements: 5.25, 5.26, 5.13, 5.14, 8.2_
+  - Tests: a parse for each of the seven recorded defects gives `ruleSet.refusal` equal to the first refusing error; a parse error without `kiroRefuses` (a duplicate key, a text too large) gives none; `evaluate` on a refused set gives `refused-file` for `fs_read`, `fs_write` and `shell`, in both modes, with the line, message and CT-FILE rows in the reason; `diverge` between a refused set and an empty set differs on a read, and between two refused sets does not; `bad-request` is still returned for a bad request. Property: for any request and mode the refused verdict does not depend on the rules in the set, and headless equals interactive. Teeth: dropping the refusal check, or keeping only the written `deny`, fails a test. The public entry test lists the new exports; `MAX_PERMISSIONS_TEXT` equals the size at which the parser starts to refuse.

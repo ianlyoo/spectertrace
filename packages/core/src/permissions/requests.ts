@@ -89,6 +89,9 @@ export function extractRequests(events: readonly Event[], tools: Field<readonly 
     if (tool === null) return no('unknown-tool', 'the tool call records no tool name, so it cannot be looked up in the tool table');
     const entry = lookup(tools.value, tool);
     if (entry === undefined) return no('unknown-tool', `the tool "${tool.name}" (${tool.nameSource}) is not in the tool table`);
+    if (entry.argument === null && entry.pathless === true) {
+      return row({ ok: true, request: { capability: entry.capability, path: null, command: null, workspaceRoot: root, origin: { toolName: tool.name, toolCallId: first.data.toolCallId, eventOrder: first.order } } });
+    }
     if (entry.argument === null) return no('missing-argument', `the tool table records no argument key for the tool "${tool.name}" (${tool.nameSource})`);
     const key = entry.argument.key;
     const value = args !== null && Object.hasOwn(args, key) ? args[key] : undefined;

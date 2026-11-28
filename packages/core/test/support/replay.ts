@@ -7,7 +7,7 @@
 
 import { evaluateWith } from '../../src/permissions/evaluate.js';
 import type { Request, Verdict } from '../../src/permissions/evaluate.js';
-import { matchGlob, parseGlob } from '../../src/permissions/glob.js';
+import { matchGlob, parseGlob, patternFeatures } from '../../src/permissions/glob.js';
 import { normalisePath } from '../../src/permissions/path.js';
 import { DECISIONS, PENDING } from '../../src/permissions/profile.js';
 import type { ConformanceProfile } from '../../src/permissions/profile.js';
@@ -81,6 +81,12 @@ function replayEffectUnder(profile: ConformanceProfile, row: EffectRow, ruleSet:
   if (row.observed.effect === 'refused-to-parse') return result(row.id, 'deferred', 'Kiro refused to parse a command');
   if (row.rules.some((r) => META_CAPABILITIES.includes(r.capability))) return result(row.id, 'deferred', 'the rules use a meta-capability, which Core does not expand');
   if (!profile.capabilities.includes(row.request.capability)) return result(row.id, 'deferred', `the capability "${row.request.capability}" is not modelled`);
+  // A request outside the workspace with rules of its capability: the profile does not say how patterns match such a path,
+  // so the evaluator waits (5.24). The row records one pattern that did not match, which is not enough to say more.
+  if (profile.path !== PENDING && profile.path.value.outsideMatching === 'unrecorded' && ruleSet.rules.some((r) => r.capability === row.request.capability)) {
+    const probe = normalisePath(profile.path.value, fill(row.request.path) as string, fill(row.request.workspaceRoot));
+    if (probe.ok && !probe.inside) return result(row.id, 'deferred', 'the path is outside the workspace and a rule of its capability exists: how patterns match it is not recorded');
+  }
   const request: Request = {
     capability: row.request.capability,
     path: fill(row.request.path),
@@ -114,6 +120,9 @@ function replayPath(profile: ConformanceProfile, row: PathRow): ReplayResult {
   }
   if (row.matchesPatterns.length > 0) {
     if (profile.glob === PENDING) return result(row.id, 'pending', 'the glob dialect is PENDING');
+    // A pattern that uses a feature that no row explains is not replayed: the evaluator does not assess it either.
+    const unexplained = row.matchesPatterns.find((m) => patternFeatures(m.pattern).some((f) => profile.unverifiedFeatures.includes(f)));
+    if (unexplained !== undefined) return result(row.id, 'deferred', `the pattern ${unexplained.pattern} uses a feature that no row explains (the profile lists it as unverified)`);
     const subject = normalised.ok ? normalised.path : input;
     for (const { pattern, matched } of row.matchesPatterns) {
       const parsed = parseGlob(pattern, profile.glob.value);
@@ -131,7 +140,8 @@ function replayCapMap(profile: ConformanceProfile, row: CapMapRow): ReplayResult
   if (found === undefined) return result(row.id, 'mismatch', `${row.toolName} (${row.nameSource}) is not in the tool table`);
   if (found.capability !== row.capability) return result(row.id, 'mismatch', `expected the capability ${row.capability}, got ${found.capability}`);
   const key = found.argument === null ? null : found.argument.key;
-  if (key !== row.argumentKey) return result(row.id, 'mismatch', `expected the argument key ${String(row.argumentKey)}, got ${String(key)}`);
+  // A row that records no key does not contradict an entry whose key comes from another row for the same tool (CT-CAPMAP-010, 015).
+  if (key !== row.argumentKey && !(row.argumentKey === null && found.id !== row.id)) return result(row.id, 'mismatch', `expected the argument key ${String(row.argumentKey)}, got ${String(key)}`);
   return result(row.id, 'match', `${row.capability}, ${String(row.argumentKey)}`);
 }
 

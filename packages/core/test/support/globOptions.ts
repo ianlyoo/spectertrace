@@ -15,6 +15,8 @@ export const ENGINE: GlobOptions = {
   escapes: true,
   implicitChildren: true,
   trailingSlash: 'children',
+  unanchored: false,
+  dropDotSegments: false,
 };
 
 export const withOptions = (over: Partial<GlobOptions>): GlobOptions => ({ ...ENGINE, ...over });

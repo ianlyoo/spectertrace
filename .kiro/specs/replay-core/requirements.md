@@ -174,7 +174,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.5 WHEN Rules from more than one scope apply, THE Core SHALL apply the most restrictive effect across all scopes and SHALL name the scope of the deciding Rule.
 
-5.6 WHEN the winning effect is `evaluate`, THE Core SHALL return the effect `evaluate` with the reason "Kiro decides at run time" and SHALL NOT simulate the evaluation.
+5.6 WHILE the Mode is `interactive`, WHEN the winning effect is `evaluate`, THE Core SHALL return the effect `evaluate` with the reason "Kiro decides at run time" and SHALL NOT simulate the evaluation. WHILE the Mode is `headless`, THE Core SHALL treat an `evaluate` Rule as not active: it does not apply, it is not listed as a deciding or matched Rule, and the reason says how many were skipped (CT-HEADLESS-008). Not recorded: `evaluate` in the IDE.
 
 5.7 WHILE the Mode is `headless`, WHEN the winning effect is `ask`, THE Core SHALL return the Verdict effect `unanswered` and SHALL state in the reason that the rule's effect is `ask`, that Kiro raises the permission request and cancels it because no interactive channel can answer it, that the tool call therefore does not run, and that this is neither a `deny` by a rule nor a rejection by a person. WHEN the winning effect is `deny`, THE Core SHALL return `deny`.
 
@@ -204,11 +204,17 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.20 WHEN a Rule set holds Unmodelled content, THE Core SHALL mark every Verdict made with it, including `cannot-assess` Verdicts, as made with unmodelled content present, so that no Verdict is read as the behaviour of the whole file.
 
-5.21 THE Core SHALL provide read-only information about the conformance profile: the Kiro versions named by the Conformance rows that the profile cites, the number of checked shapes, and the decisions that are still pending, so that an app can say which behaviour its Verdicts follow.
+5.21 THE Core SHALL provide read-only information about the conformance profile: the Kiro versions named by the Conformance rows that the profile cites, the number of checked shapes, the decisions that are still pending, and the pattern features that no row covers, so that an app can say which behaviour its Verdicts follow.
 
 5.22 THE Core SHALL provide a lookup that takes a valid Rule and returns whether its Rule shape is a Checked shape. WHEN it is, THE lookup SHALL return the Kiro versions and the Conformance row ids that check it. WHEN it is not, THE lookup SHALL return that it is not, with a reason. THE lookup SHALL depend on the Rule's shape only, never on a Request, a Mode or a Verdict, and SHALL NOT throw for any input.
 
 5.23 THE Core SHALL provide a function `formatRules(rules)` that takes a list of Rules and returns the text of a `permissions.yaml` in the layout that the parser reads: a top-level `rules` list in block style, each Rule written with `capability`, then `match` (only WHEN the Rule has one), then `exclude` (only WHEN it is not empty), then `effect`. THE text SHALL hold no anchor, alias, tag or comment. WHEN the text of a list of valid Rules for modelled capabilities is parsed, THE parser SHALL return no errors, no invalid Rules and no Unmodelled content, and Rules whose canonical keys equal those of the input once the scope is the same (the scope and the line of a Rule are not written). An empty list gives a file with an empty `rules` list.
+
+5.24 WHEN a Request needs a decision that no Conformance row records, THE Core SHALL return `cannot-assess` with the code `conformance-pending` and a reason that names the case and the decision, and SHALL NOT guess. The cases are: a Rule of the Request's capability that has a pattern with a feature that no row covers (a backslash escape, a leading `/` or `~`, an empty segment, a `..` segment); a Rule of the Request's capability when the path is outside the workspace; and a path that ends in a slash. THE profile information of 5.21 SHALL list the pattern features that no row covers.
+
+5.25 WHEN the parse of a `permissions.yaml` has a parse error that Kiro refuses the file for (`kiroRefuses`, recorded in CT-FILE-001, 003, 005, 007, 008, 009, 013), THE Core SHALL carry the first such error (line and message) on the Rule set it returns, and WHEN a Rule set carries it, THE evaluator SHALL return for every Request, in both Modes and whatever the capability, the Verdict effect `refused-file`, with `ruleEffect` `deny`, no deciding Rule, and a reason that gives the line and message of that error, says that Kiro refused the file and denies every tool call, reads included, until it is fixed, cites the CT-FILE rows, and says that this is neither a `deny` by a rule, nor an `ask` that nobody answered (`unanswered`), nor a rejection by a person. `refused-file` is a Verdict effect of its own, so the divergence of Requirement 8 treats it like any other (8.2). A parse error without `kiroRefuses` SHALL leave the Rule set as it is, with no Rules and no refusal.
+
+5.26 THE Core SHALL export the limit on the size of a `permissions.yaml` text (`MAX_PERMISSIONS_TEXT`, in UTF-16 code units) from its public entry, and the parse error for a text above it SHALL have the code `text-too-large`, so that an app does not match on the message. Not recorded, so that error has `kiroRefuses` false.
 
 ### Requirement 6: Shell capability (deferred)
 
@@ -290,7 +296,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 9.6 (Requirement 5.9) For any Rule set, Request and Mode, permuting the Rules within one scope returns the same Verdict.
 
-9.7 (Requirements 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`, and its Verdict effect equals the one in `interactive` Mode with `ask` replaced by `unanswered`.
+9.7 (Requirements 5.6, 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`, and its Verdict effect equals the one in `interactive` Mode for the same Rule set without its `evaluate` Rules, with `ask` replaced by `unanswered`.
 
 9.8 (Requirement 5.3) For any Rule and Request, adding an `exclude` glob to the Rule never makes the Rule apply to more Requests.
 
@@ -350,6 +356,46 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 11.5 THE scan script SHALL have a fixed test case for each of 11.1, 11.2 and 11.3, and each test SHALL build its forbidden sample at run time from fragments, so that no test file contains a literal that the scan flags.
 
+### Requirement 12: Adapter extension and the hooks of the repository
+
+**User story:** As a maintainer, I want a new log format to need one adapter module and no change to the reducer, the evaluator or the apps, so that Core is a skeleton for formats other than Kiro's, and I want the repository's hooks to do the routine work of adding one.
+
+#### Acceptance Criteria
+
+12.1 THE Core SHALL hold the properties that every adapter must meet in one shared adapter contract, `packages/core/test/support/adapterContract.ts`, which takes an adapter's parse function, the label it uses, a set of valid texts and a text generator, and SHALL check, for each adapter: (a) every Event passes `validateEvents`, every unreadable record is reported as rejected, and the adapter never throws, for valid, truncated and garbage text; (b) parsing the same text twice gives deeply equal results, and `createTimeline` and a move to every cursor do not throw; (c) for every Event, `JSON.parse(lineAt(text, event.source))` equals `event.raw`, and for every rejected record `lineAt(text, r.source)` gives the line that its excerpt was cut from; (d) the Events carry the origin of the adapter and no other.
+
+12.2 THE two existing adapters SHALL have a contract test that calls the shared adapter contract.
+
+12.3 THE repository SHALL have a Kiro hook, `.kiro/hooks/new-adapter-contract.kiro.hook`, that fires when a file under `packages/core/src/adapters/` is saved, and that asks the agent, WHEN the file is a new adapter module (not a helper, not one of the existing adapters, not a test, and with no contract test yet), to create that adapter's contract test from the shared adapter contract, to add a synthetic fixture with its manifest entry, and to register the adapter with `detectFormat` and `loadLog`. WHEN the file is not a new adapter module, the hook SHALL ask the agent to do nothing.
+
+12.4 THE hook SHALL use a trigger that was seen to fire in Kiro IDE 1.5.11 (file save), and SHALL NOT use a manual trigger.
+
+12.5 THE repository SHALL keep the secret and path scan hook (`.kiro/hooks/scan-on-stop.json`) and the pre-commit scan unchanged, and the design SHALL say which hooks exist and what each does.
+
+12.6 WHEN an adapter is registered, `detectFormat` SHALL return its format only from the content of the text, SHALL keep every existing result for session and ACP texts, and SHALL return `unknown` for a text that has the shape of two formats. `loadLog` SHALL use the registered adapter for that format and SHALL keep 10.11 for the others. 10.6 and 10.11 are read as extended by this criterion.
+
+### Requirement 13: Approval log adapter
+
+**User story:** As a developer of a review workflow that is not Kiro, I want Autopsy to replay my approval log and Wards to test rules against its requests, so that I can see that the same skeleton serves another source.
+
+#### Acceptance Criteria
+
+13.1 THE Core SHALL read an approval log: JSONL, one record per line, each record an object with a string `type` of `submitted`, `review_requested` or `decided`, a string `itemId`, and a string `at` (a UTC timestamp in the format of 4.3). A `submitted` record SHALL have `requestedBy`, `action` and `target`, and MAY have `summary`. A `review_requested` record SHALL have `reviewer`. A `decided` record SHALL have `reviewer` and `decision` (`approve`, `reject` or `no_answer`), and MAY have `note`. Records of one item share the `itemId` and MAY be interleaved with those of other items.
+
+13.2 THE adapter SHALL produce a `tool_call` Event from a `submitted` record (the requested action, with the `target` as the argument), a `permission_request` Event of interaction `tool_approval` from a `review_requested` record, linked to the `tool_call` of the same `itemId`, and a `permission_outcome` Event from a `decided` record, linked to that request. Each record SHALL produce one Event, so every Event has its own source line.
+
+13.3 THE adapter SHALL record who decided: `approve` and `reject` give decision `accept` and `reject` with decider `user` and a basis code that says the log names a reviewer; `no_answer` gives decision `unknown` with decider `unknown` and a basis code that says the log records no answer. A review request with no `decided` record SHALL stay unresolved, and the adapter SHALL NOT add a warning for it.
+
+13.4 THE adapter SHALL give each Event the origin `approval-log`, the source pointer unit `line`, and a time from `at` by the rules of 4.3.
+
+13.5 THE adapter SHALL reject, with the shared classes and the 200-character excerpt, a line that is not JSON, not an object, of an unknown `type`, or with a field of the wrong type, and SHALL keep every other line. A `decided` or `review_requested` record whose `itemId` has no `submitted` record before it SHALL be kept with no link and a warning. THE adapter SHALL NOT throw for any text.
+
+13.6 THE Core SHALL detect the format `approval-log` from content (12.6): a record is approval-log-shaped WHEN it has no `payload`, a string `type` of the three values, and a string `itemId`.
+
+13.7 WHEN the action of a `submitted` record is `read` or `write`, THE Core SHALL give the tool call the capability `fs_read` or `fs_write` and the `target` as its path, so that Wards can build a Request from it. Any other action SHALL give a `cannot-assess` Verdict with the code `unknown-tool`. THE mapping SHALL be declared by the adapter and SHALL be reported as declared, not as observed in Kiro (5.21), because the rule semantics of Kiro are applied to a log that Kiro did not write.
+
+13.8 THE fixtures of the adapter SHALL be synthetic: invented items, reviewers and targets under a placeholder root, and no value that the scan reports.
+
 ## Open points (status after design review)
 
 Resolved on review:
@@ -358,13 +404,14 @@ Resolved on review:
 - **Headless attribution (3.11).** Resolved: the decider is `unknown` for the ACP stream unless the Conformance table records a distinctive shape for an explicit `deny` by a rule in headless mode. A cancelled request is its own shape (3.16) and has the decider `unknown`.
 - **YAML parser (5.14).** Resolved: the `yaml` package, pinned to 2.9.1 (ISC licence), recorded as an exception in `tech.md`.
 
-Waiting for the Conformance table (tasks for these are blocked):
+Settled by the recordings of 2026-11-23 (tasks 32 to 40; the rows are in `packages/core/conformance/table.json`, the status of each decision in design 8.6): P1 no matching rule (5.10), P2 scopes (5.5), P3 path and glob semantics (5.3, 5.15), P4 tool table rows (5.17), P5 `evaluate` in headless mode (5.6, 5.7), P6 the headless denial shape and the cancelled request (3.11, 3.16), P7 the `permissions.yaml` layout (5.14), P8 rejected rules (5.13).
 
-1. **No matching rule (5.10).** The default result when no Rule applies. (P1)
-2. **Scopes (5.5).** The list of scopes and whether one can override another. (P2)
-3. **Path and glob semantics (5.3, 5.15).** Relative versus absolute paths, `~`, `**`, case sensitivity, symlinks. (P3)
-4. **Tool table rows (5.17).** Tool names, capabilities and argument keys. (P4)
-5. **`evaluate` in headless Mode (5.6, 5.7).** Left unchanged until recorded. (P5)
-6. **Headless denial shape (3.11).** (P6)
-7. **`permissions.yaml` layout (5.14).** Top-level keys, scope sections, YAML version. (P7)
-8. **Rejected rules (5.13).** What Kiro does with an invalid rule or rule file. (P8)
+Still open, and said in the verdicts' reasons or in `ConformanceInfo.pending` and `unverifiedFeatures`:
+
+- Every probe was headless. The interactive mode is the same rules with `ask` asked, not recorded.
+- Pattern features that no row covers (a backslash escape, a leading `/`, `~`, an empty segment, a `..` segment), and matching a pattern against a path outside the workspace (`conformance-pending`).
+- The session scope, and the scopes that only the documentation names.
+- The YAML version, and the rule and file defects that were not probed (task 33).
+- `evaluate` in the IDE, and an `evaluate` rule next to another rule in headless mode (assumed skipped).
+- The capability of `grep_search`, `remote_web_search` and `web_fetch`, the IDE `read_file` argument key, and the four spec tools.
+- A recorded `runError` (3.7): no probe produced one.
