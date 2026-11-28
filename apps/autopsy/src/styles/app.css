@@ -178,6 +178,14 @@ button[aria-disabled='true'] {
   cursor: default;
 }
 
+.icon {
+  display: inline-block;
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  vertical-align: -3px;
+}
+
 kbd {
   font-size: var(--step--1);
   color: var(--color-muted);

@@ -268,9 +268,9 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Add to `test/support/css-checks.ts`: `checkBans` (no `gradient(`, no blurred `box-shadow`, no `filter`/`backdrop-filter`, no one-sided border wider than 1 px, no colour literal in `app.css`, no `font-family` outside tokens), `checkFocusRing` (2 px, accent, offset 2 px), `checkSurfaces` (selection, caret, scrollbar, placeholder present), `checkIndependence` (no `wards` in a style file). Tests `[10.9]`, `[10.10]` run them on the real files and fail on defective strings. Update the contrast test list for the new pairs.
     - _Requirements: 10.9, 10.10, 11.2, 11.6_
 
-- [ ] 25. Icons and tones (10.9, 10.11, 11.7)
-  - [ ] 25.1 `components/Icon.tsx` and tables
-    - `ICON_NAMES`, `Icon`, `KIND_ICON`, `DECIDER_ICON`, `TONE` tables and `toneOf(event)` with the outcome rule in the design. A source check bans emoji and pictographic characters in `src/`.
+- [x] 25. Icons and tones (10.9, 10.11, 11.7)
+  - [x] 25.1 `components/Icon.tsx` and tables
+    - `ICON_NAMES`, `Icon`, `KIND_ICON`, `DECIDER_ICON`, `TONE` tables and `toneOf(event)` with the outcome rule in the design.
     - Tests: `[10.11]` every name draws at least one path, all share one stroke width and `aria-hidden`; every `EventKind` has an icon and a tone; every decider has an icon; `toneOf` gives violet for `cancelled`, `unknown` and unresolved, green for accept and answered, red for reject; `[11.7]` an icon that stands alone has an accessible name.
     - _Requirements: 10.9, 10.11, 11.7_
 
@@ -292,6 +292,7 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
 
 - [ ] 28. Timeline chips and jump group (10.9, 10.11, 4.4, 4.6, 4.7, 10.5)
   - [ ] 28.1 Chip Marker, turn rules, gap ticks and the jump group
+    - A source check bans emoji, arrows and shape glyphs in `src/` (`test/no-glyphs.test.ts`); the old text glyphs of the Marker and the gap ticks go in this task.
     - `SLOT_PITCH = 128`, the lane token, the `Marker` component with icon, order, actor icon with hidden word, Short label, state words, `moment` tag slot; turn boundaries as rules with "turn N" labels; gap ticks with icon and words; the transitions on Cursor and selection in the `no-preference` block; the segmented jump group with `kbd` hints and the one-row icon version at narrow widths (accessible names unchanged).
     - Tests: `[10.11]` each chip has an icon, `.marker-top` with the order, `.marker-kind` with the Short label; `[4.4]` cursor and selected classes coexist on one chip and the state words are `cursor` and `selected`; `[4.6]` unrecognized and request chips differ by class and icon; `[4.7]` unresolved shows `open`; `[11.7]` no chip text is a bare letter; the existing keyboard, pointer and virtualisation tests pass with the new pitch; `[13.11]` the jump group exposes four buttons with names.
     - _Requirements: 4.4, 4.6, 4.7, 10.5, 10.9, 10.11, 11.7_
