@@ -7,6 +7,7 @@ inclusion: always
 ```
 .kiro/
   steering/      project guidance (this folder)
+  agents/        Kiro custom agents (rule-reviewer); one agent per file, nothing else in this folder
   hooks/         Kiro hooks (scan on Stop)
   specs/         one folder per feature spec
 .githooks/       git hooks, enabled by `npm run hooks`
