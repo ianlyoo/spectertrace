@@ -65,13 +65,13 @@ Rules for every task:
     - _Requirements: 13.6_
     - Tests: the generated `DivergenceResult` satisfies its own consistency rules; generated Events pass `validateEvents`; generators shrink (a smoke check).
 
-- [ ] 4. Core facade (START NOW for existing exports; G4 for the assumed ones)
-  - [ ] 4.1 Add `src/core.ts`
+- [x] 4. Core facade (START NOW for existing exports; G4 for the assumed ones)
+  - [x] 4.1 Add `src/core.ts`
     - Re-export, as the only importer of `@spectertrace/core`, everything Wards uses that exists: `parsePermissions`, `evaluate` (Golf only), `createTimeline`, `conformanceInfo`, `lookupCheckedShape`, `ruleKey`, `sameRuleSet`, `validateEvents` (tests), and the types `Event`, `ToolResultEvent`, `PermissionRequestEvent`, `PermissionOutcomeEvent`, `Decider`, `Rule`, `RuleSet`, `InvalidRule`, `UnmodelledItem`, `ParseError`, `Verdict`, `VerdictEffect`, `Request`, `Mode`, `Effect`, `ConformanceInfo`, `ShapeLookup`, `SourcePointer`, `TrailEntry`.
     - Add a block labelled `ASSUMED: not in Core yet` that declares **types only** for `DivergenceRow`, `DivergenceResult` (design 2, from replay-core design 10), `LoadedLog` and `BundledSample` (design 2, G4), and leaves the runtime names `diverge`, `loadLog`, `formatRules` and `bundledSamples` undeclared as values. Each is added as a re-export in the task that first needs it, once Core exports it.
     - _Requirements: 3.12, 11.4_
     - _Design: Dependencies on core_
-  - [ ] 4.2 Type-level checks
+  - [x] 4.2 Type-level checks
     - Add `test/core.types.test.ts` (compile-time): each re-exported value has the signature the design uses (`parsePermissions(text, scope)` returns `ruleSet` and `errors`; the Verdict is a union of `effect` and `cannot-assess` with `unmodelledPresent` and `invalidRulesPresent`; `ShapeLookup` has the `checked` discriminant with `versions` and `rows`). Replace the assumed-types block by re-exports when Core exports them, and make the same test file check them.
     - _Requirements: 3.12_
 
