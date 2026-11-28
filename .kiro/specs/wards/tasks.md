@@ -340,8 +340,8 @@ Rules for every task:
     - Editors stack, the table becomes cards with the same chips and explanation, the file bar wraps to two lines, the strip is about 36 px, the tabs stay reachable, and touch targets are at least 44 px. Tests: the narrow block still stacks the editors and turns rows into cards, hides nothing, and the control sets at both widths are equal.
     - _Requirements: 11.7, 11.8_
 
-- [ ] 36. Permission Golf layout (design 5.1; 14.x)
-  - [ ] 36.1 Two columns, scorecard, request table
+- [x] 36. Permission Golf layout (design 5.1; 14.x)
+  - [x] 36.1 Two columns, scorecard, request table
     - Hazard picker as a vertical list with par and best or "not solved"; the editor; the scorecard with strokes, par, hazards stopped x of n, routine interrupted y of n and the status line with an icon; the request table (Request, Should be, Verdict, Result); the solved state with accent border, flag and one transition. The best score per hazard is read from the in-tab kept attempts and nothing is stored (14.7). Tests: the picker shows par and "not solved" until an attempt solves it; the status line words; the scorecard class when solved; the request table headers.
     - _Requirements: 14.2, 14.5, 14.6, 14.7, 14.8_
 

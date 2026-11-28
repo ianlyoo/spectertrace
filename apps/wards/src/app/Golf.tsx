@@ -29,29 +29,41 @@ export function Golf() {
   const attempts = kept[hole] ?? [];
   const keep = (): void => setKept({ ...kept, [hole]: [...attempts, attemptOf(attempts.length, settled, score)] });
 
+  // The fewest strokes of a solution, for each run: the kept attempts, and the play in front of the player for this run.
+  const best: Record<string, number | undefined> = {};
+  for (const [id, list] of Object.entries(kept)) {
+    const solved = sortAttempts(list).find((x) => x.solution);
+    if (solved !== undefined) best[id] = solved.strokes;
+  }
+  if (score.solution) best[hole] = Math.min(best[hole] ?? score.strokes, score.strokes);
+
   return (
     <section class="region region-golf" id="golf" aria-labelledby="golf-heading">
       <h2 id="golf-heading" tabIndex={-1} ref={heading}>
         Permission Golf
       </h2>
       <p class="golf-intro">{GOLF_INTRO}</p>
-      <HoleChooser entries={GOLF_ENTRIES} current={hole} onChoose={setHole} />
-      <div class="golf-play">
-        <div class="golf-editor">
+      <div class="golf-layout">
+        <div class="golf-left">
+          <HoleChooser entries={GOLF_ENTRIES} current={hole} onChoose={setHole} best={best} />
           <RuleEditor candidate={candidate} text={text} onText={setText} label={GOLF_EDITOR_LABEL} />
-          <HeadlessToggle checked={headless} onChange={setHeadless} />
-        </div>
-        <div class="golf-result">
-          <GolfScoreView score={score} />
           <button type="button" class="target golf-keep" onClick={keep}>
             Keep this attempt
           </button>
-          <h3>Kept attempts</h3>
-          <AttemptList attempts={sortAttempts(attempts)} par={fixture.entry.par} onUse={setText} />
+          <div class="golf-attempts-box">
+            <h3>Kept attempts</h3>
+            <AttemptList attempts={sortAttempts(attempts)} par={fixture.entry.par} onUse={setText} />
+          </div>
+        </div>
+        <div class="golf-right">
+          <div class="golf-mode">
+            <HeadlessToggle checked={headless} onChange={setHeadless} />
+          </div>
+          <GolfScoreView score={score} />
+          <h3>Requests in {fixture.entry.name}</h3>
+          <GolfRows score={score} events={fixture.events} candidate={candidate} />
         </div>
       </div>
-      <h3>Requests in {fixture.entry.name}</h3>
-      <GolfRows score={score} events={fixture.events} candidate={candidate} />
     </section>
   );
 }

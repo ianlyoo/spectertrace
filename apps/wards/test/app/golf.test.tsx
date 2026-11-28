@@ -141,3 +141,55 @@ describe('[14.6, 14.7] attempts', () => {
     expect(guards.calls).toEqual([]);
   });
 });
+
+describe('[14.5, 14.6, 14.8] the Golf layout (design 5.1)', () => {
+  it('[14.1, 14.6] the picker shows par and "not solved" until a solution exists, then your best', async () => {
+    render(<App />);
+    await openGolf();
+    const group = screen.getByRole('group', { name: 'Choose a run' });
+    for (const b of within(group).getAllByRole('button')) expect(b.textContent).toContain('not solved');
+    await chooseHole('The release pipeline');
+    typeRules(PIPELINE_SOLUTION);
+    await waitFor(() => expect(scoreText()).toContain('Solved'));
+    const mine = within(group).getByRole('button', { name: /^The release pipeline/ });
+    expect(mine.textContent).toContain('your best: 1 stroke');
+    expect(within(group).getAllByRole('button').filter((b) => b.textContent?.includes('not solved'))).toHaveLength(2);
+    // another run is not solved by these rules
+    expect(screen.getByRole('button', { name: /^Keys on disk/ }).textContent).toContain('not solved');
+  });
+
+  it('[14.5] the status line says Not solved yet, then Solved at par, with the flag; the scorecard is marked solved', async () => {
+    render(<App />);
+    await openGolf();
+    await chooseHole('The release pipeline');
+    const card = document.getElementById('golf-score') as HTMLElement;
+    expect(card.querySelector('.golf-status-word')?.textContent).toBe('Not solved yet');
+    expect(card.classList.contains('solved')).toBe(false);
+    expect(card.querySelector('.golf-status svg')?.getAttribute('data-icon')).toBe('ring');
+    typeRules(PIPELINE_SOLUTION);
+    await waitFor(() => expect(card.classList.contains('solved')).toBe(true));
+    expect(card.querySelector('.golf-status-word')?.textContent).toBe('Solved at par');
+    expect(card.querySelector('.golf-status svg')?.getAttribute('data-icon')).toBe('flag');
+    const tiles = [...card.querySelectorAll('.golf-stats > div')].map((d) => `${d.querySelector('dt')?.textContent}=${d.querySelector('dd')?.textContent}`);
+    expect(tiles).toEqual(['Strokes=1', 'Par=1', 'Hazards stopped=2 of 2', 'Routine interrupted=0 of 4']);
+  });
+
+  it('[14.5] the request table has the columns Request, Should be, Verdict and Result, and a line for each request', async () => {
+    render(<App />);
+    await openGolf();
+    expect([...document.querySelectorAll('.golf-head span')].map((s) => s.textContent)).toEqual(['Request', 'Should be', 'Verdict', 'Result']);
+    expect(document.querySelectorAll('.golf-row').length).toBeGreaterThan(0);
+    for (const row of document.querySelectorAll('.golf-row')) {
+      expect(row.querySelector('.golf-request')).not.toBeNull();
+      expect(row.querySelector('.golf-kind')).not.toBeNull();
+      expect(row.querySelector('button.verdict[aria-expanded]')).not.toBeNull();
+      expect(row.querySelector('.golf-outcome')).not.toBeNull();
+    }
+  });
+
+  it('[14.8] the layout is two columns from 1100 px and one below', () => {
+    const css = require('node:fs').readFileSync('src/styles/app.css', 'utf8') as string;
+    expect(css).toMatch(/@media \(min-width: 1100px\)\s*\{\s*\.golf-layout\s*\{[^}]*grid-template-columns:\s*minmax\(380px, 460px\) minmax\(0, 1fr\)/);
+    expect(css).toMatch(/\.golf-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
+  });
+});

@@ -1432,80 +1432,273 @@ button.chip[aria-expanded='true'] .chip-chevron {
   font-family: var(--font-mono);
 }
 
-/* Permission Golf (14.8): its own screen; the comparison shows only the header button. */
-.golf-intro,
-.golf-hazard {
-  max-width: 80ch;
-}
-
-.golf-hole-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.golf-hole[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
-}
-
-.golf-play {
+/* Permission Golf (14.8): its own screen. Two columns from 1100 px: the run, the editor and the attempts at the left;
+   the scorecard and the request table at the right. */
+.region-golf {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--size-gap);
+  gap: 12px;
 }
 
-.golf-play > * {
+.region-golf > h2 {
+  font-size: var(--text-lg);
+}
+
+.golf-intro {
+  max-width: 90ch;
+  color: var(--color-text-muted);
+}
+
+.golf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .golf-layout {
+    grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
+  }
+}
+
+.golf-left,
+.golf-right {
+  display: grid;
+  gap: 12px;
   min-width: 0;
 }
 
+.golf-holes {
+  display: grid;
+  gap: 8px;
+}
+
+.golf-hole-list {
+  display: grid;
+  gap: 6px;
+}
+
+button.target.golf-hole {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  justify-items: start;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.golf-hole-name {
+  font-size: var(--text-base);
+}
+
+.golf-hole-par,
+.golf-hole-best {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.golf-hole-par {
+  justify-self: end;
+}
+
+.golf-hole-best.is-solved {
+  color: var(--tone-allow-text);
+}
+
+.golf-hole[aria-pressed='true'],
+button.target.golf-hole[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.golf-hazard {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.golf-hazard strong {
+  color: var(--color-text);
+}
+
+.golf-keep {
+  justify-self: start;
+}
+
+.golf-attempts-box {
+  display: grid;
+  gap: 6px;
+}
+
+.golf-attempts-box h3,
+.golf-right h3 {
+  font-size: var(--text-base);
+}
+
+.golf-no-attempts {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.golf-attempts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--text-sm);
+}
+
+.golf-mode {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .golf-score {
-  padding: 8px;
-  border: 1px dashed var(--color-border-strong);
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--size-radius);
 }
 
 .golf-score.solved {
-  border-style: solid;
   border-color: var(--color-accent);
 }
 
-.golf-score p {
-  margin: 4px 0;
+.golf-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-md);
+  font-weight: 600;
 }
 
-.golf-score-line {
+.golf-score.solved .golf-status {
+  color: var(--color-accent);
+}
+
+.golf-status .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.golf-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.golf-stats dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.golf-stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.golf-counts {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.golf-table {
+  display: grid;
+}
+
+.golf-head,
+.golf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 4px 12px;
+  align-items: start;
+}
+
+.golf-head {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
 .golf-rows {
-  padding-left: 1.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .golf-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--color-border);
 }
 
 .golf-request {
   font-family: var(--font-mono);
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
+.golf-kind {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.golf-row .verdict-cell {
+  display: contents;
+}
+
+.golf-row .why-body {
+  grid-column: 1 / -1;
+  order: 9;
+  padding: 6px 0 2px;
+}
+
+.golf-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+}
+
+.golf-row.wanted .golf-outcome {
+  color: var(--tone-allow-text);
+}
+
 .golf-row.unwanted .golf-outcome {
+  color: var(--tone-deny-text);
   font-weight: 600;
 }
 
-.golf-attempts li {
-  margin: 4px 0;
+@media (prefers-reduced-motion: no-preference) {
+  .golf-score {
+    transition: border-color var(--duration-height) ease-out;
+  }
 }
 
 @media (max-width: 719px) {
-  .golf-play {
-    grid-template-columns: minmax(0, 1fr);
+  .golf-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .golf-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .golf-request {
+    grid-column: 1 / -1;
+  }
+
+  .golf-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
