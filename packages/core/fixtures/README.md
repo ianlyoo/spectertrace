@@ -4,7 +4,8 @@ Every file in this folder is listed in `manifest.json`. There are two kinds.
 
 - **`synthetic/`**: written by hand, with invented values. Most of the fixtures are of this kind.
 - **`sanitized/`**: a real Kiro session or stream, run through the sanitizer, read by the maintainer, and only then added.
-  There are none yet.
+  One: `sanitized/real-t45-approval-log.jsonl`, Kiro building this repository's approval-log adapter. It is also a bundled
+  sample (see below).
 
 ## Sanitizing is a safety net
 
@@ -46,3 +47,16 @@ The agent does not read real session files and does not run the tool on them. Th
 6. Run `npm test` and `npm run scan -- --all`. Both must pass before you commit.
 
 Synthetic entries have no `sanitizedWith`, `report` or `reviewer`.
+
+## A sanitized file that a bundled sample carries
+
+A sanitized entry that a bundled sample carries also has `sha256`, the digest of the file as the person approved it. The
+test compares it with the file. The file in the repository is a byte-for-byte copy of the approved one: do not edit it.
+
+Core cannot read a file at run time, so the text is also in a generated module, `src/samples/real/<name>.ts`, which the
+app loads lazily with a dynamic import. The module is one line. A test checks that its text equals the fixture file. To
+generate it again from `packages/core`:
+
+```
+node -e 'const fs=require("fs");const n="real-t45-approval-log";fs.writeFileSync(`src/samples/real/${n}.ts`,"export const TEXT: string = "+JSON.stringify(fs.readFileSync(`fixtures/sanitized/${n}.jsonl`,"utf8"))+";\n")'
+```
