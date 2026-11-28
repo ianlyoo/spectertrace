@@ -16,6 +16,10 @@ inclusion: always
 - `@playwright/test` in `apps/autopsy`, **dev dependency only**, pinned to the exact version 1.65.1. It is the only browser-test dependency. Autopsy needs one real-browser smoke test for layout (no horizontal page scroll at 1280 px and 390 px), screenshots and keyboard stepping, which jsdom cannot show. It runs only through `npm run e2e:smoke`, never through `npm test`. It never ships in `dist/`, and it needs a one-time `npx playwright install chromium` that is not part of `npm install`. Use it for no other test, and add no other browser-test package.
 - `preact` in `apps/autopsy`, pinned to the exact version 11.2.0 (no range). Accepted in `autopsy` (design, Vite build section). Autopsy needs a component model for a timeline, a drawer and two lists, and hand-written DOM code would be harder to test and to make accessible. Preact is about 4 KB gzipped, has no dependencies of its own, and works with `@testing-library/preact` for component and interaction tests. It is used with `preact/hooks` only. Use no other runtime package in `apps/autopsy` besides `@spectertrace/core`. Do not add a router, state library or CSS-in-JS package. The "No runtime dependencies in `packages/core`" rule above is unchanged; this exception covers the app workspace only.
 
+## App dependencies
+- `apps/wards` has two runtime dependencies: `@spectertrace/core` and `preact` (11.2.0, exact). Preact is small, has no dependencies of its own and renders the static page. Autopsy uses the same version; if Autopsy's entry lands, this one is the same entry.
+- `apps/wards` dev dependencies, exact versions: `vite` 8.3.8, `typescript` 7.0.2, `vitest` 5.1.1, `jsdom` 31.0.1, `fast-check` 4.11.0, `@testing-library/preact` 3.2.6, `@testing-library/user-event` 14.6.13, `@types/node` 24.19.2 and `@playwright/test` 1.65.1. Playwright is for the one smoke test (`npm run e2e:smoke -w apps/wards`) only. Do not run `npx playwright install` as part of `npm test`.
+
 ## Commands (run from the repo root)
 - `npm test`: runs each workspace's `test` script, then the Node tests in `scripts/` (`node --test`).
 - `npm run build`: runs each workspace's `build` script. Core builds first (`packages/*` is listed before `apps/*`).
@@ -28,4 +32,4 @@ inclusion: always
 - ES modules only. Pure functions and plain data in core. No clock, randomness or I/O inside the reducer or evaluator; pass them in.
 - No network access at runtime in the apps: no fetch to remote URLs, no CDN scripts or fonts. Bundle everything.
 - Parse untrusted input (logs, YAML) at the boundary into the log contract types, and reject or flag malformed records instead of guessing.
-- Do not commit. The maintainer reviews diffs and commits.
+- Commit one task at a time when the developer's instruction for the build says so (one commit per task, tests green, scan clean). The maintainer still reviews the history.

@@ -1,0 +1,10 @@
+# Rule set B for the Incident: allow writes inside the workspace, ask on .gitignore.
+rules:
+  - capability: fs_write
+    match:
+      - "**"
+    effect: allow
+  - capability: fs_write
+    match:
+      - ".gitignore"
+    effect: ask
