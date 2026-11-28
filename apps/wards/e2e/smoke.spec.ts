@@ -8,8 +8,15 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
     if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
   });
 
+  mkdirSync('test-results/screens', { recursive: true });
+  const shot = async (name: string): Promise<void> => {
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-${name}.png`, fullPage: true });
+  };
+
   await page.goto('/wards/');
   await expect(page.getByRole('heading', { level: 1, name: 'Wards' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Load the Incident' })).toBeVisible();
+  await shot('empty');
 
   await page.getByRole('button', { name: 'Load the Incident' }).click();
   const rows = page.locator('tr.result-row');
@@ -31,8 +38,19 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   };
   await expectReadmePoint('ask', 'allow');
 
-  mkdirSync('test-results/screens', { recursive: true });
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-interactive.png`, fullPage: true });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  // 11.14: at 1920x1080 the first screen holds both editors and the first three Result rows, above the strip.
+  if (info.project.name.startsWith('fullhd')) {
+    const box = await page.evaluate(() => {
+      const bottom = (sel: string): number => (document.querySelector(sel) as HTMLElement).getBoundingClientRect().bottom;
+      return { editorA: bottom('#rules-A'), editorB: bottom('#rules-B'), row3: bottom('#row-2'), strip: (document.querySelector('#strip') as HTMLElement).getBoundingClientRect().top, height: window.innerHeight };
+    });
+    expect(box.editorA, 'editor A on the first screen').toBeLessThan(box.strip);
+    expect(box.editorB, 'editor B on the first screen').toBeLessThan(box.strip);
+    expect(box.row3, 'the third Result row above the strip').toBeLessThanOrEqual(box.strip);
+    expect(box.strip, 'the strip is inside the viewport').toBeLessThanOrEqual(box.height);
+  }
+  await shot('incident-interactive');
 
   // Headless, by the keyboard: focus the switch and press Space.
   const toggle = page.getByRole('switch', { name: /Headless/ });
@@ -44,7 +62,7 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await expect(unanswered.first()).toBeVisible();
   await expect(page.locator('[data-word="deny"]')).toHaveCount(0);
   await noHorizontalScroll();
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-headless.png`, fullPage: true });
+  await shot('incident-headless');
 
   // The sticky strip must not cover the end of the table or the caption's reset button (11.1).
   const strip = page.locator('#strip');
@@ -57,7 +75,7 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
     }, selector);
   await expect(strip).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  expect(await overlap('tr.result-row:last-of-type'), 'last table row under the strip at the end of the scroll').toBeLessThanOrEqual(0);
+  expect(await overlap('#row-4'), 'last table row under the strip at the end of the scroll').toBeLessThanOrEqual(0);
   // From the end of the scroll, focus the caption's reset button as a keyboard user would.
   await reset.focus();
   const resetBox = await reset.boundingBox();
@@ -81,11 +99,14 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await page.getByRole('button', { name: 'Permission Golf' }).click();
   await expect(page.getByRole('heading', { name: 'Permission Golf' })).toBeFocused();
   await page.getByRole('button', { name: /^The release pipeline/ }).click();
+  await expect(page.locator('#golf-score')).toContainText('Not solved yet');
+  await noHorizontalScroll();
+  await shot('golf-unsolved');
   await page.getByLabel('Your rules (permissions.yaml)').fill('rules:\n  - capability: fs_write\n    exclude: [".github/**", ".kiro/**"]\n    effect: allow\n');
   await expect(page.locator('#golf-score')).toContainText('Solved: 1 stroke, at par (par 1).');
   await expect(page.locator('.golf-row')).toHaveCount(6);
   await noHorizontalScroll();
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-golf.png`, fullPage: true });
+  await shot('golf-solved');
   await page.getByRole('button', { name: 'Compare' }).click();
   await expect(rows).toHaveCount(5);
   await expectReadmePoint('unanswered', 'allow');

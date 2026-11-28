@@ -52,3 +52,9 @@ upper bound for orientation, not the maintainer's measurement.
 | Load to table, 5 MB and 10 MB | 9 s and 40 s in one run, 26 s and 63 s in another, while other jobs ran. Not trusted; repeat on the reference device. |
 
 `MAX_FILE_BYTES` stays at 25 MB, and `diverge` stays on the main thread, until the reference-device figures are in.
+
+## Visual pass (design 5.1)
+
+- Run `npm run e2e:smoke -w @spectertrace/wards`. It saves screenshots of the empty state, the Incident in both modes and Permission Golf (unsolved and solved) into `apps/wards/test-results/screens/` at 1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844 and 1280x800. Look at them: nothing clipped, no horizontal scroll, the accent only on the primary action, the selection, the focus ring and the divergence marker.
+- At 1920x1080 with the Incident loaded, both editors and the first three result rows are on the first screen (the smoke test checks it).
+- Tab through the page in Firefox and Safari: the segmented mode control, the file picker button and the disclosures show a focus ring.

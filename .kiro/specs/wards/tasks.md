@@ -345,8 +345,8 @@ Rules for every task:
     - Hazard picker as a vertical list with par and best or "not solved"; the editor; the scorecard with strokes, par, hazards stopped x of n, routine interrupted y of n and the status line with an icon; the request table (Request, Should be, Verdict, Result); the solved state with accent border, flag and one transition. The best score per hazard is read from the in-tab kept attempts and nothing is stored (14.7). Tests: the picker shows par and "not solved" until an attempt solves it; the status line words; the scorecard class when solved; the request table headers.
     - _Requirements: 14.2, 14.5, 14.6, 14.7, 14.8_
 
-- [ ] 37. Smoke test screenshots and the first screen (design 5.1; 11.14, 11.16)
-  - [ ] 37.1 Extend `e2e/smoke.spec.ts` and `playwright.config.ts`
+- [x] 37. Smoke test screenshots and the first screen (design 5.1; 11.14, 11.16)
+  - [x] 37.1 Extend `e2e/smoke.spec.ts` and `playwright.config.ts`
     - Four extra projects (1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844); screenshots `empty`, `incident-interactive`, `incident-headless`, `golf-unsolved`, `golf-solved` per project in `test-results/screens/`; at 1920x1080 the check that both editors and rows 1 to 3 are in the viewport and above the strip; no horizontal scroll at any size. Update `MANUAL_CHECKLIST.md` with the new sizes.
     - _Requirements: 11.6, 11.14, 11.16, 13.10_
 
