@@ -8,7 +8,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "test": "tsc -p tsconfig.test.json --noEmit && vitest run",
-    "e2e:smoke": "npm run build && playwright test"
+    "e2e:smoke": "npm run build && playwright test",
+    "check:dist": "node tools/check-dist.mjs"
   },
   "dependencies": {
     "@spectertrace/core": "*",

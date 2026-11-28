@@ -261,12 +261,13 @@ Rules for every task:
     - Every button, input, select, switch and disclosure has a non-empty accessible name `[11.9]`; Tab order is loader, editors, toggle, table controls, strip `[11.9]`; the table exposes column headers and the card markup keeps the row and cell roles `[4.13, 11.7]`; the verdict, the difference, the point and the dimmed state are conveyed in text and not by colour alone `[11.10]`; the set of controls rendered in the wide and the narrow layout is equal (the class switch is rendered both ways) `[11.8]`; live regions announce the load, the summary and the point `[11.10]`; the absence of a scrubber, a cursor and a drawer by role and name `[11.2, 13.4]`.
     - _Requirements: 4.13, 11.2, 11.7, 11.8, 11.9, 11.10, 13.4, 13.5_
 
-- [ ] 24. No-network, no-storage and built-site checks (after 19)
-  - [ ] 24.1 Runtime guard test
+- [x] 24. No-network, no-storage and built-site checks (after 19)
+  - [x] 24.1 Runtime guard test
     - With `installGuards()`, drive: load a synthetic ACP log and a Session JSONL log, pick, drop, edit both texts, change the root, toggle Headless, activate strip cells, expand every disclosure, copy a rule (with the fake clipboard), a read error, an oversize prompt. Assert zero recorded calls to network, storage, cookie or console APIs and that the clipboard was written only on a copy click. Add a check that unmounting leaves no module-level text.
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 13.3_
-  - [ ] 24.2 Dist scan
+  - [x] 24.2 Dist scan
     - Add a `check:dist` script and `test/repo-checks/dist.test.ts` (skips with a message when `dist/` is missing): no absolute `http(s)://` URL other than a short commented allow list for Preact namespace strings, no `src=` or `href=` starting with `/`, no `node:` specifier or `require(`, the Content-Security-Policy meta tag present, no CDN reference, every asset reference relative. Record the built size in the task notes.
+    - Built size (task 24): 214,619 bytes in 3 files (index.html 0.6 kB, one CSS file 7.3 kB, one JS file 206.7 kB); gzip 0.4 kB, 2.1 kB and 66.0 kB.
     - _Requirements: 2.2, 2.4, 12.1, 12.2, 12.5_
 
 - [ ] 25. Playwright smoke test (WAITS ON a working app, the Incident asset, and task 40 for the last step)
