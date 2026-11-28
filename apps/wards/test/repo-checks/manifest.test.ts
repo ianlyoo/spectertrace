@@ -37,12 +37,15 @@ export function findIncidentCopies(files: readonly { readonly path: string; read
   });
 }
 
-// Golf fixtures need a manifest entry with an allowed label (10.3).
-export function checkGolfManifest(fixtureFiles: readonly string[], entries: readonly { readonly file: string; readonly label: string }[]): string[] {
+// Golf fixtures need a manifest entry labelled `synthetic` and `hazard`, and no other label (10.3, 14.1).
+export function checkGolfManifest(fixtureFiles: readonly string[], entries: readonly { readonly file: string; readonly labels?: readonly string[] }[]): string[] {
   return fixtureFiles.flatMap((f) => {
     const entry = entries.find((e) => e.file === f);
     if (entry === undefined) return [`${f}: no manifest entry`];
-    return ALLOWED_LABELS.includes(entry.label) || entry.label === 'hazard' ? [] : [`${f}: label "${entry.label}" is not allowed`];
+    const labels = entry.labels ?? [];
+    const problems = labels.filter((l) => l !== 'synthetic' && l !== 'hazard').map((l) => `${f}: label "${l}" is not allowed`);
+    for (const needed of ['synthetic', 'hazard']) if (!labels.includes(needed)) problems.push(`${f}: label "${needed}" is missing`);
+    return problems;
   });
 }
 
@@ -76,12 +79,15 @@ describe('[10.3, 10.7] the Incident exists once, in Core', () => {
     expect(findIncidentCopies([{ path: 'fixtures/incident-a.yaml', text: 'rules: []' }], real)).toEqual([]);
   });
 
-  it('[10.3] Golf fixtures, if present, have manifest entries with allowed labels', () => {
+  it('[10.3, 14.1] Golf fixtures have manifest entries labelled synthetic and hazard', () => {
     const golf = existsSync(join(APP_ROOT, 'fixtures')) ? readdirSync(join(APP_ROOT, 'fixtures')).filter((n) => /^golf-.*\.jsonl$/.test(n)) : [];
-    const entries = existsSync(join(APP_ROOT, 'fixtures', 'golf-manifest.json')) ? (JSON.parse(readText('fixtures/golf-manifest.json')) as { entries: { file: string; label: string }[] }).entries : [];
+    const entries = (JSON.parse(readText('fixtures/golf-manifest.json')) as { entries: { file: string; labels: string[] }[] }).entries;
+    expect(golf).toHaveLength(3);
     expect(checkGolfManifest(golf, entries)).toEqual([]);
     expect(checkGolfManifest(['golf-a.jsonl'], [])).toHaveLength(1);
-    expect(checkGolfManifest(['golf-a.jsonl'], [{ file: 'golf-a.jsonl', label: 'invented' }])).toHaveLength(1);
-    expect(checkGolfManifest(['golf-a.jsonl'], [{ file: 'golf-a.jsonl', label: 'synthetic' }])).toEqual([]);
+    expect(checkGolfManifest(['golf-a.jsonl'], [{ file: 'golf-a.jsonl', labels: ['synthetic', 'hazard', 'invented'] }])).toEqual([expect.stringContaining('"invented" is not allowed')]);
+    expect(checkGolfManifest(['golf-a.jsonl'], [{ file: 'golf-a.jsonl', labels: ['synthetic'] }])).toEqual([expect.stringContaining('"hazard" is missing')]);
+    expect(checkGolfManifest(['golf-a.jsonl'], [{ file: 'golf-a.jsonl' }])).toHaveLength(2);
+    expect(checkGolfManifest(['golf-a.jsonl'], [{ file: 'golf-a.jsonl', labels: ['synthetic', 'hazard'] }])).toEqual([]);
   });
 });

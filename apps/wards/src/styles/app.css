@@ -415,3 +415,84 @@ textarea {
   width: 100%;
   font-family: var(--font-mono);
 }
+
+/* Permission Golf (14.8): its own screen; the comparison shows only the header button. */
+.screen-switch {
+  margin-top: 4px;
+}
+
+.golf-intro,
+.golf-hazard {
+  max-width: 80ch;
+}
+
+.golf-hole-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.golf-hole[aria-pressed='true'] {
+  outline: 2px solid var(--color-border);
+  font-weight: 600;
+}
+
+.golf-play {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--size-gap);
+}
+
+.golf-play > * {
+  min-width: 0;
+}
+
+.golf-score {
+  padding: 8px;
+  border: 1px dashed var(--color-border);
+}
+
+.golf-score.solved {
+  border-style: solid;
+  border-width: 2px;
+}
+
+.golf-score p {
+  margin: 4px 0;
+}
+
+.golf-score-line {
+  font-weight: 600;
+}
+
+.golf-rows {
+  padding-left: 1.5em;
+}
+
+.golf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.golf-request {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.golf-row.unwanted .golf-outcome {
+  font-weight: 600;
+}
+
+.golf-attempts li {
+  margin: 4px 0;
+}
+
+@media (max-width: 719px) {
+  .golf-play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

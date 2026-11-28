@@ -4,6 +4,8 @@ import { formatRules, lookupCheckedShape, parsePermissions } from '../core';
 import type { InvalidRule, ParseError, Rule, RuleSet, ShapeLookup, UnmodelledItem } from '../core';
 
 export type Name = 'A' | 'B';
+// The comparison's two editors, and the one editor of Permission Golf (14.2).
+export type EditorName = Name | 'Golf';
 
 export type ShapeReason = Extract<ShapeLookup, { checked: false }>['reason'];
 
@@ -21,7 +23,7 @@ export interface RuleEntry {
 }
 
 export interface Candidate {
-  readonly name: Name;
+  readonly name: EditorName;
   readonly text: string;
   readonly ruleSet: RuleSet;
   readonly errors: readonly ParseError[];
@@ -44,7 +46,7 @@ function entryOf(rule: Rule): RuleEntry {
 const isOversize = (errors: readonly ParseError[]): ParseError | null => errors.find((e) => e.code === 'text-too-large') ?? null;
 
 // Reads `text` with Core's parser. A text that Core refuses for its size keeps `previous` (3.13).
-export function parseCandidate(name: Name, text: string, previous: Candidate | null): Candidate {
+export function parseCandidate(name: EditorName, text: string, previous: Candidate | null): Candidate {
   const { ruleSet, errors } = parsePermissions(text, name);
   const oversize = isOversize(errors);
   if (oversize !== null && previous !== null) return { ...previous, keptPrevious: oversize };

@@ -287,20 +287,20 @@ Rules for every task:
     - Status: the agent ran a rough measurement in headless Chromium on a busy machine (figures in `apps/wards/MANUAL_CHECKLIST.md`). The 300 ms target is about met at 5,000 requests (270 to 380 ms after the debounce), and the limit stays 25 MB. The reference-device measurement, and the decision on a Web Worker, are the maintainer's.
     - _Requirements: 1.11, 11.11_
 
-- [ ] 27. Permission Golf (Requirement 14; in scope for the demo since 2026-11-29)
-  - [ ] 27.1 Fixtures and scoring
+- [x] 27. Permission Golf (Requirement 14; in scope for the demo since 2026-11-29)
+  - [x] 27.1 Fixtures and scoring
     - Add three synthetic hazard logs `fixtures/golf-*.jsonl` and `fixtures/golf-manifest.json` (labels `synthetic` and `hazard`, name, one-sentence hazard statement, par, workspace root, hazard tool call ids). Add `src/model/golf.ts`: it calls `diverge` with the candidate as A and an empty rule set as B, reads side A, counts hazards stopped and routine requests interrupted as 14.3 says, scores the valid-rule count against par, and orders kept attempts as 14.6 says (`sortAttempts`). It stores nothing.
     - _Requirements: 14.1 to 14.4, 14.6, 14.7_
-  - [ ] 27.2 UI
+  - [x] 27.2 UI
     - A "Permission Golf" button in the header switches to the Golf screen and back (14.8). The Golf screen has the fixture chooser, the one editor, a Headless switch, the score as strokes over, at or under par, the counts over N, the request list, and the "Keep this attempt" button with the sorted in-tab attempt list.
     - _Requirements: 14.2, 14.5, 14.6, 14.8_
-  - [ ] 27.3 Tests (required)
+  - [x] 27.3 Tests (required)
     - Unit tests for scoring on each fixture with a known solution at par and a known failure; P-W20, P-W21 and P-W22; `[14.7]` nothing is written to storage while playing; `[14.8]` the comparison screen shows only the header button and switching keeps the comparison; the manifest check of 20.1 requires both labels on every fixture. The Playwright smoke opens Golf, solves one fixture at par, and checks no horizontal scroll at both sizes.
     - _Requirements: 14.1 to 14.8_
 
 - [x] 28. Final checkpoint - Ensure all tests pass
   - Run `npm test`, `npm run build` and `npm run scan -- --all` from the root. Report which tasks were still waiting on replay-core, which assumed names of `core.ts` (G4) were confirmed, and whether any property ran vacuously.
-    - Result: no task waits on replay-core any more. Every name in `core.ts` exists in Core's public entry (`bundledSamples`, `loadLog`, `formatRules`, `diverge`, `lookupCheckedShape`, `conformanceInfo`, `createTimeline`, `validateEvents` and the types). No property runs vacuously: task 22 fails if P1 or P3 is pending. Open: task 26.3 (maintainer measurement) and optional task 27 (Permission Golf, not built).
+    - Result: no task waits on replay-core any more. Every name in `core.ts` exists in Core's public entry (`bundledSamples`, `loadLog`, `formatRules`, `diverge`, `lookupCheckedShape`, `conformanceInfo`, `createTimeline`, `validateEvents` and the types). No property runs vacuously: task 22 fails if P1 or P3 is pending. Open: task 26.3 (maintainer measurement). Task 27 (Permission Golf) was built afterwards, see its entry.
 
 ## Notes
 

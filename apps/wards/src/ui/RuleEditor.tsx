@@ -9,6 +9,8 @@ export interface RuleEditorProps {
   readonly text: string;
   readonly onText: (text: string) => void;
   readonly renderCopy?: (entry: RuleEntry) => ComponentChildren;
+  // The visible label. Absent: "Rule set A (permissions.yaml)".
+  readonly label?: string;
 }
 
 // The character range of line `line` (1-based) in `text`, without its line break.
@@ -28,7 +30,7 @@ export const EMPTY_LABEL = "no rules, Kiro's built-in defaults only";
 export const UNMODELLED_NOTE = 'Verdicts do not cover this content. It is read and listed, and Wards does not evaluate it.';
 
 // A labelled text area with Core's reading of it underneath (3.1 to 3.10). Wards does not judge the text.
-export function RuleEditor({ candidate, text, onText, renderCopy }: RuleEditorProps) {
+export function RuleEditor({ candidate, text, onText, renderCopy, label }: RuleEditorProps) {
   const area = useRef<HTMLTextAreaElement>(null);
   const { name } = candidate;
   // Set as an attribute: Preact would drop `spellcheck={false}` where the DOM has no such property, and a string would be read as true.
@@ -47,7 +49,7 @@ export function RuleEditor({ candidate, text, onText, renderCopy }: RuleEditorPr
   );
   return (
     <div class="rule-editor" data-candidate={name}>
-      <label for={`rules-${name}`}>Rule set {name} (permissions.yaml)</label>
+      <label for={`rules-${name}`}>{label ?? `Rule set ${name} (permissions.yaml)`}</label>
       <textarea id={`rules-${name}`} ref={area} class="rule-text" value={text} onInput={(e) => onText(e.currentTarget.value)} />
       <p class="evaluated-with">{EVALUATED_WITH}</p>
       {candidate.empty ? <p class="empty-label">{EMPTY_LABEL}</p> : null}
