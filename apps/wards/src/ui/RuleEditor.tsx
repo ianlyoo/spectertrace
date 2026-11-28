@@ -34,6 +34,11 @@ export const EVALUATED_WITH = "evaluated with: your rules, and Kiro's built-in d
 export const EMPTY_LABEL = "no rules, Kiro's built-in defaults only";
 export const UNMODELLED_NOTE = 'Verdicts do not cover this content. It is read and listed, and Wards does not evaluate it.';
 
+// 3.16: the editor is as tall as its text, between these two numbers of lines, and scrolls inside beyond the larger.
+export const MIN_LINES = 6;
+export const MAX_LINES = 14;
+export const rowsFor = (text: string): number => Math.min(MAX_LINES, Math.max(MIN_LINES, text.split('\n').length));
+
 export const lineNumbers = (text: string): string => Array.from({ length: text.split('\n').length }, (_, i) => String(i + 1)).join('\n');
 
 // The live line of the panel header: the parse error (3.3), or how many valid rules Core read.
@@ -88,6 +93,7 @@ export function RuleEditor({ candidate, text, onText, renderCopy, label, syntaxO
           class="rule-text"
           wrap="off"
           value={text}
+          rows={rowsFor(text)}
           placeholder={RULES_PLACEHOLDER}
           onInput={(e) => onText(e.currentTarget.value)}
           onScroll={(e) => {

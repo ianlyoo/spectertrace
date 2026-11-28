@@ -351,11 +351,11 @@ button.target.tab[aria-current='page'] {
 .app-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 10px;
   width: 100%;
   max-width: 1760px;
   margin: 0 auto;
-  padding: 16px 20px;
+  padding: 12px 20px;
 }
 
 .app-main > * {
@@ -368,6 +368,7 @@ button.target.tab[aria-current='page'] {
 }
 
 .region-editors .editors {
+  align-items: start;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--size-gap);
@@ -449,7 +450,8 @@ button.target.tab[aria-current='page'] {
 .rule-text {
   display: block;
   width: 100%;
-  min-height: 12rem;
+  /* The height comes from the rows attribute (3.16); a user's own resize sets an inline height. */
+  min-height: 0;
   padding: 8px 10px;
   border: 0;
   border-radius: 0;
@@ -466,12 +468,26 @@ button.target.tab[aria-current='page'] {
 }
 
 .panel-foot {
-  display: grid;
-  gap: 6px;
-  padding: 8px 12px;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0 18px;
+  padding: 4px 12px;
   border-top: 1px solid var(--color-border);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+.panel-foot > p,
+.panel-foot > ul,
+.panel-foot > div,
+.panel-foot > details[open] {
+  flex: 1 1 100%;
+  margin: 2px 0;
+}
+
+.panel-foot > p.evaluated-with {
+  flex: 1 1 auto;
 }
 
 .panel-foot ul {
@@ -845,7 +861,7 @@ label.file-btn:focus-within {
 /* Results header: summary at the left, the mode control at the right (see .region-tools). */
 .region-results .results {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 
 .region-results > h2 {
@@ -1753,5 +1769,19 @@ button.target.golf-hole[aria-pressed='true'] {
 
   .golf-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* First screen (11.14): on a wide page the source pointer sits beside the request, not under it, and rows are tighter. */
+@media (min-width: 720px) {
+  .results-table td,
+  .results-table th {
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+
+  .results-table .source-pointer {
+    display: inline-block;
+    margin: 0 0 0 14px;
   }
 }

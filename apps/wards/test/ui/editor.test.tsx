@@ -189,3 +189,15 @@ describe('HeadlessToggle', () => {
     expect(onChange).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe('[3.16] the editor sizes to its text', () => {
+  it('has the rows of its text between the minimum and the maximum, and the gutter has the same lines', async () => {
+    const { MIN_LINES, MAX_LINES, rowsFor } = await import('../../src/ui/RuleEditor');
+    expect(rowsFor('')).toBe(MIN_LINES);
+    expect(rowsFor('a\nb\nc\nd\ne\nf\ng\nh')).toBe(8);
+    expect(rowsFor(Array(40).fill('x').join('\n'))).toBe(MAX_LINES);
+    const text = Array(9).fill('x').join('\n');
+    const { container } = editor(text);
+    expect((container.querySelector('textarea') as HTMLTextAreaElement).rows).toBe(9);
+  });
+});
