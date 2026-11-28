@@ -78,7 +78,7 @@ export function checkNotShared(entries: readonly Pick<SampleEntry, 'id' | 'file'
 }
 
 const REQUIRED: CoverTag[] = ['user-answered-request', 'unresolved-request', 'decider-unknown', 'rejected-record', 'unrecognized-event', 'hook-run'];
-const sanitizedLabel = 'sanitized from a real Kiro session';
+const sanitizedLabel = 'real, sanitized';
 
 describe('samples through Core', () => {
   it('[13.10] every Autopsy sample and every Core sample loads with no throw and a valid event list', () => {

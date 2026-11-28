@@ -198,7 +198,10 @@ export function shortLabel(event: Event, index: LabelIndex): string {
       case 'permission_outcome':
         return DECISION_WORD[event.data.decision] ?? 'unknown';
       case 'hook_run': {
-        const n = typeof event.data.hookName === 'string' ? clean(event.data.hookName) : '';
+        const full = typeof event.data.hookName === 'string' ? clean(event.data.hookName) : '';
+        // The part before the first colon names the hook's topic; the Drawer has the whole name.
+        const colon = full.indexOf(':');
+        const n = colon > 0 && clean(full.slice(0, colon)) !== '' ? clean(full.slice(0, colon)) : full;
         return n === '' ? 'hook' : truncate(n, MAX_HOOK);
       }
       case 'turn_boundary': {

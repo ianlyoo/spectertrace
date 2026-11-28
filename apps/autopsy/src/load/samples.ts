@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import manifestJson from '../../fixtures/manifest.json';
 
-export type Provenance = 'synthetic' | 'sanitized from a real Kiro session';
+export type Provenance = 'synthetic' | 'real, sanitized';
 export type SampleFormat = 'session-jsonl' | 'acp-stream';
 export type CoverTag =
   | 'user-answered-request'
@@ -33,7 +33,7 @@ export interface SampleEntry {
   sanitize?: { toolVersion: string; reportCounts: Record<string, number>; reviewNote: string };
 }
 
-export const PROVENANCES: readonly Provenance[] = ['synthetic', 'sanitized from a real Kiro session'];
+export const PROVENANCES: readonly Provenance[] = ['synthetic', 'real, sanitized'];
 
 export const SAMPLES: readonly SampleEntry[] = manifestJson as unknown as SampleEntry[];
 

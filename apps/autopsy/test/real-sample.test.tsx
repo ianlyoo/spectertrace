@@ -6,6 +6,7 @@ import { bundledSamples } from '../src/core';
 import type { AppAction } from '../src/app/state';
 import { createLoader } from '../src/load/loader';
 import { sampleOptions } from '../src/load/options';
+import { ICON_PATHS } from '../src/components/Icon';
 import { renderApp } from './support/render';
 
 afterEach(cleanup);
@@ -54,5 +55,46 @@ describe('lazy Core sample', () => {
     expect(alert.textContent).toContain(core.fileLabel);
     expect(alert.textContent).not.toContain('chunk failed');
     expect(document.querySelector('.marker')).toBeNull();
+  });
+});
+
+describe('the real sample as the second sample', () => {
+  it('[3.12] it comes right after the Incident in the select and in the empty state, labelled "real, sanitized"', async () => {
+    const options = sampleOptions();
+    expect(options[0]!.id).toBe('incident-gitignore');
+    expect(options[1]!.id).toBe(REAL_ID);
+    expect(options[1]!.provenance).toBe('real, sanitized');
+    expect(options[0]!.provenance).toBe('synthetic');
+    renderApp();
+    const texts = Array.from((screen.getByLabelText('Sample') as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(texts[2]).toBe(`${options[1]!.name} (real, sanitized)`);
+    const first = screen.getByTestId('welcome').querySelector('.welcome-others li')!;
+    expect(first.textContent).toBe(`${options[1]!.name} (real, sanitized)`);
+  });
+
+  it('[3.4, 10.12] the header says "real, sanitized", the callout says what happened, and the hook chip follows the result', async () => {
+    renderApp();
+    await userEvent.selectOptions(screen.getByLabelText('Sample'), REAL_ID);
+    await waitFor(() => expect(heading().textContent).toBe(core.fileLabel));
+    expect(document.querySelector('.provenance')!.textContent).toBe('real, sanitized');
+    expect(document.querySelector('.moment-text')!.textContent).toBe(
+      "The moment: Kiro writes approval-log.ts, and this repository's hook fires 48 ms later",
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Go to it' }));
+    const cursor = document.querySelector('.marker.is-cursor')!;
+    expect(cursor.querySelector('.marker-moment')).not.toBeNull();
+    expect(cursor.querySelector('.marker-kind')!.textContent).toBe('write approval-log.ts');
+    const markers = Array.from(document.querySelectorAll('.marker'));
+    // The tool result (#43) sits between the call (#42) and the hook run (#44).
+    expect(markers[markers.indexOf(cursor) + 1]!.classList.contains('tone-result')).toBe(true);
+    const next = markers[markers.indexOf(cursor) + 2]!;
+    expect(next.classList.contains('tone-hook')).toBe(true);
+    expect(next.querySelector('.marker-kind')!.textContent).toBe('New adapter');
+    expect(next.querySelector('svg path')!.getAttribute('d')).toBe(ICON_PATHS.hook[0]);
+    await userEvent.click(next);
+    const fields = new Map(Array.from(document.querySelectorAll('dt')).map((dt) => [dt.textContent, dt.nextElementSibling!.textContent]));
+    expect(fields.get('Hook name')).toBe('New adapter: contract test, fixture, registration');
+    expect(fields.get('Action type')).toBe('askAgent');
+    expect(fields.get('Status')).toBe('completed');
   });
 });

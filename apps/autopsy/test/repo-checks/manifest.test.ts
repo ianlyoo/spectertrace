@@ -51,7 +51,7 @@ export function checkProvenance(dir: string): string[] {
 export function checkSanitizeBlocks(dir: string): string[] {
   const out: string[] = [];
   for (const e of readManifest(dir)) {
-    const sanitized = e.provenance === 'sanitized from a real Kiro session';
+    const sanitized = e.provenance === 'real, sanitized';
     if (sanitized && !e.sanitize) out.push(`${e.id}: sanitized entry has no sanitize block`);
     if (!sanitized && e.sanitize) out.push(`${e.id}: sanitize block on a non-sanitized entry`);
   }
@@ -133,7 +133,7 @@ describe('manifest checkers fail on defective directories', () => {
   });
 
   it('reports a sanitized entry without a sanitize block', () => {
-    const d = tempFixtures([entry({ provenance: 'sanitized from a real Kiro session' })], { 'a.jsonl': '' });
+    const d = tempFixtures([entry({ provenance: 'real, sanitized' })], { 'a.jsonl': '' });
     expect(checkSanitizeBlocks(d)).toHaveLength(1);
   });
 
@@ -141,7 +141,7 @@ describe('manifest checkers fail on defective directories', () => {
     const d = tempFixtures(
       [
         entry({
-          provenance: 'sanitized from a real Kiro session',
+          provenance: 'real, sanitized',
           sanitize: { toolVersion: '1', reportCounts: {}, reviewNote: 'ok' },
         }),
       ],

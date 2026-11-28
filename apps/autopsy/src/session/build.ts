@@ -15,7 +15,7 @@ import type { Slot } from './slots';
 
 export type Format = LoadFormat;
 export type FormatBasis = 'detected' | 'chosen' | 'fallback';
-export type Provenance = 'synthetic' | 'sanitized from a real Kiro session';
+export type Provenance = 'synthetic' | 'real, sanitized';
 
 // Plain data about the sample a session came from (no loader function: the model holds no function).
 export interface SampleInfo {

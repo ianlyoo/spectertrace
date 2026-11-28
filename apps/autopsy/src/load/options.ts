@@ -10,7 +10,7 @@ export interface SampleOption extends SampleInfo {
 
 const CORE_PROVENANCE: Record<'synthetic' | 'sanitized', Provenance> = {
   synthetic: 'synthetic',
-  sanitized: 'sanitized from a real Kiro session',
+  sanitized: 'real, sanitized',
 };
 
 export function sampleOptions(): SampleOption[] {

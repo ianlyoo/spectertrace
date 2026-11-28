@@ -15,7 +15,7 @@ afterEach(cleanup);
 const summary = () => document.getElementById('summary')!;
 const heading = () => document.getElementById('summary-heading')!;
 const SESSION = readFixture('session-tour.jsonl');
-const ALLOWED = ['synthetic', 'sanitized from a real Kiro session'];
+const ALLOWED = ['synthetic', 'real, sanitized'];
 const fileInput = (): HTMLInputElement => document.querySelector('input[type=file]') as HTMLInputElement;
 
 describe('provenance', () => {

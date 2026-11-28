@@ -6,7 +6,7 @@ import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
 import type { MarkerText } from '../session/describe';
 import { shortLabel } from '../session/labels';
-import { momentEventOf } from '../session/moment';
+import { momentEventOf, momentWords } from '../session/moment';
 import { ACTOR_ICON, actorKeyOf, iconOf, toneOf } from '../session/tones';
 import type { IconName, Tone } from '../session/tones';
 import { describeItem, describeMarker } from '../session/describe';
@@ -272,6 +272,6 @@ export function selectView(state: AppState): ViewModel {
     issues: session.issues.map((issue) => ({ issue, active: issue.key === state.activeIssue })),
     empty: emptyKind(session),
     controls: jumpStates(session, timeline.cursor, state.activeIssue),
-    moment: momentEvent === null ? null : { event: momentEvent, description: session.sample!.moment!.description },
+    moment: momentEvent === null ? null : { event: momentEvent, description: momentWords(session, momentEvent) },
   };
 }

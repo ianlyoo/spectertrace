@@ -40,13 +40,13 @@ describe('approval log', () => {
 });
 
 describe('contextual hook run', () => {
-  it('[10.11, 6.1] the chip label is the hook name cut to 18 characters and the drawer lists name, action type and status', () => {
+  it('[10.11, 6.1] the chip label is the hook name up to its first colon (cut to 18 characters) and the drawer lists name, action type and status', () => {
     const events = loadLog(HOOK, 'hook.jsonl').events;
     const i = events.findIndex((e) => e.kind === 'hook_run');
     expect(i).toBeGreaterThanOrEqual(0);
     const label = shortLabel(events[i]!, buildLabelIndex(events));
     expect(Array.from(label).length).toBeLessThanOrEqual(18);
-    expect(label.startsWith('Example hook:')).toBe(true);
+    expect(label).toBe('Example hook');
     renderAt(HOOK, 'hook.jsonl', i);
     const facts = drawer().querySelector('.facts')!.textContent!;
     expect(facts).toContain('Example hook: contract test');

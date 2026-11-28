@@ -54,6 +54,9 @@ describe('short labels', () => {
     expect(Array.from(long).length).toBe(18);
     expect(long.endsWith('\u2026')).toBe(true);
     expect(shortLabel(ev('hook_run', 1, { hookName: null }), idx)).toBe('hook');
+    // The part before the first colon names the topic.
+    expect(shortLabel(ev('hook_run', 1, { hookName: 'New adapter: contract test, fixture, registration' }), idx)).toBe('New adapter');
+    expect(shortLabel(ev('hook_run', 1, { hookName: ': leading colon' }), idx)).toBe(': leading colon');
   });
 
   it('[10.11] turn starts are numbered in order and ends are not', () => {
