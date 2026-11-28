@@ -275,6 +275,59 @@
         "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
         "timestamp": 1795878920862
       }
+    ],
+    "9.1 Add `src/session/build.ts`": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879012336
+      },
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879279083
+      }
+    ],
+    "9.2 Test support generators": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879279782
+      },
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879765295
+      }
+    ],
+    "9.3 Tests for building and derived views": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795879765906
+      },
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795880844103
+      },
+      {
+        "executionId": "c9d0fafc-6d64-4f18-becc-99b587d4d30d",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795880988140
+      },
+      {
+        "executionId": "c9d0fafc-6d64-4f18-becc-99b587d4d30d",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795881394521
+      }
+    ],
+    "9. Session building (needs 7.1 and 8.x; the `lineAt` property waits on replay-core 29a)": [
+      {
+        "executionId": "56cd8ab9-e55a-4c9b-b950-5044de4f60ba",
+        "chatSessionId": "sess_5f2e4db4-8665-4df9-8fcc-e0a84a1de5fa",
+        "timestamp": 1795880844154
+      }
     ]
   }
 }

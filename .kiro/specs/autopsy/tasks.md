@@ -110,15 +110,15 @@ Rules for every task:
     - _Requirements: 4.2, 4.3, 6.1, 6.2, 6.5, 6.6, 6.7_
     - _Design: Drawer content_
 
-- [ ] 9. Session building (needs 7.1 and 8.x; the `lineAt` property waits on replay-core 29a)
-  - [ ] 9.1 Add `src/session/build.ts`
+- [x] 9. Session building (needs 7.1 and 8.x; the `lineAt` property waits on replay-core 29a)
+  - [x] 9.1 Add `src/session/build.ts`
     - `buildSession` calls Core's `loadLog(text, label, format)` (`undefined` for Auto, else the chosen format), then `validateEvents`, `coalesceChunks`, `createTimeline` and all indexes inside one `try/catch`. It has no format detection, adapter choice or fallback code. It never throws, returns `LoadFailure` with fixed text and a code (never an exception message), sets `format` and `fellBack` from `loadLog`, `formatBasis` (`chosen` when the user chose a format, `fallback` when `fellBack`, else `detected`), `detected` (the format when Auto and not a fallback, else null), counts (events, non-blank rejected, unrecognized, warnings, blank lines), `runStatus`, `unsupportedSchema`, `runError` (`data.error` of the `turn_boundary` Event with boundary `run_error`), the `noHookRuns` note, and fails with `items-not-partition` if items do not partition the events.
     - _Requirements: 1.4, 1.5, 1.13, 1.14, 8.1, 8.8, 8.9, 8.10, 8.11, 8.13_
     - _Design: Data flow, Data Models_
-  - [ ] 9.2 Test support generators
+  - [x] 9.2 Test support generators
     - Add to `test/support/`: `arbSessionText`, `arbAcpText` (record templates from replay-core section 2, wrong types, truncation, BOM, CRLF, runs of blank lines of random length including 1, whitespace-only lines, diagnostics, long lines), `arbLabel`, `arbSession` (built through `buildSession`, filtered to ok), `arbHostile`, builders for events by running `loadLog`. Core exports no arbitraries (design D3), so these are Autopsy-local. **Waits on** 9.1.
     - _Requirements: 13.5, 13.6, 13.8_
-  - [ ] 9.3 Tests for building and derived views
+  - [x] 9.3 Tests for building and derived views
     - P-1 `[6.3, 8.5]` **waits on replay-core 29a (`lineAt`)**: `JSON.parse(lineAt(text, e.source))` deep-equals `e.raw`; rejected lines start with their excerpt. Add `lineAt` to `core.ts` in the same change.
     - P-2 `[1.4, 6.4]` label reaches every source pointer and the pointer text names the unit.
     - P-3 `[8.8, 13.6]` for any text `buildSession` does not throw, `validateEvents` is empty, every line is exactly one Event, rejected record or blank-line member.

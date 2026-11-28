@@ -7,6 +7,9 @@ import {
   KIND_SHAPE,
   KIND_WORDS,
   describeItem,
+  describeMarker,
+  describeSource,
+  markerText,
   describeToolName,
   explainEvent,
   kindLabelOf,
@@ -95,6 +98,19 @@ describe('describe tables', () => {
   });
 });
 
+describe('shared pointer and marker text', () => {
+  it('[6.4] describeSource names the unit', () => {
+    expect(describeSource({ label: 'file.jsonl', unit: 'line', position: 12 })).toBe('file.jsonl, line 12');
+    expect(describeSource({ label: 'file.jsonl', unit: 'stream-index', position: 11 })).toBe('file.jsonl, stream index 11 (0-based)');
+  });
+  it('[4.2, 4.5, 4.7] markerText has order, kind, actor, ×n iff merged and open iff unresolved', () => {
+    expect(markerText(sample('tool_call', 12), 1)).toBe('#12 call A');
+    expect(markerText(sample('message', 3), 17)).toBe('#3 ×17 say A');
+    expect(markerText(sample('permission_request', 5), 1)).toBe('#5 ask A open');
+    const m = describeMarker(sample('unrecognized', 2), 1);
+    expect(m).toMatchObject({ merged: null, open: false, actorLetter: '?', actorWord: 'unknown' });
+  });
+});
 describe('deciders', () => {
   it('[6.5] every basis has a non-empty sentence', () => {
     expect(Object.keys(DECIDER_EXPLANATION).sort()).toEqual([...BASES].sort());

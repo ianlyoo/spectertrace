@@ -1,6 +1,6 @@
 // Text and shape tables for markers and the drawer (4.2, 4.3, 6.1, 6.2). The tables are total over Core's kinds, so a
 // new kind is a compile error. `explainEvent` ends in a `never` check for the same reason.
-import type { Actor, Event, EventKind, ToolRef } from '../core';
+import type { Actor, Event, EventKind, SourcePointer, ToolRef } from '../core';
 
 export const KIND_LABEL: Record<EventKind, string> = {
   prompt: 'prompt',
@@ -142,4 +142,40 @@ export function describeItem(event: Event, options: DescribeItemOptions): string
     parts.push(`followed by ${options.issueCount} issue ${options.issueCount === 1 ? 'entry' : 'entries'}`);
   }
   return parts.join(', ');
+}
+
+// The Source pointer as the drawer and issue rows show it (6.4). It names the unit: a 1-based line for Session JSONL,
+// a 0-based stream index for an ACP stream. One helper serves the drawer, the Issues list and the tests.
+export function describeSource(source: SourcePointer): string {
+  return source.unit === 'line'
+    ? `${source.label}, line ${source.position}`
+    : `${source.label}, stream index ${source.position} (0-based)`;
+}
+
+// The visible text of a marker (4.2, 4.5, 4.7), part by part so the component and the tests read the same values.
+export interface MarkerText {
+  readonly order: string; // `#12`
+  readonly merged: string | null; // `×17` when the item merges more than one Event
+  readonly kind: string;
+  readonly actorLetter: string;
+  readonly actorWord: string;
+  readonly open: boolean; // an unresolved permission request shows `open`
+}
+
+// `first` is the first Event of the display item and `eventCount` the number of Events the item holds.
+export function describeMarker(first: Event, eventCount: number): MarkerText {
+  return {
+    order: `#${first.order}`,
+    merged: eventCount > 1 ? `×${eventCount}` : null,
+    kind: kindLabelOf(first),
+    actorLetter: ACTOR_LETTER[first.actor],
+    actorWord: ACTOR_WORD[first.actor],
+    open: first.kind === 'permission_request' && !first.data.resolved,
+  };
+}
+
+// The same parts as one line of text: "#12 ×17 say A open".
+export function markerText(first: Event, eventCount: number): string {
+  const m = describeMarker(first, eventCount);
+  return [m.order, m.merged, m.kind, m.actorLetter, m.open ? 'open' : null].filter((x): x is string => x !== null).join(' ');
 }
