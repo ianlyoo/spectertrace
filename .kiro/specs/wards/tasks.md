@@ -86,12 +86,12 @@ Rules for every task:
     - `[8.3]` `profileLine` with empty `versions` says that no behaviour is recorded and how many decisions are pending; with versions it names them and lists the pending summaries.
     - _Requirements: 1.11, 1.14, 8.3_
 
-- [ ] 6. Candidates: parsing Rule text (START NOW; `formatRules` half in 21.1)
-  - [ ] 6.1 Add `src/rules/candidate.ts`
+- [x] 6. Candidates: parsing Rule text (START NOW; `formatRules` half in 21.1)
+  - [x] 6.1 Add `src/rules/candidate.ts`
     - `parseCandidate(name, text, previous)` calls `parsePermissions(text, name)` and returns a `Candidate` (design 4.1): `ruleSet`, `errors`, `invalid`, `unmodelled`, `entries`, `empty`. Each entry has the rule, its line, and `copy` from `lookupCheckedShape` mapped to `{ checked: true, versions, rows }` or `{ checked: false, reason }`. A text over Core's size limit keeps `previous` and carries Core's error (3.13). No rule is read or judged by Wards. The display text of an entry is filled in 21.1.
     - _Requirements: 3.2, 3.4, 3.5, 3.6, 3.8, 3.9, 3.12, 3.13, 9.1_
     - _Design: Candidates, State_
-  - [ ] 6.2 Tests
+  - [x] 6.2 Tests
     - P-W16 `[3.4, 3.5, 3.6, 3.9]` for any generated text, every error, invalid rule and unmodelled item that Core returned appears exactly once in the candidate's lists, each valid rule appears once in `entries`, and nothing is dropped.
     - P-W17 (button half) `[9.1, 9.2, 9.3, 9.8]` an entry's `copy.checked` equals `lookupCheckedShape(rule).checked` for every generated rule; invalid rules and unmodelled items have no entry.
     - Unit tests: `[3.8]` empty text gives `empty: true`; `[3.13]` a text over Core's limit keeps the previous candidate and shows Core's error; `[3.6]` the file `permissions-mixed.yaml` (copied from Core's synthetic fixtures into `test/fixtures/`) lists its `policies`, `workspaceTrusted`, unknown key and unmodelled capability items with lines.

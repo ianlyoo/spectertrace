@@ -1,0 +1,29 @@
+# Synthetic permissions file for the parser tests. Every value is invented.
+policies:
+  - edit-workspace
+workspaceTrusted: true
+extra: 1
+rules:
+  - capability: fs_write
+    match: ["docs/**"]
+    exclude: ["docs/keep/**"]
+    effect: allow
+  - capability: shell
+    match: ["git *"]
+    effect: allow
+  - capability: all
+    effect: deny
+  - capability: fs_destroy
+    effect: deny
+  - capability: fs_write
+    match: []
+    effect: ask
+  - capability: fs_write
+    match: ["[bad"]
+    effect: ask
+  - capability: fs_write
+    match: [1, "ok"]
+    effect: ask
+  - just text
+  - capability: fs_read
+    effect: deny
