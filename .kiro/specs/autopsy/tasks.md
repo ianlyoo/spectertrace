@@ -274,8 +274,8 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Tests: `[10.11]` every name draws at least one path, all share one stroke width and `aria-hidden`; every `EventKind` has an icon and a tone; every decider has an icon; `toneOf` gives violet for `cancelled`, `unknown` and unresolved, green for accept and answered, red for reject; `[11.7]` an icon that stands alone has an accessible name.
     - _Requirements: 10.9, 10.11, 11.7_
 
-- [ ] 26. Short labels (10.11)
-  - [ ] 26.1 `session/labels.ts` and the tool index
+- [x] 26. Short labels (10.11)
+  - [x] 26.1 `session/labels.ts` and the tool index
     - `buildToolIndex`, `toolWord`, `baseName`, `shortLabel` as in the design, and `toolIndex` on the session model (built once in `buildSession`). Marker view model gets `label` text separate from the accessible `label`: add `shortLabel` and `tone` to `MarkerView`, and `moment` (false until task 29).
     - Tests: `[10.11]` Incident events give `write .gitignore`, `read README.md`, `asks: ...`, decision words, hook name cut at 18 characters; the call's name and its arguments come from two Events and still label both; Windows and POSIX separators; no tool and no target. `P-24 [10.11]` for all generated Event lists and tool shapes, `shortLabel` never throws, is never empty, is at most 40 characters, and is equal on a second call. `P-25 [10.11]` `baseName` never contains a path separator unless the target is a command.
     - _Requirements: 10.11_

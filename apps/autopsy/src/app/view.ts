@@ -5,6 +5,9 @@ import type { SessionModel } from '../session/build';
 import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
 import type { MarkerText } from '../session/describe';
+import { shortLabel } from '../session/labels';
+import { ACTOR_ICON, actorKeyOf, iconOf, toneOf } from '../session/tones';
+import type { IconName, Tone } from '../session/tones';
 import { describeItem, describeMarker } from '../session/describe';
 import { jumpStates } from '../nav/jumps';
 import type { JumpName, JumpState } from '../nav/jumps';
@@ -15,7 +18,15 @@ export interface MarkerView {
   readonly itemIndex: number;
   readonly firstEvent: number;
   readonly text: MarkerText;
+  /** The accessible name. */
   readonly label: string;
+  /** The visible short label read from the Event. */
+  readonly short: string;
+  readonly tone: Tone;
+  readonly icon: IconName;
+  readonly actorIcon: IconName;
+  /** A turn boundary is drawn as a rule, not a chip. */
+  readonly rule: boolean;
   readonly cursor: boolean;
   readonly selected: boolean;
   readonly open: boolean;
@@ -172,6 +183,11 @@ function slotViews(session: SessionModel, cursorItem: number, selectedItem: numb
       itemIndex: slot.itemIndex,
       firstEvent,
       text,
+      short: shortLabel(first, session.labels),
+      tone: toneOf(first),
+      icon: iconOf(first),
+      actorIcon: ACTOR_ICON[actorKeyOf(first)],
+      rule: first.kind === 'turn_boundary',
       label:
         describeItem(first, { position: firstEvent + 1, total: session.events.length, mergedCount: item.eventOrders.length, issueCount }) +
         (slot.itemIndex === selectedItem ? ', selected' : ''),

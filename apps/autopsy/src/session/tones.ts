@@ -110,3 +110,8 @@ export function iconOf(event: Event): IconName {
       return KIND_ICON[event.kind];
   }
 }
+
+/** Actor key for the icon: a cancelled outcome has actor `policy` in Core, but nobody answered it. */
+export function actorKeyOf(event: Event): DeciderKey {
+  return event.kind === 'permission_outcome' && event.data.decision === 'cancelled' ? 'nobody' : event.actor;
+}

@@ -6,6 +6,8 @@ import type { DisplayItem, Event, LoadFormat, Rejected, RunStatus, SourcePointer
 import { buildItems, itemsPartitionEvents } from './items';
 import { buildIssues, countIssues, gapInputs } from './issues';
 import type { Issue, IssueCounts } from './issues';
+import { buildLabelIndex } from './labels';
+import type { LabelIndex } from './labels';
 import { buildLinks } from './links';
 import type { Links } from './links';
 import { buildSlots, lastPositionsOf, physicalIndex } from './slots';
@@ -65,6 +67,7 @@ export interface SessionModel {
   readonly slots: readonly Slot[];
   readonly issues: readonly Issue[];
   readonly links: Links;
+  readonly labels: LabelIndex;
   readonly counts: IssueCounts;
   readonly notes: { readonly noHookRuns: boolean };
 }
@@ -150,6 +153,7 @@ export function buildSession(input: BuildInput): BuildResult {
       slots,
       issues,
       links,
+      labels: buildLabelIndex(events),
       counts: countIssues(events, issues),
       notes: { noHookRuns },
     };
