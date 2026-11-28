@@ -1,6 +1,6 @@
 # Autopsy manual checklist
 
-The Playwright smoke test (`npm run e2e:smoke -w apps/autopsy`) covers Chromium only: no horizontal page scroll at 1280 px and 390 px, screenshots, keyboard stepping and the Content-Security-Policy. This list holds what it does not cover. Use synthetic samples only. Do not attach screenshots of anything else.
+The Playwright smoke test (`npm run e2e:smoke -w apps/autopsy`) covers Chromium only: no horizontal page scroll at 1280 px and 390 px, keyboard stepping, the Content-Security-Policy, and the screenshots of 10.14 (empty state, the Incident on its moment, a permission request selected, at 1920x1080, 1536x864 at 1.25, 2560x1440 and 390x844, in `test-results/screens/`). This list holds what it does not cover. Use synthetic samples only. Do not attach screenshots of anything else.
 
 Before each run: `npm run build`, then serve `apps/autopsy/dist` from any static server under a sub-path.
 
@@ -8,7 +8,7 @@ Before each run: `npm run build`, then serve `apps/autopsy/dist` from any static
 
 For each of Firefox and Safari, current release:
 
-- [ ] Open the page, choose a synthetic sample from the Sample chooser. The summary heading shows the sample name and counts.
+- [ ] Open the page, choose a synthetic sample from the Sample chooser (at 390 px, open the "Open menu" button first). The Sample chooser then shows that sample. The summary heading shows the sample name and counts.
 - [ ] Focus the timeline, press Home and Right Arrow three times. The drawer heading follows the cursor marker.
 - [ ] The console shows no error, and no Content-Security-Policy violation.
 
@@ -16,6 +16,13 @@ For each of Firefox and Safari, current release:
 |---|---|---|---|
 | Firefox | | | |
 | Safari | | | |
+
+## Look (10.9, 10.10)
+
+- [ ] Firefox and Safari: no control shows the browser's own look (Open, Sample, Options, buttons), the selection colour and the scrollbars follow the theme, and the focus ring is a 2 px accent outline.
+- [ ] The Moment: open the Incident, press "Go to it". The cursor ring and the selected underline are both visible on the `write .gitignore` chip, with the `moment` tag.
+- [ ] Deep link: `?sample=incident-gitignore&event=tool-0004` opens the Incident with the cursor on that chip.
+- [ ] With "Reduce motion" on in the system settings, the cursor and selection change without animation.
 
 ## Touch targets at 390 px (10.5)
 
