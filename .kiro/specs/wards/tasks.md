@@ -335,8 +335,8 @@ Rules for every task:
     - Each cell shows A's and B's tone as halves and the request number below, a caret and accent on the point cell, dimmed cells after it. The strip model gives the tones of the row a cell leads to. Tests: the halves carry the tone classes of the rows; the point cell is marked; dimmed cells keep "outcome unknown from here" in their name; the keyboard behaviour and the grouping at a small capacity are unchanged.
     - _Requirements: 7.1, 7.2, 7.4, 7.8, 7.10, 11.9_
 
-- [ ] 35. Narrow layout (design 5.1; 11.7, 11.8)
-  - [ ] 35.1 390 px
+- [x] 35. Narrow layout (design 5.1; 11.7, 11.8)
+  - [x] 35.1 390 px
     - Editors stack, the table becomes cards with the same chips and explanation, the file bar wraps to two lines, the strip is about 36 px, the tabs stay reachable, and touch targets are at least 44 px. Tests: the narrow block still stacks the editors and turns rows into cards, hides nothing, and the control sets at both widths are equal.
     - _Requirements: 11.7, 11.8_
 

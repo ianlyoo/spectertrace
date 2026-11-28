@@ -1285,14 +1285,22 @@ button.chip[aria-expanded='true'] .chip-chevron {
     margin-bottom: 8px;
   }
 
-  .settings-panel {
-    position: static;
-    width: auto;
-    margin-top: 6px;
+  /* The file bar is two lines: the facts, then the three actions. The settings panel opens under the whole bar. */
+  .file-bar-actions {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
   }
 
   .log-settings {
-    flex: 1 0 100%;
+    position: static;
+    flex: 0 0 auto;
+  }
+
+  .settings-panel {
+    right: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
   }
 
   .empty-state {
