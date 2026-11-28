@@ -19,6 +19,7 @@ inclusion: always
 - `npm run build`: runs each workspace's `build` script. Core builds first (`packages/*` is listed before `apps/*`).
 - `npm run scan`: secret and path scan of staged files. `npm run scan -- --all` scans every tracked and untracked, non-ignored file. `npm run scan -- <paths>` scans given paths.
 - `npm run hooks`: sets `core.hooksPath` to `.githooks` so the pre-commit scan runs. Run once per clone.
+- `npm run compare -- <log> --a <rules.yaml> [--b <rules.yaml>] [--headless] [--root <dir>] [--json]`: checks a rule change against a recorded run (`--sample <id>` names a bundled sample instead of a log). Needs `npm run build` first. Exit 0 no difference, 3 A and B differ, 1 a file cannot be used, 2 usage.
 
 ## Conventions
 - Each workspace defines its own `test` and `build` scripts so the root commands work.

@@ -17,6 +17,7 @@
     "test": "npm run test --workspaces --if-present && node --test \"scripts/*.test.mjs\"",
     "build": "npm run build --workspaces --if-present",
     "scan": "node scripts/scan.mjs",
-    "hooks": "git config core.hooksPath .githooks"
+    "hooks": "git config core.hooksPath .githooks",
+    "compare": "node packages/core/tools/compare.mjs"
   }
 }
