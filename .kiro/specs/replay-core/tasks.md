@@ -230,7 +230,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9_
   - Tests: `[10.1]` the set of runtime exports equals the expected list, and a compile-only test file imports every exported type. `[10.2]` no file in `packages/core` imports from `apps/`. `[10.3]` root `npm test` and `npm run build` run the core scripts. `[10.4]` `dist/` contains no `node:` imports, `process.`, `Buffer`, `require(` or `fs` use, and the purity guard is green.
 
-- [ ] 31. Traceability and test hygiene checks
+- [x] 31. Traceability and test hygiene checks
   - Add a meta test that reads the test files and checks the citation rules.
   - _Requirements: 9.1, 9.11, 9.12_
   - Tests: every test whose title starts with `P-` cites at least one requirement id and the ten properties P-1 to P-10 plus P-11 and P-12 all exist (`[9.1]`); every file in `test/regressions/` has a header naming the property and the original seed (`[9.11]`); no test reads `~/.kiro`, the home directory or the network (searches for `homedir`, `.kiro/sessions`, `fetch(`, `http://`, `https://` in `test/`), and `npm run scan -- --all` exits 0 (`[9.12]`).
