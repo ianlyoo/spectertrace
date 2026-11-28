@@ -58,6 +58,12 @@ export function failureMessage(failure: LoadFailure): string {
     : `Could not open ${failure.label}: the log could not be built (${failure.code}). The file was not loaded.`;
 }
 
+// A loaded session opens with its first Event selected, so the Drawer shows an Event and not the empty state (6.18).
+function withFirstSelected(timeline: TimelineState): TimelineState {
+  const first = timeline.events[0];
+  return first === undefined ? timeline : reduceTimeline(timeline, { type: 'select', order: first.order });
+}
+
 // The single place where cursor and selection are coupled (5.10, 5.12).
 function navigate(state: AppState, eventIndex: number): AppState {
   const timeline = state.timeline;
@@ -86,7 +92,7 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         session: action.session,
-        timeline: action.timeline,
+        timeline: withFirstSelected(action.timeline),
         choice: action.choice,
         activeIssue: null,
         load: { phase: 'idle', label: null, token: state.load.token },

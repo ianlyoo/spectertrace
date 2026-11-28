@@ -71,7 +71,7 @@ describe('deep link', () => {
     renderWithSearch('?sample=incident-gitignore&event=nope');
     await waitFor(() => expect(heading().textContent).toBe(incident.fileLabel));
     expect(document.querySelector('.marker.is-cursor')!.getAttribute('data-event-order')).toBe('0');
-    expect(document.querySelector('.marker.is-selected')).toBeNull();
+    expect(document.querySelector('.marker.is-selected')!.getAttribute('data-event-order')).toBe('0');
   });
 
   it('[10.12] an unknown sample id shows a notice and keeps the empty state', async () => {

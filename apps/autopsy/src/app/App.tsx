@@ -212,7 +212,7 @@ export function App(props: AppProps = {}) {
           </div>
           {view.moment !== null ? <MomentCallout description={view.moment.description} onGo={() => goTo(view.moment!.event)} /> : null}
           {session !== null && session.events.length > 0 ? (
-            <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} place={place} />
+            <Timeline key={session.label} slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} place={place} />
           ) : (
             <EmptyStates kind={view.empty ?? 'zero-events'} session={session} onFormat={(f) => void loader.rebuild(f)} />
           )}

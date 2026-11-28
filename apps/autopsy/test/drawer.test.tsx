@@ -44,8 +44,12 @@ describe('one example per event kind', () => {
     expect([...seen].sort()).toEqual(['hook_run', 'message', 'permission_outcome', 'permission_request', 'prompt', 'tool_call', 'tool_result', 'turn_boundary', 'unrecognized']);
   });
 
-  it('[6.13] before any action the drawer says how to select an event', () => {
+  it('[6.13, 6.18] right after a load the drawer shows the first event, and an empty log says how to select one', () => {
     renderLoaded(SESSION, 's.jsonl');
+    expect(drawer().textContent).not.toContain('No event is selected.');
+    expect(heading().getAttribute('data-event-order')).toBe('0');
+    cleanup();
+    renderLoaded('', 'empty.jsonl');
     expect(drawer().textContent).toContain('No event is selected.');
     expect(heading().getAttribute('data-event-order')).toBeNull();
   });

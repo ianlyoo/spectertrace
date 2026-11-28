@@ -345,7 +345,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 5.13, 6.14, 6.17_
   - Tests: a 40-line value shows 12 lines and the button `Show all (40 lines)`, then all lines and `Show fewer`; escaped `\n` never appears for a value with line breaks; a 12-line value has no button; hostile markup stays text; the pure function places a target at 40 % of the track, clamps at the start and the end, and does not move a Marker that is already within 30 to 50 %; a property: for any target and track the result is in range and the target is inside the window. The e2e of task 39 checks it in a browser.
 
-- [ ] 36. A first Event on load; focus rings; the Options popover (6.18, 11.9, 11.10)
+- [x] 36. A first Event on load; focus rings; the Options popover (6.18, 11.9, 11.10)
   - Select the first Event when a session loads (a deep link wins); draw focus rings only for `:focus-visible`; close the Options popover on outside click, Escape and sample change.
   - _Requirements: 6.18, 6.13, 11.2, 11.9, 11.10_
   - Tests: after a load the Drawer heading is `#0 ...` and the empty text is gone; a session with no Events still shows the empty state; the deep link event wins; after a sample switch the file name heading has focus and no ring (the static CSS test finds no `:focus` rule that draws an outline without `:focus-visible`); the popover closes for each of the three triggers and Escape returns focus to its button.

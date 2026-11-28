@@ -123,6 +123,12 @@ input[type='file'],
   outline-offset: 2px;
 }
 
+/* The file name heading takes focus from a script after a load, so a screen reader reads it. It is not a tab stop, and
+   Chrome draws :focus-visible on it when the load came from the keyboard, so it draws no ring (11.9). */
+#summary-heading:focus-visible {
+  outline: none;
+}
+
 /* Skip links stay in the DOM and on screen order, hidden until focused. */
 .skip-links {
   display: flex;
