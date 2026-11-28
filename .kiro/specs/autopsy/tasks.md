@@ -253,7 +253,7 @@ Rules for every task:
     - _Requirements: 1.10, 4.10_
     - Status: measured by the agent in headless Chromium (results in the design table). Every size to 100 MB met the proposed budget and the 5,000-event p95 cursor move is 18 ms, so no figure was missed. `MAX_FILE_BYTES` is unchanged at 25 MB: the budget is the maintainer's to confirm, 100 MB is the top of the tested range and not a found limit, and the reference-device run in Chrome is still the maintainer's. Left unticked for that decision.
 
-- [ ] 23. Final checkpoint - Ensure all tests pass
+- [x] 23. Final checkpoint - Ensure all tests pass
   - Run root `npm test`, root `npm run build`, `npm run check:dist -w apps/autopsy` and `npm run scan -- --all`; all must pass before the spec is done. Ensure all tests pass, ask the user if questions arise. Confirm that `lineAt` and `DeciderBasis` come from Core with no local stand-in, that no Core sample is copied into `apps/autopsy`, the checklist is done, and nothing is committed.
 
 ## Notes
