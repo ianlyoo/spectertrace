@@ -232,6 +232,49 @@
         "chatSessionId": "sess_43aea876-d798-4e8c-947a-fcdc26bbf1fb",
         "timestamp": 1795877802901
       }
+    ],
+    "8.1 Display items and slots": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795877932781
+      },
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878225954
+      }
+    ],
+    "8.2 Issues": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878226742
+      },
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878920262
+      }
+    ],
+    "8.3 Links, descriptions and Decider explanations": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878227440
+      },
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878920818
+      }
+    ],
+    "8. Derived views over Core output (needs 7.1; 8.3 `deciders.ts` WAITS ON replay-core 29c)": [
+      {
+        "executionId": "8aa8e6ef-d103-4886-8204-067d89403709",
+        "chatSessionId": "sess_05d27597-61ee-4d8b-9fd0-2d868fda64ff",
+        "timestamp": 1795878920862
+      }
     ]
   }
 }

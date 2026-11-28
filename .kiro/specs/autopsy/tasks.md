@@ -96,16 +96,16 @@ Rules for every task:
     - _Design: Dependencies on core_
     - Tests: compile check; the import-boundary test (2.2) still passes; a test that `core.ts` re-exports nothing else and every re-exported value exists on the built Core.
 
-- [ ] 8. Derived views over Core output (needs 7.1; 8.3 `deciders.ts` WAITS ON replay-core 29c)
-  - [ ] 8.1 Display items and slots
+- [x] 8. Derived views over Core output (needs 7.1; 8.3 `deciders.ts` WAITS ON replay-core 29c)
+  - [x] 8.1 Display items and slots
     - Add `src/session/items.ts` (`buildItems` over Core's `coalesceChunks` and Core's `DisplayItem`, with `merged` derived from `kind` and the number of `eventOrders`, partition check, `itemOfEvent`, `firstEventOfItem`) and `src/session/slots.ts` (marker and gap slots, placement rule by source position).
     - _Requirements: 4.1, 4.5, 5.6, 6.15_
     - _Design: Timeline layout and rejected-record placement_
-  - [ ] 8.2 Issues
+  - [x] 8.2 Issues
     - Add `src/session/issues.ts`: issue model, blank-line run grouping from rejected records of the blank-line class, sort order, anchors, `nextIssue`/`previousIssue` lookup helpers. Blank lines are the `Rejected` records of class `blank`; the other fields are Core's `Rejected` (`source`, `reason`, `class`, `excerpt`) and `Warning` (`source`, `code`, `message`).
     - _Requirements: 5.6, 5.7, 8.1, 8.2, 8.3, 8.4, 8.14_
     - _Design: Issues list and "next issue"_
-  - [ ] 8.3 Links, descriptions and Decider explanations
+  - [x] 8.3 Links, descriptions and Decider explanations
     - Add `src/session/links.ts` (relations by `toolCallId`, `gatesOrder`, `requestOrder`, sorted by order), `src/session/describe.ts` (total `Record<EventKind, …>` tables for kind label, shape and actor letter, `describeItem`, `explainEvent` with a `never` check) and `src/session/deciders.ts` (`Record<DeciderBasis, string>`). `describe.ts` and `links.ts` use `EventKind` and the event data types. **`deciders.ts` waits on** Core exporting `DeciderBasis` (replay-core 29c): do not type the table with `string` or a local union in its place; start `describe.ts` and `links.ts` first and leave `deciders.ts` and its test until 29c.
     - _Requirements: 4.2, 4.3, 6.1, 6.2, 6.5, 6.6, 6.7_
     - _Design: Drawer content_

@@ -1,5 +1,5 @@
 // The only module in Autopsy that imports '@spectertrace/core'. Everything else imports from here.
-// `lineAt` and `DeciderBasis` are added by the task that first needs them (replay-core 29a, 29c).
+// `lineAt` is added by the task that first needs it (replay-core 29a).
 
 export { bundledSamples, coalesceChunks, createTimeline, loadLog, reduceTimeline, validateEvents } from '@spectertrace/core';
 
@@ -7,6 +7,7 @@ export type {
   Actor,
   BundledSample,
   Decider,
+  DeciderBasis,
   DisplayItem,
   Event,
   EventKind,

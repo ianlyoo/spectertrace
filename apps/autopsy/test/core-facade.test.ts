@@ -9,7 +9,7 @@ const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 
 const code = source.replace(/^\s*\/\/.*$/gm, '');
 
 const VALUES = ['bundledSamples', 'coalesceChunks', 'createTimeline', 'loadLog', 'reduceTimeline', 'validateEvents'];
-const FORBIDDEN = ['lineAt', 'DeciderBasis', 'detectFormat', 'parseSessionJsonl', 'parseAcpStream'];
+const FORBIDDEN = ['lineAt', 'detectFormat', 'parseSessionJsonl', 'parseAcpStream'];
 
 function names(clause: string): string[] {
   return clause
@@ -34,7 +34,7 @@ describe('core.ts facade', () => {
     const exported = clauses.flatMap((c) => names(c[2]!));
     expect(new Set(exported).size).toBe(exported.length);
     for (const bad of FORBIDDEN) expect(exported).not.toContain(bad);
-    const required = ['Event', 'EventKind', 'Actor', 'Decider', 'SourcePointer', 'TimelineState', 'TimelineAction', 'TrailEntry', 'DisplayItem', 'LoadedLog', 'LoadFormat', 'Format', 'Rejected', 'Warning', 'RunStatus', 'UnsupportedSchema', 'BundledSample', 'SampleMoment'];
+    const required = ['Event', 'EventKind', 'Actor', 'Decider', 'DeciderBasis', 'SourcePointer', 'TimelineState', 'TimelineAction', 'TrailEntry', 'DisplayItem', 'LoadedLog', 'LoadFormat', 'Format', 'Rejected', 'Warning', 'RunStatus', 'UnsupportedSchema', 'BundledSample', 'SampleMoment'];
     for (const r of required) expect(exported).toContain(r);
     // No other export forms.
     expect(code.replace(/export\s+(type\s+)?\{[^}]*\}\s*from\s*'[^']+';?/g, '').trim()).toBe('');
