@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { DropOverlay, useFileDrop } from '../components/DropOverlay';
 import { LiveRegion } from '../components/LiveRegion';
+import { DecisionTrail } from '../components/DecisionTrail';
+import { IssuesList } from '../components/IssuesList';
 import { Drawer } from '../components/Drawer';
 import { JumpToolbar } from '../components/JumpToolbar';
 import { LoadControls } from '../components/LoadControls';
@@ -174,11 +176,13 @@ export function App(props: AppProps = {}) {
             <h2 id="trail-heading" tabindex={-1}>
               Decision trail
             </h2>
+            <DecisionTrail rows={view.trail} counts={view.trailCounts} onActivate={navigate} />
           </section>
           <section class="panel" aria-labelledby="issues-heading">
             <h2 id="issues-heading" tabindex={-1}>
               Issues
             </h2>
+            <IssuesList rows={view.issues} onActivate={activateIssue} />
           </section>
         </aside>
       </main>

@@ -410,3 +410,35 @@ kbd {
   border-left: 4px solid var(--color-border);
   padding-left: var(--size-pad);
 }
+
+.roving {
+  max-height: 20rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.roving-row {
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 2px var(--size-pad);
+  border-bottom: 1px solid var(--color-border);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.roving-row[aria-current='true'] {
+  background: var(--color-surface);
+  border-left: 4px solid var(--color-text);
+}
+
+.row-title {
+  font-weight: bold;
+}
+
+.trail-counts {
+  margin: 0 0 var(--size-gap);
+}

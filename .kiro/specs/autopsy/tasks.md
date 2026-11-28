@@ -201,11 +201,11 @@ Rules for every task:
     - P-18 `[6.14]` hostile strings in any text field create no element and appear as text nodes.
     - _Requirements: 6.1 to 6.15, 13.2, 13.7_
 
-- [ ] 16. Decision trail and issues list (needs 9.1; raw text for issues waits on replay-core 29a)
-  - [ ] 16.1 Components and wiring
+- [x] 16. Decision trail and issues list (needs 9.1; raw text for issues waits on replay-core 29a)
+  - [x] 16.1 Components and wiring
     - Add `DecisionTrail` (rows straight from `timeline.trail`, answer as words, gated tool name, decider as text, counts line, empty state, roving focus, activation navigates to the request's Event) and `IssuesList` (`VirtualList`, rows with type, pointer, reason, class; blank-line rows "Lines 5 to 9 (5 blank lines)" or "Line 5 (1 blank line)"; activation shows raw text, an unrecognized entry also moves the cursor; keyboard operable beyond 200 entries). Wire both into the side panels.
     - _Requirements: 7.1 to 7.7, 8.1 to 8.7, 8.12, 8.14_
-  - [ ] 16.2 Tests
+  - [x] 16.2 Tests
     - Trail before and after an outcome `[7.2, 7.7]`; entry activation `[7.4]`; `[7.5]` empty state; `[8.5]` raw text for rejected and blank-line entries; `[8.6]` unrecognized entry moves the cursor; `[8.12]` 500 entries windowed and keyboard traversable; `[8.14]` three blank lines and a single blank line each one entry; whitespace-only file lists its entries `[9.2]`; next issue from the toolbar shows the right view `[5.6]`.
     - _Requirements: 5.6, 7.2, 7.4, 7.5, 7.7, 8.5, 8.6, 8.12, 8.14, 9.2_
 
