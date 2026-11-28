@@ -212,6 +212,10 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.24 WHEN a Request needs a decision that no Conformance row records, THE Core SHALL return `cannot-assess` with the code `conformance-pending` and a reason that names the case and the decision, and SHALL NOT guess. The cases are: a Rule of the Request's capability that has a pattern with a feature that no row covers (a backslash escape, a leading `/` or `~`, an empty segment, a `..` segment); a Rule of the Request's capability when the path is outside the workspace; and a path that ends in a slash. THE profile information of 5.21 SHALL list the pattern features that no row covers.
 
+5.25 WHEN the parse of a `permissions.yaml` has a parse error that Kiro refuses the file for (`kiroRefuses`, recorded in CT-FILE-001, 003, 005, 007, 008, 009, 013), THE Core SHALL carry the first such error (line and message) on the Rule set it returns, and WHEN a Rule set carries it, THE evaluator SHALL return for every Request, in both Modes and whatever the capability, the Verdict effect `refused-file`, with `ruleEffect` `deny`, no deciding Rule, and a reason that gives the line and message of that error, says that Kiro refused the file and denies every tool call, reads included, until it is fixed, cites the CT-FILE rows, and says that this is neither a `deny` by a rule, nor an `ask` that nobody answered (`unanswered`), nor a rejection by a person. `refused-file` is a Verdict effect of its own, so the divergence of Requirement 8 treats it like any other (8.2). A parse error without `kiroRefuses` SHALL leave the Rule set as it is, with no Rules and no refusal.
+
+5.26 THE Core SHALL export the limit on the size of a `permissions.yaml` text (`MAX_PERMISSIONS_TEXT`, in UTF-16 code units) from its public entry, and the parse error for a text above it SHALL have the code `text-too-large`, so that an app does not match on the message. Not recorded, so that error has `kiroRefuses` false.
+
 ### Requirement 6: Shell capability (deferred)
 
 **User story:** As a user of Wards, I want shell commands checked against rules too, so that I can test the rules that matter most for risk.
