@@ -161,7 +161,7 @@ Rules for every task:
     - Unit tests: `[5.7]` no-target message text; `hitTest` edges.
     - _Requirements: 5.3, 5.4, 5.5, 5.6, 5.7, 6.13, 8.5, 8.14_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise. Also confirm with the user whether Core now exports `lineAt` and `DeciderBasis` (replay-core 29a, 29c), and which of the waiting parts (P-1, `deciders.ts`, raw record view) can start.
 
 - [ ] 13. Loading (needs 9.1)
