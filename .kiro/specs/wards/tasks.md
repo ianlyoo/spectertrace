@@ -28,14 +28,14 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Scaffold the `apps/wards` workspace (START NOW)
-  - [ ] 1.1 Create the workspace files
+- [x] 1. Scaffold the `apps/wards` workspace (START NOW)
+  - [x] 1.1 Create the workspace files
     - Check that the root `package.json` `workspaces` list includes `apps/*` after `packages/*`. Create `apps/wards/package.json` (name `@spectertrace/wards`, `"type": "module"`, `dependencies` exactly `@spectertrace/core` and `preact`, scripts `build` = `tsc --noEmit && vite build`, `test` = `vitest run`, `e2e:smoke` = `npm run build && playwright test`).
     - Create `vite.config.ts` (`base: './'`, JSX automatic with `preact`, target `es2022`, no sourcemap, `assetsInlineLimit: 0`), `vitest.config.ts` (jsdom, a setup file, `include` only `test/**/*.test.{ts,tsx}`), `tsconfig.json` (strict, ES2022 and DOM, `types: []`), `tsconfig.test.json` (Node types), `index.html` with a Content-Security-Policy meta tag that allows only same-origin scripts, styles and no connections, `.gitignore` (`dist/`, `test-results/`, `playwright-report/`), `src/main.tsx` and a minimal `src/app/App.tsx` that renders an empty main region.
     - Use the same exact versions as Autopsy for `preact`, `vite`, `typescript`, `vitest`, `jsdom`, `fast-check`, `@testing-library/preact`, `@testing-library/user-event`, `@types/node` and `@playwright/test` (read `apps/autopsy/package.json` on `spec/apps`, or the file once merged). Record them in the task notes. Do not run `npx playwright install`.
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.6_
     - _Design: Package layout, Static site, privacy and dependencies_
-  - [ ] 1.2 Write scaffold tests
+  - [x] 1.2 Write scaffold tests
     - `[12.2]` the config test reads `vite.config.ts` and requires `base: './'`; `[12.3]` `package.json` has `test`, `build` and `e2e:smoke`; `[12.6]` `dependencies` equal `@spectertrace/core` and `preact`, and `@playwright/test` is only in `devDependencies`; `[12.3]` the `test` script and the Vitest `include` do not match `e2e/`; render test: `<App/>` mounts under jsdom. Gate: root `npm test` and `npm run build` pass.
     - _Requirements: 12.2, 12.3, 12.6, 13.1_
 
