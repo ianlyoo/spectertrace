@@ -270,8 +270,8 @@ Rules for every task:
     - Built size (task 24): 214,619 bytes in 3 files (index.html 0.6 kB, one CSS file 7.3 kB, one JS file 206.7 kB); gzip 0.4 kB, 2.1 kB and 66.0 kB.
     - _Requirements: 2.2, 2.4, 12.1, 12.2, 12.5_
 
-- [ ] 25. Playwright smoke test (WAITS ON a working app, the Incident asset, and task 40 for the last step)
-  - [ ] 25.1 Add `playwright.config.ts`, `e2e/serve.mjs` and `e2e/smoke.spec.ts`
+- [x] 25. Playwright smoke test (WAITS ON a working app, the Incident asset, and task 40 for the last step)
+  - [x] 25.1 Add `playwright.config.ts`, `e2e/serve.mjs` and `e2e/smoke.spec.ts`
     - A static server for `dist/` only, under a sub-path, bound to `127.0.0.1`. One test runs at 1280x800 and at 390x844: open the sub-path, fail on `pageerror` or console errors, choose the Incident, assert no horizontal page scroll, save a full-page screenshot to the git-ignored `test-results/screens/`, toggle Headless with the keyboard, and check that the marked row is the README edit with the point label as 10.5 says. Runs only through `e2e:smoke`, never through `npm test`.
     - _Requirements: 11.6, 11.7, 12.2, 12.3, 13.10_
 
