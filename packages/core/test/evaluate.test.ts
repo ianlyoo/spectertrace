@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { evaluate } from '../src/index.js';
+import { evaluate as publicEvaluate } from '../src/index.js';
 import type { CannotAssessCode, Request, RuleSet, Verdict } from '../src/index.js';
 import { evaluateWith } from '../src/permissions/evaluate.js';
-import { DEFAULT_PROFILE, PENDING } from '../src/permissions/profile.js';
+import { DEFAULT_PROFILE } from '../src/permissions/default.js';
+import { PENDING, PENDING_PROFILE } from '../src/permissions/profile.js';
 import { arbMode, arbRequest, arbRuleSetWithExtras } from './support/arbitraries-rules.js';
 import { deepFreeze } from './support/deepFreeze.js';
 import { jsonEqual } from './support/jsonEqual.js';
 import { SYNTHETIC_TEST_PROFILE, filled, profileWith } from './support/syntheticProfile.js';
 import { ENGINE } from './support/globOptions.js';
 
+// The tests of this file are about the evaluator while nothing is recorded: they run it under the pending profile. The public
+// evaluate uses the profile of this build (the last describe, and samples.test.ts for the Incident).
+const evaluate = (ruleSet: RuleSet, request: Request, mode: 'interactive' | 'headless'): Verdict => evaluateWith(PENDING_PROFILE, ruleSet, request, mode);
 const NO_ORIGIN = { toolName: null, toolCallId: null, eventOrder: null } as const;
 const req = (over: Partial<Request> = {}): Request => ({ capability: 'fs_write', path: 'README.md', command: null, workspaceRoot: '/workspace/project', origin: NO_ORIGIN, ...over });
 const empty: RuleSet = { rules: [], invalid: [], unmodelled: [] };
@@ -128,12 +132,19 @@ describe('evaluate: behaviour that is not recorded yet', () => {
     expect(v.reason).not.toMatch(/decision P[2678]/);
   });
 
-  it('[5.10] the default profile has every decision pending and the two launch capabilities', () => {
+  it('[5.10] the pending profile has every decision pending and the two launch capabilities', () => {
+    expect(PENDING_PROFILE.capabilities).toEqual(['fs_read', 'fs_write']);
+    for (const field of ['noMatch', 'scopes', 'path', 'glob', 'tools', 'headlessEvaluate', 'headlessDeny', 'layout', 'invalidRules'] as const) {
+      expect(PENDING_PROFILE[field], field).toBe(PENDING);
+    }
+    expect(PENDING_PROFILE.checkedShapes).toEqual([]);
+  });
+
+  it('[5.10] the profile of this build has every decision filled (task 40) and the two launch capabilities', () => {
     expect(DEFAULT_PROFILE.capabilities).toEqual(['fs_read', 'fs_write']);
     for (const field of ['noMatch', 'scopes', 'path', 'glob', 'tools', 'headlessEvaluate', 'headlessDeny', 'layout', 'invalidRules'] as const) {
-      expect(DEFAULT_PROFILE[field], field).toBe(PENDING);
+      expect(DEFAULT_PROFILE[field], field).not.toBe(PENDING);
     }
-    expect(DEFAULT_PROFILE.checkedShapes).toEqual([]);
   });
 
   it('[5.10] the test profile is complete and says it is not Kiro', () => {
@@ -272,7 +283,7 @@ describe('evaluate: the result', () => {
   });
 
   it('[5.16] the public evaluate is evaluateWith the default profile', () => {
-    for (const r of [req(), req({ capability: 'shell' }), req({ path: null })]) expect(jsonEqual(evaluate(empty, r, 'interactive'), evaluateWith(DEFAULT_PROFILE, empty, r, 'interactive'))).toBe(true);
+    for (const r of [req(), req({ capability: 'shell' }), req({ path: null })]) expect(jsonEqual(publicEvaluate(empty, r, 'interactive'), evaluateWith(DEFAULT_PROFILE, empty, r, 'interactive'))).toBe(true);
   });
 
   it('[5.10] the reason of a pending verdict does not depend on the mode', () => {

@@ -360,13 +360,14 @@ Resolved on review:
 - **Headless attribution (3.11).** Resolved: the decider is `unknown` for the ACP stream unless the Conformance table records a distinctive shape for an explicit `deny` by a rule in headless mode. A cancelled request is its own shape (3.16) and has the decider `unknown`.
 - **YAML parser (5.14).** Resolved: the `yaml` package, pinned to 2.9.1 (ISC licence), recorded as an exception in `tech.md`.
 
-Waiting for the Conformance table (tasks for these are blocked):
+Settled by the recordings of 2026-11-23 (tasks 32 to 40; the rows are in `packages/core/conformance/table.json`, the status of each decision in design 8.6): P1 no matching rule (5.10), P2 scopes (5.5), P3 path and glob semantics (5.3, 5.15), P4 tool table rows (5.17), P5 `evaluate` in headless mode (5.6, 5.7), P6 the headless denial shape and the cancelled request (3.11, 3.16), P7 the `permissions.yaml` layout (5.14), P8 rejected rules (5.13).
 
-1. **No matching rule (5.10).** The default result when no Rule applies. (P1)
-2. **Scopes (5.5).** The list of scopes and whether one can override another. (P2)
-3. **Path and glob semantics (5.3, 5.15).** Relative versus absolute paths, `~`, `**`, case sensitivity, symlinks. (P3)
-4. **Tool table rows (5.17).** Tool names, capabilities and argument keys. (P4)
-5. **`evaluate` in headless Mode (5.6, 5.7).** Left unchanged until recorded. (P5)
-6. **Headless denial shape (3.11).** (P6)
-7. **`permissions.yaml` layout (5.14).** Top-level keys, scope sections, YAML version. (P7)
-8. **Rejected rules (5.13).** What Kiro does with an invalid rule or rule file. (P8)
+Still open, and said in the verdicts' reasons or in `ConformanceInfo.pending` and `unverifiedFeatures`:
+
+- Every probe was headless. The interactive mode is the same rules with `ask` asked, not recorded.
+- Pattern features that no row covers (a backslash escape, a leading `/`, `~`, an empty segment, a `..` segment), and matching a pattern against a path outside the workspace (`conformance-pending`).
+- The session scope, and the scopes that only the documentation names.
+- The YAML version, and the rule and file defects that were not probed (task 33).
+- `evaluate` in the IDE, and an `evaluate` rule next to another rule in headless mode (assumed skipped).
+- The capability of `grep_search`, `remote_web_search` and `web_fetch`, the IDE `read_file` argument key, and the four spec tools.
+- A recorded `runError` (3.7): no probe produced one.

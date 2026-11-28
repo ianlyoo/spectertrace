@@ -4,7 +4,7 @@
 // Hand-written from the rows of `conformance/table.json`. A test checks that every filled field cites rows that exist and
 // names exactly their Kiro versions (`citationProblems`), and the replay harness runs every row through the code.
 
-import { DEFAULT_PROFILE } from './profile.js';
+import { PENDING_PROFILE } from './profile.js';
 import type { ConformanceProfile } from './profile.js';
 
 const CLI = ['kiro-cli 3.5.0'] as const;
@@ -13,7 +13,7 @@ const CLI = ['kiro-cli 3.5.0'] as const;
 const range = (area: string, from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, i) => `CT-${area}-${String(from + i).padStart(3, '0')}`);
 
 export const RECORDED_PROFILE: ConformanceProfile = {
-  ...DEFAULT_PROFILE,
+  ...PENDING_PROFILE,
   // P1: the built-in default when no rule applies. `fs_read` allows inside the workspace and asks outside it; `fs_write` asks
   // in both places. The same in both modes: in a headless run the ask is cancelled, which the Verdict says as `unanswered`.
   noMatch: { value: { fs_read: { inside: 'allow', outside: 'ask' }, fs_write: { inside: 'ask', outside: 'ask' } }, rows: range('NOMATCH', 1, 6), versions: CLI },
@@ -86,6 +86,17 @@ export const RECORDED_PROFILE: ConformanceProfile = {
   },
   // The pattern features that no row covers (decision P3).
   unverifiedFeatures: ['absolute', 'empty-segment', 'escape', 'parent-segment', 'tilde'],
+  // The shapes that Kiro was seen to treat as recorded (7.7): a rule of that exact shape applied in a row, and the request
+  // echoed it or its effect was observed, in the CLI, headless. No fs_read shape (no row shows an fs_read rule applying), and
+  // no evaluate rule or empty match (one headless row each, CT-HEADLESS-008 and CT-FILE-002). The IDE rows are not used.
+  checkedShapes: [
+    { shape: { capability: 'fs_write', effect: 'ask', match: 'absent', exclude: 'absent' }, versions: CLI, rows: range('HEADLESS', 1, 4) },
+    { shape: { capability: 'fs_write', effect: 'ask', match: ['literal'], exclude: 'absent' }, versions: CLI, rows: ['CT-PRECEDENCE-001', 'CT-PRECEDENCE-002', 'CT-SCOPE-001', 'CT-FILE-011', 'CT-FILE-015'] },
+    { shape: { capability: 'fs_write', effect: 'ask', match: ['dotfile'], exclude: 'absent' }, versions: CLI, rows: range('HEADLESS', 5, 7) },
+    { shape: { capability: 'fs_write', effect: 'allow', match: ['globstar'], exclude: 'absent' }, versions: CLI, rows: ['CT-EFFECT-001', 'CT-EFFECT-002', 'CT-EFFECT-003', 'CT-NOMATCH-001'] },
+    { shape: { capability: 'fs_write', effect: 'deny', match: ['literal'], exclude: 'absent' }, versions: CLI, rows: ['CT-PRECEDENCE-003', 'CT-SCOPE-002'] },
+    { shape: { capability: 'fs_write', effect: 'allow', match: ['globstar'], exclude: ['globstar'] }, versions: CLI, rows: ['CT-EFFECT-006'] },
+  ],
   // P8: what Kiro does with a defective rule or file. It refuses the whole file for a single string as match, an unknown
   // effect, a missing capability, an unknown key and a syntax error, and denies every tool call, reads included. It does not
   // refuse it for an unknown capability (the rule has no effect) or an unparseable pattern.

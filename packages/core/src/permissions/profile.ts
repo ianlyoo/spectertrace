@@ -89,7 +89,9 @@ export interface ConformanceProfile {
   readonly unverifiedFeatures: readonly PatternFeature[];
 }
 
-export const DEFAULT_PROFILE: ConformanceProfile = {
+// The profile with every decision pending: what the evaluator knew before the recordings. The profile of this build is
+// DEFAULT_PROFILE, in default.ts.
+export const PENDING_PROFILE: ConformanceProfile = {
   capabilities: ['fs_read', 'fs_write'],
   noMatch: PENDING,
   scopes: PENDING,
@@ -157,12 +159,6 @@ export function infoOf(profile: ConformanceProfile): ConformanceInfo {
   return { versions: [...versions].sort(), checkedShapes: profile.checkedShapes.length, pending, unverifiedFeatures: [...profile.unverifiedFeatures].sort() };
 }
 
-// Read-only information about the profile of this build: which Kiro versions its behaviour comes from, how many
-// shapes it checks, and which decisions are still pending. A new object on every call.
-export function conformanceInfo(): ConformanceInfo {
-  return infoOf(DEFAULT_PROFILE);
-}
-
 export type ShapeLookup =
   | { readonly checked: true; readonly shape: RuleShape; readonly versions: readonly string[]; readonly rows: readonly string[] }
   | { readonly checked: false; readonly shape: RuleShape | null; readonly reason: 'capability-not-modelled' | 'not-in-profile' | 'not-a-rule' };
@@ -176,10 +172,4 @@ export function lookupShapeWith(profile: ConformanceProfile, rule: unknown): Sha
   const entry = profile.checkedShapes.find((e) => shapeKey(e.shape) === key);
   if (entry === undefined) return { checked: false, shape, reason: 'not-in-profile' };
   return { checked: true, shape, versions: [...entry.versions], rows: [...entry.rows] };
-}
-
-// Whether the shape of a valid Rule is one that Kiro was seen to treat as the profile records, and if so which Kiro
-// versions and which Conformance rows say so. It looks at the shape only. It never throws.
-export function lookupCheckedShape(rule: ShapeInput): ShapeLookup {
-  return lookupShapeWith(DEFAULT_PROFILE, rule);
 }

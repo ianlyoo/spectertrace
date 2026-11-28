@@ -294,7 +294,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 3.7, 3.11, 3.16_
   - Tests: one test per row; `[3.11]` the decider is `policy` for no outcome that an adapter produces. `[3.16]` a cancelled outcome has the decision `cancelled`, the decider `unknown` and the new basis code, in the adapter and in the trail (task 13's tests), and the validator accepts only the codes of the union.
 
-- [ ] 40. Switch-over: the public evaluator and `diverge` use the real profile
+- [x] 40. Switch-over: the public evaluator and `diverge` use the real profile
   - **Unblocked by:** tasks 32 to 39, for what the rows settle.
   - Fill `checkedShapes` from the rows (each entry with its versions and rows, design 7.7), so that `conformanceInfo` and `lookupCheckedShape` answer from recorded behaviour: a shape is listed when a rule of that exact shape applied in a row and the request echoed it or its effect was observed, in the CLI, headless. No `fs_read` shape is listed (no row shows an `fs_read` rule applying), and `evaluate` and an empty `match` are not (headless only; one row). Make `DEFAULT_PROFILE` the real profile; what the rows do not settle gives `conformance-pending` (task 34 lists it). Re-run the golden `diverge` test with real rows, and check the Incident (rule A against rule B: the README edit is the first difference; headless turns the `.gitignore` rows of B into `unanswered`). Update the open-points section of `requirements.md` and the pending markers in `design.md`.
   - **Stays open, and is said in the verdicts' reasons or in `ConformanceInfo.pending`:** the interactive mode (every probe was headless), the unverified pattern features, matching against paths outside the workspace, the session scope.

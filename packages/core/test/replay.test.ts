@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PathPolicy, ConformanceProfile } from '../src/permissions/profile.js';
-import { DEFAULT_PROFILE, PENDING } from '../src/permissions/profile.js';
+import { PENDING, PENDING_PROFILE } from '../src/permissions/profile.js';
+import { DEFAULT_PROFILE } from '../src/permissions/default.js';
 import type { ToolRow } from '../src/permissions/tools.js';
 import { ENGINE } from './support/globOptions.js';
 import { cite, loadTable, validateTable } from './support/conformance.js';
@@ -35,7 +36,7 @@ const FITTING: ConformanceProfile = profileWith({
 });
 
 describe('replay: the default profile', () => {
-  const results = replayTable(DEFAULT_PROFILE, full);
+  const results = replayTable(PENDING_PROFILE, full);
 
   it('[5.15] has one result for each row and for each unverified tool', () => {
     expect(results.map((r) => r.id)).toEqual([...full.rows.map((r) => r.id), ...full.unverified.map((u) => `unverified:${u.nameSource}:${u.toolName}`)]);
@@ -55,7 +56,7 @@ describe('replay: the default profile', () => {
   });
 
   it('[5.15] has no citation problem: every field is PENDING and there is no checked shape', () => {
-    expect(citationProblems(DEFAULT_PROFILE, full)).toEqual([]);
+    expect(citationProblems(PENDING_PROFILE, full)).toEqual([]);
   });
 });
 
@@ -194,18 +195,18 @@ describe('the profile-citation check', () => {
   const cited = (rows: string[], versions = versionsOf(...rows)) => ({ value: null, rows, versions });
 
   it('[5.22] accepts fields that cite existing rows and name exactly their versions', () => {
-    const profile: ConformanceProfile = { ...DEFAULT_PROFILE, scopes: cited(['CT-HEADLESS-001']), layout: cited(['CT-EFFECT-001', 'CT-EFFECT-004']) };
+    const profile: ConformanceProfile = { ...PENDING_PROFILE, scopes: cited(['CT-HEADLESS-001']), layout: cited(['CT-EFFECT-001', 'CT-EFFECT-004']) };
     expect(citationProblems(profile, table)).toEqual([]);
     expect(versionsOf('CT-EFFECT-001', 'CT-EFFECT-004').length).toBe(2);
   });
 
   it('[5.22] a version that is listed twice is read as the same version', () => {
-    const profile: ConformanceProfile = { ...DEFAULT_PROFILE, scopes: { value: null, rows: ['CT-HEADLESS-001'], versions: ['kiro-cli 3.5.0', 'kiro-cli 3.5.0'] } };
+    const profile: ConformanceProfile = { ...PENDING_PROFILE, scopes: { value: null, rows: ['CT-HEADLESS-001'], versions: ['kiro-cli 3.5.0', 'kiro-cli 3.5.0'] } };
     expect(citationProblems(profile, table)).toEqual([]);
   });
 
   it('[5.22] reports a field that cites no row, a row that does not exist, a row twice, and wrong versions', () => {
-    const problems = (p: Partial<ConformanceProfile>) => citationProblems({ ...DEFAULT_PROFILE, ...p }, table).map((x) => `${x.where}: ${x.message}`);
+    const problems = (p: Partial<ConformanceProfile>) => citationProblems({ ...PENDING_PROFILE, ...p }, table).map((x) => `${x.where}: ${x.message}`);
     expect(problems({ scopes: { value: null, rows: [], versions: [] } })).toEqual(['P2 scopes: cites no row']);
     expect(problems({ scopes: cited(['CT-GLOB-999'], []) })).toEqual(['P2 scopes: cites the row CT-GLOB-999, which is not in the table']);
     expect(problems({ scopes: cited(['CT-HEADLESS-001', 'CT-HEADLESS-001']) })).toEqual(['P2 scopes: cites a row twice']);
@@ -216,20 +217,20 @@ describe('the profile-citation check', () => {
 
   it('[5.22] checks every decision field, not only the first', () => {
     const bad = { value: null, rows: ['CT-NOPE-001'], versions: [] };
-    const profile: ConformanceProfile = { ...DEFAULT_PROFILE, scopes: bad, headlessDeny: bad, layout: bad, invalidRules: bad, noMatch: { ...bad, value: {} }, path: { ...bad, value: PATH_POLICY }, glob: { ...bad, value: ENGINE }, tools: { ...bad, value: [] }, headlessEvaluate: { ...bad, value: 'evaluate' } };
+    const profile: ConformanceProfile = { ...PENDING_PROFILE, scopes: bad, headlessDeny: bad, layout: bad, invalidRules: bad, noMatch: { ...bad, value: {} }, path: { ...bad, value: PATH_POLICY }, glob: { ...bad, value: ENGINE }, tools: { ...bad, value: [] }, headlessEvaluate: { ...bad, value: 'evaluate' } };
     expect(citationProblems(profile, table).map((p) => p.where)).toEqual(['P1 noMatch', 'P2 scopes', 'P3 path', 'P3 glob', 'P4 tools', 'P5 headlessEvaluate', 'P6 headlessDeny', 'P7 layout', 'P8 invalidRules']);
   });
 
   it(`${cite('CT-HEADLESS-001', 'CT-HEADLESS-004')} accepts a checked shape that every cited row has, with their versions`, () => {
     const entry = { shape: { capability: 'fs_write', effect: 'ask' as const, match: 'absent' as const, exclude: 'absent' as const }, rows: ['CT-HEADLESS-001', 'CT-HEADLESS-002', 'CT-HEADLESS-003', 'CT-HEADLESS-004'], versions: ['kiro-cli 3.5.0'] };
-    expect(citationProblems({ ...DEFAULT_PROFILE, checkedShapes: [entry] }, table)).toEqual([]);
+    expect(citationProblems({ ...PENDING_PROFILE, checkedShapes: [entry] }, table)).toEqual([]);
     const both = { shape: { capability: 'fs_write', effect: 'ask' as const, match: ['dotfile' as const], exclude: 'absent' as const }, rows: ['CT-HEADLESS-005'], versions: ['kiro-cli 3.5.0'] };
-    expect(citationProblems({ ...DEFAULT_PROFILE, checkedShapes: [both] }, table)).toEqual([]);
+    expect(citationProblems({ ...PENDING_PROFILE, checkedShapes: [both] }, table)).toEqual([]);
   });
 
   it('[5.22] reports a checked shape that a cited row does not have, a row with no rules, and a missing row', () => {
     const shape = { capability: 'fs_write', effect: 'ask' as const, match: 'absent' as const, exclude: 'absent' as const };
-    const problems = (rows: string[]) => citationProblems({ ...DEFAULT_PROFILE, checkedShapes: [{ shape, rows, versions: versionsOf(...rows.filter((r) => ROWS.has(r))) }] }, table).map((p) => p.message);
+    const problems = (rows: string[]) => citationProblems({ ...PENDING_PROFILE, checkedShapes: [{ shape, rows, versions: versionsOf(...rows.filter((r) => ROWS.has(r))) }] }, table).map((p) => p.message);
     expect(problems(['CT-HEADLESS-001', 'CT-EFFECT-001'])).toEqual(['its shape is not the shape of a rule in the row CT-EFFECT-001']);
     expect(problems(['CT-PATH-001'])).toEqual(['cites the row CT-PATH-001, which has no rules']);
     expect(problems(['CT-CAPMAP-001'])).toEqual(['cites the row CT-CAPMAP-001, which has no rules']);
@@ -239,11 +240,34 @@ describe('the profile-citation check', () => {
 
   it('[5.22] the effect of the shape matters: ask is not allow', () => {
     const entry = { shape: { capability: 'fs_write', effect: 'allow' as const, match: 'absent' as const, exclude: 'absent' as const }, rows: ['CT-HEADLESS-001'], versions: ['kiro-cli 3.5.0'] };
-    expect(citationProblems({ ...DEFAULT_PROFILE, checkedShapes: [entry] }, table)).toHaveLength(1);
+    expect(citationProblems({ ...PENDING_PROFILE, checkedShapes: [entry] }, table)).toHaveLength(1);
   });
 
   it('[5.15] the committed table is valid, and so is the part of it that these tests replay', () => {
     expect(validateTable(full)).toEqual([]);
     expect(validateTable(table)).toEqual([]);
+  });
+});
+
+// Task 40: the profile of this build is the recorded one, and the harness replays every row through it.
+describe('replay: the profile of this build', () => {
+  const results = replayTable(DEFAULT_PROFILE, full);
+  const count = (status: ReplayResult['status']): number => results.filter((r) => r.status === status).length;
+
+  it('[5.15] has no mismatch, and nothing is pending', () => {
+    expect(results.filter((r) => r.status === 'mismatch').map((r) => `${r.id}: ${r.detail}`)).toEqual([]);
+    expect(count('pending')).toBe(0);
+  });
+
+  it('[5.15] defers only what the rows leave open: the meta-capabilities, shell, and a path outside the workspace under a rule of its capability', () => {
+    const deferred = results.filter((r) => r.status === 'deferred').map((r) => r.id);
+    expect(deferred).toEqual(expect.arrayContaining(['CT-EFFECT-008', 'CT-EFFECT-009', 'CT-EFFECT-010', 'CT-EFFECT-011', 'CT-NOMATCH-006']));
+    expect(count('match') + deferred.length).toBe(results.length);
+    expect(count('match')).toBeGreaterThan(60);
+  });
+
+  it('[5.15] has no citation problem, and every checked shape is the shape of a rule in the rows it cites', () => {
+    expect(citationProblems(DEFAULT_PROFILE, full)).toEqual([]);
+    expect(DEFAULT_PROFILE.checkedShapes.length).toBe(6);
   });
 });

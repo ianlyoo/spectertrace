@@ -140,7 +140,8 @@ function replayCapMap(profile: ConformanceProfile, row: CapMapRow): ReplayResult
   if (found === undefined) return result(row.id, 'mismatch', `${row.toolName} (${row.nameSource}) is not in the tool table`);
   if (found.capability !== row.capability) return result(row.id, 'mismatch', `expected the capability ${row.capability}, got ${found.capability}`);
   const key = found.argument === null ? null : found.argument.key;
-  if (key !== row.argumentKey) return result(row.id, 'mismatch', `expected the argument key ${String(row.argumentKey)}, got ${String(key)}`);
+  // A row that records no key does not contradict an entry whose key comes from another row for the same tool (CT-CAPMAP-010, 015).
+  if (key !== row.argumentKey && !(row.argumentKey === null && found.id !== row.id)) return result(row.id, 'mismatch', `expected the argument key ${String(row.argumentKey)}, got ${String(key)}`);
   return result(row.id, 'match', `${row.capability}, ${String(row.argumentKey)}`);
 }
 

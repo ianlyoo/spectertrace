@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { parsePermissions, ruleKey } from '../src/index.js';
 import { MAX_ALIASES } from '../src/permissions/parse.js';
-import { DEFAULT_PROFILE } from '../src/permissions/profile.js';
+import { PENDING_PROFILE } from '../src/permissions/profile.js';
 import { RECORDED_PROFILE } from '../src/permissions/recorded.js';
 import { cite, loadTable } from './support/conformance.js';
 import type { EffectRow } from './support/conformance.js';
@@ -177,23 +177,23 @@ describe('the profile field and the replay of the rows', () => {
     expect(citationProblems(RECORDED_PROFILE, table)).toEqual([]);
     expect(RECORDED_PROFILE.layout).not.toBe('PENDING');
     expect(RECORDED_PROFILE.invalidRules).not.toBe('PENDING');
-    expect(DEFAULT_PROFILE.layout).toBe('PENDING');
+    expect(PENDING_PROFILE.layout).toBe('PENDING');
   });
 
   it('[5.15] with the layout and the rejections filled, every row about a refused file replays as a match', () => {
-    const profile = { ...DEFAULT_PROFILE, layout: filled(null), invalidRules: filled(null) };
+    const profile = { ...PENDING_PROFILE, layout: filled(null), invalidRules: filled(null) };
     const refused = table.rows.filter((r): r is EffectRow => r.area === 'FILE' && (r as EffectRow).observed.effect === 'file-refused');
     expect(refused.map((r) => r.id)).toEqual(['CT-FILE-001', 'CT-FILE-003', 'CT-FILE-005', 'CT-FILE-007', 'CT-FILE-008', 'CT-FILE-009', 'CT-FILE-013']);
     for (const r of refused) expect(replayRow(profile, r).status, r.id).toBe('match');
   });
 
   it('[5.15] a FILE row is pending while the layout or the rejections are PENDING', () => {
-    expect(replayRow(DEFAULT_PROFILE, file('CT-FILE-008')).status).toBe('pending');
-    expect(replayRow({ ...DEFAULT_PROFILE, layout: filled(null) }, file('CT-FILE-008')).status).toBe('pending');
+    expect(replayRow(PENDING_PROFILE, file('CT-FILE-008')).status).toBe('pending');
+    expect(replayRow({ ...PENDING_PROFILE, layout: filled(null) }, file('CT-FILE-008')).status).toBe('pending');
   });
 
   it('[5.15] a file that Kiro accepted but the parser refuses is a mismatch, and so is one that Kiro refused and the parser accepts', () => {
-    const profile = { ...DEFAULT_PROFILE, layout: filled(null), invalidRules: filled(null) };
+    const profile = { ...PENDING_PROFILE, layout: filled(null), invalidRules: filled(null) };
     const accepted = { ...file('CT-FILE-010'), file: 'rules: 5\n' } as EffectRow;
     expect(replayRow(profile, accepted)).toMatchObject({ status: 'mismatch', detail: expect.stringMatching(/expected the file to be accepted/) });
     const refused = { ...file('CT-FILE-008'), file: 'rules: []\n' } as EffectRow;
