@@ -222,11 +222,11 @@ Rules for every task:
     - Every button, link, input, select and `[role=option]` has a non-empty accessible name `[11.3]`; Tab order equals DOM order `[11.1]`; Drawer links and jump controls keyboard operable `[13.11]`; live region content for loads and cursor moves `[11.5]`; kind, actor, Decider and unresolved are conveyed in text, not colour `[11.7]`; the rendered control set is identical across two renders and `src/` has no `matchMedia` or `innerWidth` `[10.4, 13.11]`; no rule editor, results table or divergence strip `[10.2]`.
     - _Requirements: 10.2, 10.4, 11.1, 11.3, 11.5, 11.7, 13.11_
 
-- [ ] 19. No-network, no-storage and built-site checks
-  - [ ] 19.1 Runtime guard test
+- [x] 19. No-network, no-storage and built-site checks
+  - [x] 19.1 Runtime guard test
     - Using `installGuards()` and `renderApp()`, drive: load each sample, pick, drop, rebuild with each Format, keyboard and pointer navigation, every kind of issue activation, a read error, an oversize prompt, a thrown adapter. Assert zero recorded calls to network, storage, cookie or console APIs. Add a check that closing (unmounting) leaves no module-level text.
     - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 13.4_
-  - [ ] 19.2 Dist scan
+  - [x] 19.2 Dist scan
     - Add the `check:dist` script and `test/repo-checks/dist.test.ts` (skips with a clear message when `dist/` is missing): no absolute `http(s)://` URL other than a short commented allow list for Preact namespace strings, no `src=` or `href=` value starting with `/`, no `node:` specifier or `require(`, a Content-Security-Policy meta tag present, no CDN reference. Record the built Preact size from the bundle.
     - _Requirements: 2.2, 2.4, 12.2, 12.6_
 
