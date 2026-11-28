@@ -385,7 +385,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 6.15, 6.21_
   - Tests: Incident #1 and #14 show their text; the merged #2 still steps; the static CSS test finds no stretching rule for the stepper buttons.
 
-- [ ] 44. The name returns to the landing screen (10.20)
+- [x] 44. The name returns to the landing screen (10.20)
   - Make `Autopsy` in the header a button with that accessible name that returns to the empty state.
   - _Requirements: 10.20, 11.3_
   - Tests: with a session open, activating the name shows the sample picker, by click and by keyboard; the heading level and accessible name stay.

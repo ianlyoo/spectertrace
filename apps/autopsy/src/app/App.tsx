@@ -188,6 +188,10 @@ export function App(props: AppProps = {}) {
         onFormat={(c) => void loader.rebuild(c)}
         session={session}
         headingRef={summaryRef}
+        onHome={() => {
+          dispatch({ type: 'home' });
+          history.replaceState(null, '', location.pathname);
+        }}
         loadingLabel={loading ? state.load.label : null}
       />
       <div class="notice-area" id="notice-area">

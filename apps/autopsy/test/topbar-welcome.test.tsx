@@ -113,3 +113,35 @@ describe('welcome panel', () => {
     expect(welcome.classList.contains('is-over')).toBe(false);
   });
 });
+
+describe('[10.20] the name returns to the landing screen', () => {
+  it('Autopsy is a button with that name inside the level-1 heading', () => {
+    renderApp();
+    const button = screen.getByRole('button', { name: 'Autopsy' });
+    expect(button.closest('h1')).not.toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('with a session open, a click returns to the empty state and the sample select is empty', async () => {
+    renderApp();
+    await userEvent.selectOptions(sampleSelect(), INCIDENT_SAMPLE_ID);
+    await waitFor(() => expect(heading().textContent).toBe('incident-gitignore.jsonl'));
+    expect(document.querySelector('.app')!.classList.contains('is-empty')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Autopsy' }));
+    expect(document.querySelector('.app')!.classList.contains('is-empty')).toBe(true);
+    expect(sampleSelect().value).toBe('');
+    expect(document.querySelector('.drawer .event-view')).toBeNull();
+  });
+
+  it('the keyboard works, and a sample can be opened again afterwards', async () => {
+    renderApp();
+    await userEvent.selectOptions(sampleSelect(), INCIDENT_SAMPLE_ID);
+    await waitFor(() => expect(heading().textContent).toBe('incident-gitignore.jsonl'));
+    screen.getByRole('button', { name: 'Autopsy' }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(document.querySelector('.app')!.classList.contains('is-empty')).toBe(true);
+    await userEvent.selectOptions(sampleSelect(), INCIDENT_SAMPLE_ID);
+    await waitFor(() => expect(heading().textContent).toBe('incident-gitignore.jsonl'));
+    expect(document.querySelector('.app')!.classList.contains('is-empty')).toBe(false);
+  });
+});

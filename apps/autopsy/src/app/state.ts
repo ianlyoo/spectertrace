@@ -38,7 +38,8 @@ export type AppAction =
   | { readonly type: 'dismissNotice' }
   | { readonly type: 'navigate'; readonly eventIndex: number }
   | { readonly type: 'activateIssue'; readonly key: string }
-  | { readonly type: 'announce'; readonly text: string };
+  | { readonly type: 'announce'; readonly text: string }
+  | { readonly type: 'home' };
 
 export const initialState: AppState = {
   session: null,
@@ -116,6 +117,9 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         pending: action.pending,
         notice: { type: 'oversize', label: action.pending.label, bytes: action.pending.bytes, limit: action.pending.limit },
       };
+    case 'home':
+      // The landing screen of a fresh page. The token moves on, so a load still in flight is dropped when it ends.
+      return { ...initialState, load: { phase: 'idle', label: null, token: state.load.token + 1 }, announcement: 'Back at the start. Pick a sample or open a file.' };
     case 'cancelOversize':
       return state.pending === null && state.notice === null ? state : { ...state, pending: null, notice: null };
     case 'notice':

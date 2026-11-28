@@ -252,6 +252,17 @@ kbd {
   letter-spacing: 0.01em;
 }
 
+.brand-link {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
 .brand-mark {
   width: 24px;
   height: 24px;

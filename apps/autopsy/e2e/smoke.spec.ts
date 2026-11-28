@@ -52,6 +52,10 @@ async function checkAtSize(page: Page, width: number, height: number, problems: 
     previous = order;
   }
   await noHorizontalScroll(page);
+  // 10.20: the name returns to the landing screen.
+  await page.getByRole('button', { name: 'Autopsy' }).click();
+  await expect(page.locator('.app')).toHaveClass(/is-empty/);
+  await expect(page.locator('.marker')).toHaveCount(0);
   expect(problems, `errors at ${width}x${height}`).toEqual([]);
 }
 
