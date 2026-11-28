@@ -1638,3 +1638,62 @@ button.link {
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
+
+/* Long values (6.17): real line breaks, 12 lines, a disclosure for the rest. */
+.long-text {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+}
+
+.long-text > pre {
+  width: 100%;
+}
+
+.long-block {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-hairline);
+  border-radius: 4px;
+  line-height: 1.5;
+}
+
+.args {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.arg {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.arg dt {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+}
+
+.arg dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.raw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.source-block.is-clamped {
+  max-height: calc(12 * 1.6em + 2 * var(--space-3));
+  overflow: auto;
+}
+
+.show-more {
+  font-size: var(--step--1);
+}

@@ -11,6 +11,8 @@ import type { LinkGroup } from '../session/links';
 import { RELATION_LABEL } from '../session/links';
 import { shortLabel } from '../session/labels';
 import { ACTOR_ICON, DECIDER_ICON, actorKeyOf, iconOf, toneOf } from '../session/tones';
+import { ArgumentsView } from './ArgumentsView';
+import { LongText } from './LongText';
 import { Raw } from './Raw';
 import { SourceRecords } from './SourceRecords';
 import { Icon } from './Icon';
@@ -93,7 +95,7 @@ function Stepper({ merged, onNavigate }: { merged: MergedView; onNavigate: (i: n
         Next part
       </button>
       <h3>Merged text</h3>
-      <pre class="raw-view">{merged.text}</pre>
+      <LongText text={merged.text} />
     </section>
   );
 }
@@ -150,7 +152,7 @@ function Facts({ event, session, outcome }: { event: Event; session: SessionMode
           <dt>Target</dt>
           <dd>{targetOfEvent(event, session)}</dd>
           <dt>Arguments</dt>
-          <dd>{tool.args === null ? 'none recorded' : <pre class="raw-view">{json(tool.args)}</pre>}</dd>
+          <dd>{tool.args === null ? 'none recorded' : <ArgumentsView args={tool.args} />}</dd>
         </>
       ) : null}
       {decided !== null ? (
@@ -229,7 +231,7 @@ function RequestDetails({ event, outcome }: { event: Extract<Event, { kind: 'per
             <dt>Resource</dt>
             <dd>{t.resource ?? 'not recorded'}</dd>
             <dt>Matched rule</dt>
-            <dd>{t.matchedRule === null ? 'none recorded' : <pre class="raw-view">{json(t.matchedRule)}</pre>}</dd>
+            <dd>{t.matchedRule === null ? 'none recorded' : <LongText text={json(t.matchedRule)} />}</dd>
           </>
         ) : null}
       </dl>
@@ -312,7 +314,7 @@ export function Drawer({ view, session, headingRef, onNavigate }: DrawerProps) {
       ) : view.kind === 'issue' && session !== null ? (
         <IssueView issue={view.issue} session={session} />
       ) : view.kind === 'event' && session !== null ? (
-        <div class="event-view">
+        <div class="event-view" key={view.event.order}>
           <p class="explain">{view.event.kind === 'unrecognized' ? 'This record is unrecognized. Autopsy does not interpret it.' : explainEvent(view.event)}</p>
           <Facts event={view.event} session={session} outcome={view.outcome} />
           {view.event.kind === 'permission_request' ? <RequestDetails event={view.event} outcome={view.outcome} /> : null}

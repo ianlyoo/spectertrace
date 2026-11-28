@@ -340,7 +340,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 6.16, 4.1, 10.12_
   - Tests: the Incident's Moment shows `/.kiro/` in its Arguments, one Marker for the call, and two listed records (the announcement and the update, not the result) with their stream indexes; each control shows its line (equal to `lineAt`); a call with no updates lists one record; `Go to it`, the deep link and the callout still land on the call; hostile text in an update stays text (6.14); `P-14` and the Decider properties still hold on the folded Events.
 
-- [ ] 35. Long values and where a jump lands (5.13, 6.17)
+- [x] 35. Long values and where a jump lands (5.13, 6.17)
   - A `LongText` block (real line breaks, mono, 12 lines, `Show all (N lines)` and `Show fewer`) for string values of Arguments and other fields; the same limit by height for the Source record block; scroll reveal that puts the Cursor's Marker at 40 % of the visible track (`nav/window.ts` function with a test).
   - _Requirements: 5.13, 6.14, 6.17_
   - Tests: a 40-line value shows 12 lines and the button `Show all (40 lines)`, then all lines and `Show fewer`; escaped `\n` never appears for a value with line breaks; a 12-line value has no button; hostile markup stays text; the pure function places a target at 40 % of the track, clamps at the start and the end, and does not move a Marker that is already within 30 to 50 %; a property: for any target and track the result is in range and the target is inside the window. The e2e of task 39 checks it in a browser.

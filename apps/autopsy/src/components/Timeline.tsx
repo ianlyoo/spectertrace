@@ -12,6 +12,8 @@ export interface TimelineProps {
   readonly onNavigate: (eventIndex: number) => void;
   readonly onIssue: (key: string) => void;
   readonly onKey: (e: KeyboardEvent) => void;
+  /** Changes when the Cursor moved by a jump, so the Marker is placed at 40 % of the track (5.13). */
+  readonly place?: number;
 }
 
 function Marker({ m, slotIndex }: { m: MarkerView; slotIndex: number }) {
@@ -65,7 +67,7 @@ function Gap({ g, onIssue }: { g: Extract<SlotView, { type: 'gap' }>; onIssue: (
   );
 }
 
-export function Timeline({ slots, onNavigate, onIssue, onKey }: TimelineProps) {
+export function Timeline({ slots, onNavigate, onIssue, onKey, place }: TimelineProps) {
   const el = useRef<HTMLDivElement | null>(null);
   const capturing = useRef(false);
   const cursorSlot = slots.findIndex((s) => s.type === 'marker' && s.cursor);
@@ -87,6 +89,7 @@ export function Timeline({ slots, onNavigate, onIssue, onKey }: TimelineProps) {
       count={slots.length}
       mustInclude={cursorSlot >= 0 ? cursorSlot : null}
       reveal={cursorSlot >= 0 ? cursorSlot : null}
+      place={place ?? 0}
       containerRef={(n) => (el.current = n)}
       containerProps={{
         role: 'listbox',

@@ -88,7 +88,10 @@ export function App(props: AppProps = {}) {
     deepLink.current = { sample: null, event: null };
     if (link.event === null) return;
     const order = toolCallEventOf(session.events, link.event);
-    if (order !== null) dispatch({ type: 'navigate', eventIndex: order });
+    if (order !== null) {
+      setPlace((n) => n + 1);
+      dispatch({ type: 'navigate', eventIndex: order });
+    }
   }, [session]);
 
   const view = useMemo(() => selectView(state), [state.session, state.timeline, state.activeIssue]);
@@ -97,8 +100,19 @@ export function App(props: AppProps = {}) {
 
   const latest = useRef(state);
   latest.current = state;
+  // A click or a key on the Timeline moves the Cursor and reveals its Marker. Every other way to move it is a jump, and a
+  // jump puts the Marker at 40 % of the track so the Markers after it are visible too (5.13).
+  const [place, setPlace] = useState(0);
   const navigate = useCallback((eventIndex: number) => dispatch({ type: 'navigate', eventIndex }), []);
+  const goTo = useCallback((eventIndex: number) => {
+    setPlace((n) => n + 1);
+    dispatch({ type: 'navigate', eventIndex });
+  }, []);
   const activateIssue = useCallback((key: string) => dispatch({ type: 'activateIssue', key }), []);
+  const goToIssue = useCallback((key: string) => {
+    setPlace((n) => n + 1);
+    dispatch({ type: 'activateIssue', key });
+  }, []);
 
   // One jump for the buttons and the keys: the target, or the reason there is none (5.5 to 5.7).
   const jump = useCallback((name: JumpName) => {
@@ -111,12 +125,18 @@ export function App(props: AppProps = {}) {
     if (name === 'nextPermission' || name === 'previousPermission') {
       const target = nextPermission(sess, tl.cursor, dir);
       if (target === null) setNote(NO_TARGET[name]);
-      else dispatch({ type: 'navigate', eventIndex: target });
+      else {
+        setPlace((n) => n + 1);
+        dispatch({ type: 'navigate', eventIndex: target });
+      }
       return;
     }
     const issue = nextIssue(sess, tl.cursor, activeIssue, dir);
     if (issue === null) setNote(NO_TARGET[name]);
-    else dispatch({ type: 'activateIssue', key: issue.key });
+    else {
+      setPlace((n) => n + 1);
+      dispatch({ type: 'activateIssue', key: issue.key });
+    }
   }, []);
 
   useEffect(() => {
@@ -190,29 +210,29 @@ export function App(props: AppProps = {}) {
             </h2>
             <JumpToolbar controls={view.controls} note={note} onJump={jump} />
           </div>
-          {view.moment !== null ? <MomentCallout description={view.moment.description} onGo={() => navigate(view.moment!.event)} /> : null}
+          {view.moment !== null ? <MomentCallout description={view.moment.description} onGo={() => goTo(view.moment!.event)} /> : null}
           {session !== null && session.events.length > 0 ? (
-            <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} />
+            <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} place={place} />
           ) : (
             <EmptyStates kind={view.empty ?? 'zero-events'} session={session} onFormat={(f) => void loader.rebuild(f)} />
           )}
           <ShortcutsHelp />
         </section>
         <section class="panel drawer" aria-labelledby="drawer-heading">
-          <Drawer view={view.drawer} session={session} headingRef={drawerHeading} onNavigate={navigate} />
+          <Drawer view={view.drawer} session={session} headingRef={drawerHeading} onNavigate={goTo} />
         </section>
         <aside class="side" aria-label="Decision trail and issues">
           <section class="panel" aria-labelledby="trail-heading">
             <h2 id="trail-heading" tabindex={-1}>
               Decision trail
             </h2>
-            <DecisionTrail rows={view.trail} counts={view.trailCounts} onActivate={navigate} />
+            <DecisionTrail rows={view.trail} counts={view.trailCounts} onActivate={goTo} />
           </section>
           <section class="panel" aria-labelledby="issues-heading">
             <h2 id="issues-heading" tabindex={-1}>
               Issues
             </h2>
-            <IssuesList rows={view.issues} onActivate={activateIssue} />
+            <IssuesList rows={view.issues} onActivate={goToIssue} />
           </section>
         </aside>
       </main>
