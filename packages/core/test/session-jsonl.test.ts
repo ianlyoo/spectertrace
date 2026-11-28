@@ -291,3 +291,20 @@ describe('approval session generator', () => {
     expect(sample.some((u) => u.answered && (u.style === 'exact' || u.style === 'prefixed'))).toBe(true);
   });
 });
+
+describe('the basis of every outcome (10.8, 1.11)', () => {
+  it('[1.11] every outcome that the session adapter produces from generated text has a basis in the union, and validates', async () => {
+    const { DECIDER_BASES } = await import('../src/contract/event.js');
+    fc.assert(
+      fc.property(arbSessionText, (text) => {
+        const r = parseSessionJsonl(text, 'g.jsonl');
+        for (const e of r.events) {
+          if (e.kind !== 'permission_outcome') continue;
+          expect(DECIDER_BASES).toContain(e.data.deciderBasis);
+          expect(e.data.deciderBasis === 'ide-option-selected').toBe(e.data.decider === 'user');
+        }
+        expect(validateEvents(r.events)).toEqual([]);
+      }),
+    );
+  });
+});

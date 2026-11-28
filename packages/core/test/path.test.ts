@@ -30,9 +30,10 @@ describe('normalisePath: rewrites (all on)', () => {
     ['a/b//', 'a/b', true],
     ['a/../b', 'b', true],
     ['a/b/../../c', 'c', true],
-    ['../x', '../x', false],
-    ['a/../../x', '../x', false],
-    ['../../x', '../../x', false],
+    ['../x', '/workspace/x', false],
+    ['a/../../x', '/workspace/x', false],
+    ['../../x', '/x', false],
+    ['../../../x', '/x', false],
     ['.hidden', '.hidden', true],
     ['/workspace/project/src/a.ts', 'src/a.ts', true],
     ['/workspace/project//src/./a.ts', 'src/a.ts', true],
@@ -89,7 +90,7 @@ describe('normalisePath: the workspace root is needed for an absolute path', () 
 
   it('[5.18] a relative path needs no root and is inside', () => {
     expect(ok(ALL, 'a/b', null)).toEqual({ path: 'a/b', inside: true });
-    expect(ok(ALL, '../a', null)).toEqual({ path: '../a', inside: false });
+    expect(bad(ALL, '../a', null).code).toBe('no-workspace-root');
   });
 });
 
@@ -104,6 +105,52 @@ describe('normalisePath: paths that need what a request does not carry', () => {
 
   it('[5.1] Windows-style paths are bad-path', () => {
     for (const raw of ['C:\\x', 'c:/x', 'C:', '\\x', '\\\\host\\share']) expect(bad(ALL, raw).code, raw).toBe('bad-path');
+  });
+});
+
+describe('normalisePath: what the probes of 2026-11-23 showed (task 34)', () => {
+  const REAL = policy({ stripTrailingSlash: null, tilde: 'as-given-outside', outsideMatching: 'unrecorded' });
+
+  it('[5.1] a path that leaves the workspace through .. is named as an absolute path next to it, and is outside (CT-PATH-008)', () => {
+    expect(ok(REAL, '../probe-outside.txt')).toEqual({ path: '/workspace/probe-outside.txt', inside: false });
+    expect(ok(REAL, 'docs/../../x/./y')).toEqual({ path: '/workspace/x/y', inside: false });
+  });
+
+  it('[5.18] naming such a path needs the root: without one it is no-workspace-root, and with the option off it is kept as written', () => {
+    expect(bad(REAL, '../x', null).code).toBe('no-workspace-root');
+    expect(ok(policy({ resolveDotDot: false }), '../x', null)).toEqual({ path: '../x', inside: false });
+  });
+
+  it('[5.1] a path that starts with ~ is kept exactly as given, and is outside the workspace (CT-PATH-009, 010)', () => {
+    for (const raw of ['~/kiro-probe-home.txt', '~/a/../b', '~/a//b/', '~', '~user/x']) {
+      expect(ok(REAL, raw, null), raw).toEqual({ path: raw, inside: false });
+      expect(ok(REAL, raw), raw).toEqual({ path: raw, inside: false });
+    }
+  });
+
+  it('[5.1] a ~ in the middle of a path is an ordinary character (CT-PATH-009 is about a leading one)', () => {
+    expect(ok(REAL, 'a/~b')).toEqual({ path: 'a/~b', inside: true });
+  });
+
+  it('[5.18] a path that ends in a slash has no recorded rewrite: it is `unrecorded`, with a reason that names decision P3, and a lone slash is an absolute path as before', () => {
+    for (const raw of ['docs/', 'a/b//', '/workspace/project/src/']) {
+      const r = bad(REAL, raw);
+      expect(r.code, raw).toBe('unrecorded');
+      expect(r.reason, raw).toMatch(/ends in a slash.*decision P3/);
+    }
+    expect(ok(REAL, '/')).toEqual({ path: '/', inside: false });
+    expect(ok(REAL, 'docs/a.txt')).toEqual({ path: 'docs/a.txt', inside: true });
+  });
+
+  it('[5.1] the recorded rewrites together: ./, //, .. inside, absolute inside (CT-PATH-004 to 007)', () => {
+    expect(ok(REAL, './docs/a.txt')).toEqual({ path: 'docs/a.txt', inside: true });
+    expect(ok(REAL, 'docs/../docs/b.txt')).toEqual({ path: 'docs/b.txt', inside: true });
+    expect(ok(REAL, '/workspace/project/docs/c.txt')).toEqual({ path: 'docs/c.txt', inside: true });
+    expect(ok(REAL, 'docs//d.txt')).toEqual({ path: 'docs/d.txt', inside: true });
+  });
+
+  it('[5.1] an absolute path outside the workspace is named as given (CT-PATH-003)', () => {
+    expect(ok(REAL, '/workspace/outside.txt')).toEqual({ path: '/workspace/outside.txt', inside: false });
   });
 });
 
@@ -161,7 +208,8 @@ const arbPolicy: fc.Arbitrary<PathPolicy> = fc.record({
   resolveDotDot: fc.boolean(),
   collapseSeparators: fc.boolean(),
   stripTrailingSlash: fc.boolean(),
-  tilde: fc.constantFrom<'literal' | 'unsupported'>('literal', 'unsupported'),
+  tilde: fc.constantFrom<'literal' | 'unsupported' | 'as-given-outside'>('literal', 'unsupported', 'as-given-outside'),
+  outsideMatching: fc.constantFrom<'as-given' | 'unrecorded'>('as-given', 'unrecorded'),
 });
 const arbRoot = fc.constantFrom<string | null>(null, '', ROOT, '/', '/a', '/a/b', 'rel');
 

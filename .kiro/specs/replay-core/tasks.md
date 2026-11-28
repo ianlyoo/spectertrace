@@ -13,7 +13,7 @@ Numbers like 4.8 are requirement criteria in `requirements.md`. Sections like "d
 7. **Purity.** The purity guard from task 1 stays green. `src/` has no clock, randomness, I/O, `localeCompare` or Node-only API.
 8. **Shrunk counterexamples.** When a property fails, the shrunk input is added as a fixed test in `packages/core/test/regressions/` in the same task (9.11).
 9. **No commits.** The maintainer reviews and commits. One task is a natural commit unit; cite its requirement numbers in the message.
-10. **Blocked tasks.** A task marked 🔒 waits for rows in the Conformance table. Do not start it, and do not fill its values from memory or from the sample files.
+10. **Tasks filled from the table.** Part I turns profile fields into cited values. A task of Part I starts only from rows of `conformance/table.json`; do not fill its values from memory or from the sample files. The probes of 2026-11-23 unblocked them, except for the parts that each task names as open.
 
 ## Order at a glance
 
@@ -29,7 +29,7 @@ Tasks 29a to 29c were added after the first approval (the Autopsy spec needs `li
 | F. Divergence | 23 | `diverge` |
 | G. Sanitizer | 24 to 28 | `sanitize` and the maintainer CLI |
 | H. Close-out | 29, 29a to 29c, 30, 31 | end-to-end, public entry, traceability |
-| I. Blocked | 32 to 40 🔒 | P1 to P8 and the final switch-over |
+| I. Filled from the table | 32 to 40 | P1 to P8 and the final switch-over |
 
 Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess` with `conformance-pending` for `fs_read` and `fs_write`. That is intended (design 7.4 step 5, 8.3). Their logic is fully tested earlier on a synthetic profile that is labelled as not Kiro's.
 
@@ -210,7 +210,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 1.9, 2.1, 3.1, 4.5, 8.1, 9.12_
   - Tests: the integration test above. Property: for any fixture and any prefix of its lines, the whole chain (adapter, validator, timeline) does not throw. Manifest completeness (every file listed, every listed file exists, kind is `synthetic` or `sanitized`).
 
-- [ ] 29a. `lineAt`: the exact source line for a source pointer
+- [x] 29a. `lineAt`: the exact source line for a source pointer
   - Make the line splitting of `readLines` one function, `splitLines`, in `adapters/lines.ts`, used by `readLines` and by the new `adapters/source.ts`. Add `lineAt(text, pointer)` (design 5.6). Export `lineAt`.
   - _Requirements: 10.5, 2.10, 3.10_
   - Tests: unit tests for a leading byte order mark, CRLF, a final line with and without a newline, blank lines (which count), position 0 and 1 for each unit (0 is no line for `line`), out-of-range and non-integer positions, `NaN`, a pointer that is not an object, a missing field. `[10.5]` property against the adapters' own `raw`: for any generated session text and ACP text, for every Event `JSON.parse(lineAt(text, e.source))` equals `e.raw` (negative zero read as 0), and for every rejected record `excerptOf(lineAt(text, r.source))` equals its excerpt. `[10.5]` property: `lineAt` never throws for any text and any value as the pointer (`fc.anything()`), and equals the `readLines` line at every position of any text. The existing line-reader tests still pass unchanged.
@@ -220,7 +220,7 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 10.6_
   - Tests: one unit test for each of the fixtures in `fixtures/synthetic/` (every session file gives `session-jsonl`, every ACP file `acp-stream`, including a stream that starts with diagnostic lines and one that is cut after its first line), empty text, whitespace, a text with no JSON object, a record of both shapes, a record of neither, a session record whose payload type is `runStarted`, more than 20 records where the shape changes after the twentieth. `[10.6]` property: for generated records of both formats (session envelopes with an object payload that has a string type; ACP records of the four run and update types), the format is detected, whatever else is on the lines around them (blank lines, bracketed log lines, junk that does not parse) and whatever the line ending and byte order mark are. `[10.6]` property: `detectFormat` never throws for any text and is the same when the text is read twice.
 
-- [ ] 29c. `DeciderBasis` as a union type
+- [x] 29c. `DeciderBasis` as a union type
   - Define `DeciderBasis` in `contract/event.ts` as the union of the codes the mappers produce (`ide-option-selected`, `no-selection-recorded`, `acp-no-decider-field`; design 4.1), use it as the type of `deciderBasis`, make the validator accept only those values, and export the type. The code for the headless cancellation is added in task 39 together with the rule that produces it.
   - _Requirements: 10.8, 1.8, 1.11_
   - Tests: type tests that `DeciderBasis` is exactly the union and that `PermissionOutcomeData['deciderBasis']` is it; the validator reports each value outside the union (`bad-type` at `data.deciderBasis`); `[1.11]` property: every outcome that any adapter produces from generated text has a basis in the union and the validator accepts it; a compile-only check that the mappers' codes are all in the union.
@@ -235,63 +235,71 @@ Until Part I is done, the public `evaluate` and `diverge` return `cannot-assess`
   - _Requirements: 9.1, 9.11, 9.12_
   - Tests: every test whose title starts with `P-` cites at least one requirement id and the ten properties P-1 to P-10 plus P-11 and P-12 all exist (`[9.1]`); every file in `test/regressions/` has a header naming the property and the original seed (`[9.11]`); no test reads `~/.kiro`, the home directory or the network (searches for `homedir`, `.kiro/sessions`, `fetch(`, `http://`, `https://` in `test/`), and `npm run scan -- --all` exits 0 (`[9.12]`).
 
-## Part I. Blocked on the Conformance table 🔒
+## Part I. Filled from the Conformance table
 
-None of these tasks starts until the named rows are in `conformance/table.json`. Each one turns a `PENDING` profile field into a cited value, adds the rows to the table with their evidence, and makes the replay harness (task 22) cover them. A replay mismatch is reported as a finding about Kiro's behaviour or my reading of it; the row is never edited to fit the code.
+Each task turns a `PENDING` profile field into a cited value, so that the replay harness (task 22) covers its rows. A replay mismatch is reported as a finding about Kiro's behaviour or my reading of it; the row is never edited to fit the code. The probes of 2026-11-23 (design 8.6.1, 8.6.2) added 68 rows and unblocked these tasks, except for the parts that say they stay open. Every probe was headless: where a task claims something for the interactive mode, it says so.
 
-- [ ] 32. 🔒 P7: `permissions.yaml` layout and YAML version
-  - **Blocked on:** `EFFECT` rows that show the file layout Kiro accepts (top-level keys, scope sections, whether `match` may be a string, YAML version).
-  - Change only the top-level reading in `permissions/parse.ts`.
+- [x] 32. P7: `permissions.yaml` layout and YAML version
+  - **Unblocked by:** CT-FILE-001 (scalar `match`), 002 (empty `match`), 008 (bare list), 010 (unknown top-level key), 011 and 012 (anchors and aliases), 013 (unquoted `*`), 014 and 015 (`policies:`).
+  - Change only the top-level reading and the YAML options in `permissions/parse.ts`. A top level that is not a mapping is an error that says Kiro refuses the file (`ParseError.kiroRefuses`, new). An unknown top-level key stays unmodelled content. Anchors and aliases are accepted (Kiro accepts them), bounded: more than 100 aliases is an error; tags stay refused (not probed). `match: []` is a valid rule that applies to every path, like an absent `match` (the key of the rule keeps the two apart). `profile.layout` is filled. Replace the FILE stub of the replay harness for the rows above. Update `tech.md` (aliases are no longer off).
+  - **Stays open:** the YAML version (the rows do not record it).
   - _Requirements: 5.14_
-  - Tests: one parser test per row, named with the row id; the flat-list-only error path from task 18 now reports layouts the rows show as invalid; `[5.14]` the never-throws property still passes.
+  - Tests: one parser test per row, named with the row id; the replay harness covers the FILE rows; `[5.14]` the never-throws property still passes; an alias bomb is refused quickly.
 
-- [ ] 33. 🔒 P8: rejected rules and rule files
-  - **Blocked on:** `EFFECT` rows with `observed.result = 'error'`.
-  - Align the parser and `InvalidRule` handling with what Kiro rejects.
+- [x] 33. P8: rejected rules and rule files
+  - **Unblocked by:** CT-FILE-001, 003, 005, 007, 008, 009, 013 (the file is refused and every call is denied), 004 and 006 (an unknown capability and an unclosed class do not refuse it).
+  - A defect that Kiro refuses the file for (a scalar `match`, an unknown effect, a missing capability, an unknown key in a rule) is now an error of the whole file, with `kiroRefuses`, and gives no rules, as a syntax error does. An unknown capability and an unparseable pattern stay invalid rules: not evaluated, the verdicts say an invalid rule is present. Defects that no row covers stay invalid rules too. `profile.invalidRules` is filled. Requirement 5.13 is amended first (the text of the task is the change).
+  - **Stays open:** the defects that were not probed (a missing effect, a pattern that is not text, `exclude` or `rules` that are not lists, duplicate keys).
   - _Requirements: 5.13_
-  - Tests: one test per row; `[5.13]` property: invalid rules are never used for a verdict.
+  - Tests: one test per row; `[5.13]` property: invalid rules are never used for a verdict, and a refused file has no rules.
 
-- [ ] 34. 🔒 P3: glob dialect and path normalisation
-  - **Blocked on:** `GLOB` and `PATH` rows (`*`, `**`, `?`, `[]`, `{}`, dot-files, case, trailing slash, `~`, relative against workspace root, `..`, separators).
-  - Fill `profile.glob` and `profile.path` with cited rows; implement path normalisation; `fs_*` requests stop returning `conformance-pending` for these questions.
+- [x] 34. P3: glob dialect and path normalisation
+  - **Unblocked by:** CT-GLOB-001 to 026, CT-PATH-001 to 010.
+  - Add the glob option `unanchored` (a pattern with no slash matches at any depth), fill `profile.glob` (case-insensitive, dotfiles matched, braces, classes, `?`, implicit children, trailing slash as children) and `profile.path` (relative to the root, `./`, `..` and `//` resolved, a path above the root named absolute, `~` as given and outside). What no row covers is not guessed: a pattern that uses a backslash escape, `~`, a leading `/` or an empty segment, a request path that ends in a slash, and any rule that could apply to a path outside the workspace give `conformance-pending` naming it. Requests for `fs_*` stop returning `conformance-pending` for the rest. `ConformanceInfo` lists the unverified pattern features.
+  - **Stays open:** the list in 8.6.2 (P3), with the probes that would settle it.
   - _Requirements: 5.2, 5.3, 5.12, 5.15_
-  - Tests: one test per row, named `CT-GLOB-…` or `CT-PATH-…`; the replay harness covers them; P-5, P-6 and P-7 re-run with the real profile.
+  - Tests: one test per row, named `CT-GLOB-…` or `CT-PATH-…`; the replay harness covers them; each unrecorded case gives `conformance-pending`; P-5, P-6 and P-7 re-run.
 
-- [ ] 35. 🔒 P1: no matching rule
-  - **Blocked on:** `NOMATCH` rows, interactive and headless, for `fs_read` and `fs_write`.
-  - Fill `profile.noMatch`.
+- [ ] 35. P1: no matching rule
+  - **Unblocked by:** CT-NOMATCH-001 to 006.
+  - Fill `profile.noMatch`: `fs_read` allows inside and asks outside, `fs_write` asks inside and outside. The same value serves both modes (nothing in the rows depends on the mode: the headless result of an ask is the cancellation).
   - _Requirements: 5.10_
   - Tests: one test per row; `[5.10]` the reason says "no matching rule"; P-6 re-runs.
 
-- [ ] 36. 🔒 P2: scopes
-  - **Blocked on:** `SCOPE` and `PRECEDENCE` rows showing the scope names and whether one scope can override another.
-  - Fill `profile.scopes` with the scope list; if any scope overrides another, change the resolution step in design 7.4 (and amend requirement 5.5 first, with your approval).
+- [ ] 36. P2: scopes
+  - **Unblocked by:** CT-SCOPE-001, 002, CT-PRECEDENCE-001 to 003.
+  - Fill `profile.scopes` (rows only: the value stays `null`, because scope is a label). No scope overrides another in the pairs that the rows show, so 5.4 and 5.5 stand as written and the resolution step of 7.4 does not change.
+  - **Stays open:** the session scope and the scopes that only the documentation names.
   - _Requirements: 5.4, 5.5_
-  - Tests: one test per row; P-5 re-runs with real scope names; the scope-label unit test uses them.
+  - Tests: one test per row; P-5 re-runs with the scope names `user` and `workspace`; the scope-label unit test uses them.
 
-- [ ] 37. 🔒 P5: `evaluate` in headless mode
-  - **Blocked on:** `HEADLESS` rows with effect `evaluate`.
-  - Set `profile.headlessEvaluate` (unchanged, or converted).
-  - _Requirements: 5.6, 5.7_
-  - Tests: one test per row; `[5.7, 5.8]` P-6 re-runs.
+- [ ] 37. P5: `evaluate` in headless mode
+  - **Unblocked by:** CT-HEADLESS-008.
+  - `profile.headlessEvaluate` gets a third value, `skipped`: in a headless run an `evaluate` rule is not active and does not apply. The profile says `skipped`. In the interactive mode `evaluate` is returned as before (not probed). Requirements 5.6, 9.7 and property P-6 are reworded (headless equals interactive for the same rules without their `evaluate` rules, with `ask` replaced by `unanswered`).
+  - **Stays open:** `evaluate` in the IDE.
+  - _Requirements: 5.6, 5.7, 9.7_
+  - Tests: one test per row; `[5.7, 5.8]` P-6 re-runs in its new wording; a skipped rule is not in `alsoMatched` and the reason says that it was skipped.
 
-- [ ] 38. 🔒 P4: tool table rows
-  - **Blocked on:** `CAPMAP` rows for the tool names that appear in the IDE session log and the ACP stream (`nameSource` and name, capability, argument key), including tools with more than one path-like argument.
-  - Fill `profile.tools` (the tool table) from the rows only.
+- [ ] 38. P4: tool table rows
+  - **Unblocked by:** CT-CAPMAP-001 to 018.
+  - Fill `profile.tools` from the capability rows: every row is a table row (the vendor-document rows too, marked by their row id). When two rows name the same tool, they must agree on the capability, and the argument key is the one that a row gives. A tool whose capability is not modelled gives a request with no path (the evaluator says `unsupported-capability` or `shell-deferred`) instead of `missing-argument`. The tools of `unverified` are still `unknown-tool`.
+  - **Stays open:** the capability of `grep_search`, `remote_web_search` and `web_fetch`, the IDE `read_file` argument key, and the four spec tools (the IDE probe PR-19).
   - _Requirements: 5.17_
   - Tests: one test per row; `[5.17]` a tool name that is not in the table is still `cannot-assess` with the name in the reason; `diverge` golden test re-run with real rows.
 
-- [ ] 39. 🔒 P6: headless denial shape and `runError`
-  - **Blocked on:** `HEADLESS` rows that include a recorded ACP stream with a headless denial, and a recorded `runError`.
-  - Map a cancelled request (the shape of CT-HEADLESS-001 to 007: an `interaction_resolved` with outcome `cancelled` and no option) to the decision `cancelled` (a new value of `PermissionOutcomeData.decision`, in the contract and the validator), the decider `unknown` and the new `DeciderBasis` code `acp-cancelled-no-responder`; never `policy` or `user` (3.16). If an explicit `deny` by a rule has a distinctive shape in headless mode (probe PR-08), set the decider to `policy` for it, citing the row; otherwise keep `unknown` and record that in the table. Replace the assumed `runError` fixture (task 9) with the recorded shape, sanitized by the maintainer.
+- [ ] 39. P6: the cancelled outcome and the headless denial
+  - **Unblocked by:** CT-HEADLESS-001 to 008, CT-NOMATCH-002 to 006 (the cancelled request), CT-PRECEDENCE-003, CT-SCOPE-002 (the explicit deny).
+  - Map a cancelled request (an `interaction_resolved` with outcome `cancelled` and no option) to the decision `cancelled` (a new value of `PermissionOutcomeData.decision`, in the contract and the validator), the decider `unknown` and the new `DeciderBasis` code `acp-cancelled-no-responder`; never `policy` or `user` (3.16). The explicit deny has a shape of its own, but it has no permission events at all (a failed tool call with the rule named in its message), so no outcome exists whose decider could be `policy`: the adapter adds nothing, and 3.11 says why.
+  - **Stays blocked:** the recorded `runError`: no probe produced one, so the fixture of task 9 stays the assumed shape (it says so).
   - _Requirements: 3.7, 3.11, 3.16_
-  - Tests: one test per row; `[3.11]` the "never `user` or `policy` without a documented basis" property is updated to allow `policy` only for the recorded explicit-deny shape. `[3.16]` a cancelled outcome has the decision `cancelled`, the decider `unknown` and the new basis code, in the adapter and in the trail (task 13's tests), and the validator accepts only the codes of the union.
+  - Tests: one test per row; `[3.11]` the decider is `policy` for no outcome that an adapter produces. `[3.16]` a cancelled outcome has the decision `cancelled`, the decider `unknown` and the new basis code, in the adapter and in the trail (task 13's tests), and the validator accepts only the codes of the union.
 
-- [ ] 40. 🔒 Switch-over: the public evaluator and `diverge` use the real profile
-  - **Blocked on:** tasks 32 to 39.
-  - Fill `checkedShapes` from the rows (each entry with its versions and rows, design 7.7), so that `conformanceInfo` and `lookupCheckedShape` answer from recorded behaviour. Check that no profile field is `PENDING` for `fs_read` and `fs_write`, remove the `conformance-pending` path for them (it stays for any later capability), and re-run the golden `diverge` test with real rows. Update the open-points section of `requirements.md` and the pending markers in `design.md`.
+- [ ] 40. Switch-over: the public evaluator and `diverge` use the real profile
+  - **Unblocked by:** tasks 32 to 39, for what the rows settle.
+  - Fill `checkedShapes` from the rows (each entry with its versions and rows, design 7.7), so that `conformanceInfo` and `lookupCheckedShape` answer from recorded behaviour: a shape is listed when a rule of that exact shape applied in a row and the request echoed it or its effect was observed, in the CLI, headless. No `fs_read` shape is listed (no row shows an `fs_read` rule applying), and `evaluate` and an empty `match` are not (headless only; one row). Make `DEFAULT_PROFILE` the real profile; what the rows do not settle gives `conformance-pending` (task 34 lists it). Re-run the golden `diverge` test with real rows, and check the Incident (rule A against rule B: the README edit is the first difference; headless turns the `.gitignore` rows of B into `unanswered`). Update the open-points section of `requirements.md` and the pending markers in `design.md`.
+  - **Stays open, and is said in the verdicts' reasons or in `ConformanceInfo.pending`:** the interactive mode (every probe was headless), the unverified pattern features, matching against paths outside the workspace, the session scope.
   - _Requirements: 5.1 to 5.17, 8.1 to 8.8, 9.6, 9.7, 9.8, 9.10_
-  - Tests: the replay harness passes on every row; the profile-citation check passes with no `PENDING` and every checked shape is the shape of a rule in a row it cites; P-5 to P-7, P-10 and P-12 pass with the real profile at `FC_RUNS=1000`; end-to-end test (task 29) updated to expect real effects.
+  - Tests: the replay harness passes on every row; the profile-citation check passes and every checked shape is the shape of a rule in a row it cites; P-5 to P-7, P-10 and P-12 pass with the real profile at `FC_RUNS=1000`; the Incident test; the end-to-end test (task 29) is not built yet, and gets the real effects when it is.
 
 ## Part J. Added after the review of tasks 16 to 21
 

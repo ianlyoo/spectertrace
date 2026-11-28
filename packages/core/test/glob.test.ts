@@ -487,7 +487,8 @@ describe('patternFeatures', () => {
     expect(f('docs/.secret')).toEqual(['dotfile']);
     expect(f('.git/hooks')).toEqual(['dotfile']);
     expect(f('./x')).toEqual(['dot-segment']);
-    expect(f('a/../b')).toEqual(['dot-segment']);
+    expect(f('a/../b')).toEqual(['parent-segment']);
+    expect(f('./a/../b')).toEqual(['dot-segment', 'parent-segment']);
     expect(f('out/')).toEqual(['trailing-slash']);
     expect(f('a//b')).toEqual(['empty-segment']);
   });
@@ -507,7 +508,7 @@ describe('patternFeatures', () => {
   });
 
   it('[5.22] the vocabulary is exactly the documented one, sorted', () => {
-    expect([...PATTERN_FEATURES]).toEqual(['absolute', 'brace', 'class', 'dot-segment', 'dotfile', 'empty-segment', 'escape', 'globstar', 'literal', 'question', 'star', 'tilde', 'trailing-slash']);
+    expect([...PATTERN_FEATURES]).toEqual(['absolute', 'brace', 'class', 'dot-segment', 'dotfile', 'empty-segment', 'escape', 'globstar', 'literal', 'parent-segment', 'question', 'star', 'tilde', 'trailing-slash']);
     expect([...PATTERN_FEATURES]).toEqual([...PATTERN_FEATURES].sort());
   });
 });
@@ -648,7 +649,8 @@ describe('glob: properties', () => {
       const segments = p.split('/');
       if (segments.some((s) => s === '**')) found.add('globstar');
       if (segments.some((s) => s !== '**' && /\*/.test(s))) found.add('star');
-      if (segments.some((s) => s === '.' || s === '..')) found.add('dot-segment');
+      if (segments.some((s) => s === '.')) found.add('dot-segment');
+      if (segments.some((s) => s === '..')) found.add('parent-segment');
       if (segments.some((s) => /^\./.test(s) && s !== '.' && s !== '..')) found.add('dotfile');
       if (/\?/.test(p)) found.add('question');
       if (/\[/.test(p)) found.add('class');
@@ -734,5 +736,109 @@ describe('glob: properties', () => {
     expect(sample.some((p) => p.some((s) => s.kind === 'globstar') && p.some((s) => s.kind === 'pieces'))).toBe(true);
     const paths = fc.sample(arbOraclePath, { numRuns: 100, seed: 3 });
     expect(new Set(paths.map((p) => p.length)).size).toBeGreaterThanOrEqual(4);
+  });
+});
+
+// --- the options that the probes of 2026-11-23 added (task 34) ---
+
+describe('glob: unanchored patterns', () => {
+  const on = withOptions({ unanchored: true, dot: true, implicitChildren: false });
+  const off = withOptions({ unanchored: false, dot: true, implicitChildren: false });
+
+  it('[5.3] a pattern with no slash matches at any depth when unanchored is on, and only at the root when it is off (CT-GLOB-003, 008)', () => {
+    expect(m('*.json', 'g.json', on)).toBe(true);
+    expect(m('*.json', 'sub/h.json', on)).toBe(true);
+    expect(m('*.json', 'a/b/c/h.json', on)).toBe(true);
+    expect(m('*.json', 'sub/h.json', off)).toBe(false);
+    expect(m('*.json', 'g.json', off)).toBe(true);
+  });
+
+  it('[5.3] a pattern with a slash stays anchored at the start of the path, with the option on (CT-GLOB-006, 007)', () => {
+    expect(m('src/*.ts', 'src/a.ts', on)).toBe(true);
+    expect(m('src/*.ts', 'src/sub/b.ts', on)).toBe(false);
+    expect(m('src/*.ts', 'x/src/a.ts', on)).toBe(false);
+    expect(m('docs/*', 'x/docs/a', on)).toBe(false);
+  });
+
+  it('[5.3] a slash anywhere makes it anchored, a trailing one included (CT-GLOB-024, 025)', () => {
+    const children = withOptions({ unanchored: true, dot: true, trailingSlash: 'children' });
+    expect(m('out/', 'out/a.txt', children)).toBe(true);
+    expect(m('out/', 'x/out/a.txt', children)).toBe(false);
+    expect(m('out/', 'outx/a.txt', children)).toBe(false);
+  });
+
+  it('[5.3] a pattern with no slash and no wildcard still matches what is below it, at any depth, when implicit children are on (CT-GLOB-022, 023)', () => {
+    const both = withOptions({ unanchored: true, dot: true, implicitChildren: true });
+    expect(m('build', 'build/a.txt', both)).toBe(true);
+    expect(m('build', 'build/b/c.txt', both)).toBe(true);
+    expect(m('build', 'x/build/c.txt', both)).toBe(true);
+    expect(m('build', 'builder/c.txt', both)).toBe(false);
+    expect(m('build', 'x/y/build', both)).toBe(true);
+  });
+
+  it('[5.3] braces are expanded first, and each alternative is anchored or not by its own slash', () => {
+    expect(m('{a,b}.txt', 'x/b.txt', on)).toBe(true);
+    expect(m('{a,b/c}.txt', 'x/a.txt', on)).toBe(true);
+    expect(m('{a,b/c}.txt', 'x/b/c.txt', on)).toBe(false);
+    expect(m('{a,b/c}.txt', 'b/c.txt', on)).toBe(true);
+  });
+
+  it('[5.3] a double star on its own matches everything, anchored or not', () => {
+    expect(m('**', 'a/b/c', on)).toBe(true);
+    expect(m('**', 'a', on)).toBe(true);
+  });
+
+  it('[5.3] the dot rule still applies where it is on: an unanchored star does not match a dotfile at any depth', () => {
+    const protectedDots = withOptions({ unanchored: true, dot: false, implicitChildren: false });
+    expect(m('*.cfg', 'sub/.hidden.cfg', protectedDots)).toBe(false);
+    expect(m('*.cfg', 'sub/app.cfg', protectedDots)).toBe(true);
+  });
+
+  it('P-G7 [5.3] an unanchored pattern with no slash equals the same pattern after `**/`, anchored, for any path (dots allowed, no implicit children)', () => {
+    const word = fc.constantFrom('a', 'b', 'ab', 'a.b', '.a', 'x');
+    const arbPat = fc.constantFrom('a', 'b*', '*b', 'a?', '[ab]', '*', 'ab', '*.b', '{a,b}', 'x*');
+    const arbPath = fc.array(word, { minLength: 1, maxLength: 5 }).map((s) => s.join('/'));
+    fc.assert(
+      fc.property(arbPat, arbPath, fc.boolean(), (pattern, path, caseSensitive) => {
+        const o = withOptions({ unanchored: true, dot: true, implicitChildren: false, caseSensitive });
+        const anchored = withOptions({ unanchored: false, dot: true, implicitChildren: false, caseSensitive });
+        expect(m(pattern, path, o)).toBe(m(`**/${pattern}`, path, anchored));
+      }),
+    );
+  });
+
+  it('P-G7 [5.3] a pattern with a slash gives the same answer with the option on and off', () => {
+    const arbPat = fc.constantFrom('a/b', 'a/*', '*/b', 'a/**', '**/b', 'a/', '{a,b}/c', 'a/b/');
+    const arbPath = fc.array(fc.constantFrom('a', 'b', 'c'), { minLength: 1, maxLength: 4 }).map((s) => s.join('/'));
+    fc.assert(
+      fc.property(arbPat, arbPath, (pattern, path) => {
+        expect(m(pattern, path, withOptions({ unanchored: true }))).toBe(m(pattern, path, withOptions({ unanchored: false })));
+      }),
+    );
+  });
+});
+
+describe('glob: dot segments in a pattern', () => {
+  const on = withOptions({ dropDotSegments: true, dot: true });
+  const off = withOptions({ dropDotSegments: false, dot: true });
+
+  it('[5.3] a leading ./ is dropped when the option is on, and is a literal dot segment that matches nothing when it is off (CT-GLOB-026)', () => {
+    expect(m('./tmp/**', 'tmp/a.txt', on)).toBe(true);
+    expect(m('./tmp/**', 'tmp/a.txt', off)).toBe(false);
+    expect(m('./tmp/**', 'tmpx/a.txt', on)).toBe(false);
+  });
+
+  it('[5.3] a . segment inside the pattern is dropped too, and a .. segment is not', () => {
+    expect(m('a/./b', 'a/b', on)).toBe(true);
+    expect(m('a/../b', 'b', on)).toBe(false);
+    expect(m('.hidden', '.hidden', on)).toBe(true);
+    expect(m('./.hidden', '.hidden', on)).toBe(true);
+  });
+
+  it('[5.3] a pattern that is only a dot segment names the workspace folder: with children on it matches what is below, without it nothing', () => {
+    const kids = withOptions({ dropDotSegments: true, dot: true, implicitChildren: true });
+    expect(m('.', 'a/b', kids)).toBe(true);
+    expect(m('./', 'a/b', withOptions({ dropDotSegments: true, dot: true, trailingSlash: 'children' }))).toBe(true);
+    expect(m('.', 'a/b', withOptions({ dropDotSegments: true, dot: true, implicitChildren: false }))).toBe(false);
   });
 });

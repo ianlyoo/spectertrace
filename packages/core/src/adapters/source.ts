@@ -1,5 +1,6 @@
-// Source helpers for the apps (design 5.6; requirements 10.5, 10.6). `detectFormat` is here; `lineAt` joins it in task 29a.
+// Source helpers for the apps (design 5.6; requirements 10.5, 10.6). `lineAt` and `detectFormat`.
 
+import type { SourcePointer } from '../contract/source.js';
 import { MAX_LINE_LENGTH, splitLines } from './lines.js';
 
 export type Format = 'session-jsonl' | 'acp-stream' | 'unknown';
@@ -52,5 +53,27 @@ export function detectFormat(text: string): Format {
     return session && !acp ? 'session-jsonl' : acp && !session ? 'acp-stream' : 'unknown';
   } catch {
     return 'unknown';
+  }
+}
+
+const field = (o: object, key: string): unknown => (Object.hasOwn(o, key) ? (o as Record<string, unknown>)[key] : undefined);
+
+// The full text of the source line that a source pointer names, split as the readers split (a leading byte order mark
+// removed, lines end at `\n`, one `\r` before it removed, no empty segment after a final newline). Numbering is from 1 for
+// the unit `line` and from 0 for `stream-index`. `null` when the pointer is not a well-formed pointer or names no line.
+// The label of the pointer is not checked: the caller passes the text that the label names. Never throws.
+export function lineAt(text: string, pointer: SourcePointer): string | null {
+  try {
+    if (typeof text !== 'string' || typeof pointer !== 'object' || pointer === null) return null;
+    const unit = field(pointer, 'unit');
+    const position = field(pointer, 'position');
+    if (typeof field(pointer, 'label') !== 'string' || (unit !== 'line' && unit !== 'stream-index')) return null;
+    if (typeof position !== 'number' || !Number.isSafeInteger(position)) return null;
+    const index = unit === 'line' ? position - 1 : position;
+    if (index < 0) return null;
+    const lines = splitLines(text);
+    return index < lines.length ? (lines[index] as string) : null;
+  } catch {
+    return null;
   }
 }

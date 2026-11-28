@@ -16,7 +16,8 @@ export interface Rule {
   readonly scope: string;
   readonly capability: string;
   // Glob patterns. `null` means the field is absent: in every recorded row such a rule applied to every path tried
-  // (CT-HEADLESS-001 to 004). It is not the same as an empty list, which has no recorded meaning and is not a Rule.
+  // (CT-HEADLESS-001 to 004). An empty list applied to every path tried too (CT-FILE-002). The two have different keys,
+  // because they are different texts of a file.
   readonly match: readonly string[] | null;
   // Glob patterns; empty when absent.
   readonly exclude: readonly string[];

@@ -26,6 +26,12 @@ describe('formatRules: fixed outputs', () => {
     );
   });
 
+  it('[5.23] an empty match list is written as an empty list, and an absent match is not written', () => {
+    expect(formatRules([rule({ match: [] })])).toBe('rules:\n  - capability: fs_write\n    match: []\n    effect: ask\n');
+    const back = parsePermissions(formatRules([rule({ match: [] }), rule({ match: null })]), 'user').ruleSet.rules;
+    expect(back.map((r) => r.match)).toEqual([[], null]);
+  });
+
   it('[5.23] the order of the patterns and of the rules is kept as given', () => {
     const text = formatRules([rule({ match: ['b', 'a'] }), rule({ capability: 'fs_read', match: ['z'] })]);
     expect(text.indexOf('- b')).toBeLessThan(text.indexOf('- a'));
@@ -82,7 +88,7 @@ describe('formatRules: fixed outputs', () => {
   });
 
   it('[5.23] a rule that is not valid is written as given and read back as invalid', () => {
-    const parsed = parsePermissions(formatRules([rule({ match: ['['] }), rule({ match: [] })]), 'user');
+    const parsed = parsePermissions(formatRules([rule({ match: ['['] }), rule({ match: [''] })]), 'user');
     expect(parsed.ruleSet.rules).toEqual([]);
     expect(parsed.ruleSet.invalid).toHaveLength(2);
   });
@@ -109,7 +115,7 @@ const arbPatternText: fc.Arbitrary<string> = fc
 const arbValidRule: fc.Arbitrary<Rule> = fc.record({
   scope: fc.constant('user'),
   capability: fc.constantFrom('fs_read', 'fs_write'),
-  match: fc.option(fc.array(arbPatternText, { minLength: 1, maxLength: 4 }), { nil: null }),
+  match: fc.option(fc.array(arbPatternText, { minLength: 0, maxLength: 4 }), { nil: null }),
   exclude: fc.array(arbPatternText, { maxLength: 3 }),
   effect: fc.constantFrom(...EFFECTS),
   position: fc.record({ line: fc.integer({ min: 1, max: 50 }) }),

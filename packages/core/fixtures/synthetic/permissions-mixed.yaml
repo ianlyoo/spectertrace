@@ -13,9 +13,6 @@ rules:
     effect: allow
   - capability: all
     effect: deny
-  - capability: fs_read
-    match: "secrets"
-    effect: ask
   - capability: fs_destroy
     effect: deny
   - capability: fs_write
@@ -24,14 +21,6 @@ rules:
   - capability: fs_write
     match: ["[bad"]
     effect: ask
-  - capability: fs_write
-    effect: block
-  - match: ["x"]
-    effect: ask
-  - capability: fs_write
-    match: ["a"]
-    effect: ask
-    note: hello
   - capability: fs_write
     match: [1, "ok"]
     effect: ask

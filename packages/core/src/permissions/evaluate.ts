@@ -4,11 +4,12 @@
 // file, no clock and no network, and it never throws, whatever it is given. When it cannot say, it says so with a code
 // and a reason, and never with a guess.
 
-import { matchGlob, parseGlob } from './glob.js';
+import { matchGlob, parseGlob, patternFeatures } from './glob.js';
+import type { PatternFeature } from './glob.js';
 import type { Glob, GlobOptions } from './glob.js';
 import { normalisePath } from './path.js';
 import { DEFAULT_PROFILE, PENDING, pendingReason } from './profile.js';
-import type { ConformanceProfile, DecisionField } from './profile.js';
+import type { ConformanceProfile, DecisionField, PathPolicy } from './profile.js';
 import { ruleKey } from './rules.js';
 import type { Effect, Mode, Rule, RuleRef, RuleSet } from './rules.js';
 import { readShapeInput } from './shape.js';
@@ -157,11 +158,14 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
 
   // Step 5: the path to match, and whether it is inside the workspace.
   const normalised = normalisePath(profile.path.value, read.path, read.workspaceRoot);
-  if (!normalised.ok) return cannot(normalised.code, normalised.reason, flags);
+  if (!normalised.ok) return cannot(normalised.code === 'unrecorded' ? 'conformance-pending' : normalised.code, normalised.reason, flags);
 
-  // Step 6: the rules that apply.
+  // Step 6: the rules that apply. First what no row covers (task 34): a rule of this capability that could apply to a path
+  // outside the workspace, or that has a pattern that uses an unverified feature, makes the verdict unknown.
   const rules = readRules(ruleSet);
   if (typeof rules === 'string') return cannot('bad-request', rules, flags);
+  const unrecorded = unrecordedCase(profile.path.value, profile.unverifiedFeatures, normalised.inside, rules.filter((e) => e.rule.capability === read.capability));
+  if (unrecorded !== null) return cannot('conformance-pending', unrecorded, flags);
   const applicable: Applicable[] = [];
   for (const entry of rules) {
     if (entry.rule.capability !== read.capability) continue;
@@ -225,6 +229,30 @@ function readRules(ruleSet: RuleSet): Applicable[] | string {
   return [...byKey.values()].sort((x, y) => (x.ref.key < y.ref.key ? -1 : x.ref.key > y.ref.key ? 1 : 0));
 }
 
+const FEATURE_TEXT: Readonly<Partial<Record<PatternFeature, string>>> = {
+  absolute: 'starts with a slash',
+  tilde: 'starts with ~',
+  escape: 'uses a backslash',
+  'empty-segment': 'has an empty segment (a doubled slash)',
+  'parent-segment': 'has a .. segment',
+};
+
+// A reason for a verdict that waits for a case that no Conformance row covers, or null. The rules are the ones of the
+// Request's capability, sorted by key, and the patterns of a rule are sorted too, so the reason does not depend on order.
+function unrecordedCase(policy: PathPolicy, unverified: readonly PatternFeature[], inside: boolean, candidates: readonly Applicable[]): string | null {
+  if (candidates.length === 0) return null;
+  if (!inside && policy.outsideMatching === 'unrecorded') {
+    return 'a rule of this capability could apply to a path outside the workspace, and no Conformance row shows whether or how a pattern matches such a path (decision P3)';
+  }
+  for (const { rule } of candidates) {
+    for (const pattern of [...new Set([...(rule.match ?? []), ...rule.exclude])].sort()) {
+      const found = patternFeatures(pattern).find((f) => unverified.includes(f));
+      if (found !== undefined) return `the pattern "${pattern}" ${FEATURE_TEXT[found] ?? `uses ${found}`}, and no Conformance row shows how Kiro matches such a pattern (decision P3)`;
+    }
+  }
+  return null;
+}
+
 type Undecided = { readonly code: 'glob-budget' | 'bad-request'; readonly reason: string };
 
 // One pattern against the path: true, false, or why the answer cannot be given. An over-budget match is never "no match".
@@ -251,7 +279,8 @@ function anyMatches(patterns: readonly string[], path: string, options: GlobOpti
 // 5.3: the capability is already equal. The rule applies when its match is absent or some match glob matches, and no
 // exclude glob matches.
 function ruleApplies(rule: Rule, path: string, options: GlobOptions): boolean | Undecided {
-  if (rule.match !== null) {
+  // An absent match and an empty list both apply to every path (CT-HEADLESS-001, CT-FILE-002).
+  if (rule.match !== null && rule.match.length > 0) {
     const m = anyMatches(rule.match, path, options);
     if (m !== true) return m;
   }

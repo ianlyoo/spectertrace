@@ -9,7 +9,8 @@
 
 import type { PathPolicy } from './profile.js';
 
-export type PathCode = 'no-workspace-root' | 'bad-path';
+// `unrecorded`: no Conformance row shows what Kiro does with this path (the evaluator says `conformance-pending`).
+export type PathCode = 'no-workspace-root' | 'bad-path' | 'unrecorded';
 
 export type NormalisedPath =
   | {
@@ -68,10 +69,15 @@ function rewritten(raw: string, absolute: boolean, policy: PathPolicy): string[]
 }
 
 export function normalisePath(policy: PathPolicy, raw: string, workspaceRoot: string | null): NormalisedPath {
-  if (policy.tilde === 'unsupported' && raw.startsWith('~')) {
-    return failure('bad-path', 'the path starts with "~", which needs a home folder that the request does not carry');
+  if (raw.startsWith('~')) {
+    if (policy.tilde === 'unsupported') return failure('bad-path', 'the path starts with "~", which needs a home folder that the request does not carry');
+    // Kiro names such a path as it was given and does not count it as inside the workspace (CT-PATH-009).
+    if (policy.tilde === 'as-given-outside') return { ok: true, path: raw, inside: false };
   }
   if (WINDOWS_STYLE.test(raw)) return failure('bad-path', 'the path is written in Windows style, which is not modelled');
+  if (policy.stripTrailingSlash === null && raw.length > 1 && raw.endsWith('/')) {
+    return failure('unrecorded', 'the path ends in a slash, and no Conformance row shows what Kiro does with that (decision P3)');
+  }
 
   const absolute = raw.startsWith('/');
   const root = workspaceRoot === null || workspaceRoot === '' ? null : workspaceRoot;
@@ -90,7 +96,14 @@ export function normalisePath(policy: PathPolicy, raw: string, workspaceRoot: st
     const pathSegments = resolved(raw.split('/'), false);
     inside = pathSegments.length >= rootSegments.length && rootSegments.every((s, i) => pathSegments[i] === s);
   } else {
-    inside = resolved(raw.split('/'), true)[0] !== '..';
+    const relative = resolved(raw.split('/'), true);
+    inside = relative[0] !== '..';
+    if (!inside && policy.resolveDotDot) {
+      // Kiro names a path that leaves the workspace through .. as an absolute path (CT-PATH-008).
+      if (root === null) return failure('no-workspace-root', 'the path leaves the workspace and the request has no workspace root to name it from');
+      const named = resolved([...resolved(root.split('/'), false), ...raw.split('/')], false);
+      return { ok: true, path: `/${named.join('/')}`, inside: false };
+    }
   }
 
   const kept = rewritten(raw, absolute, policy);

@@ -245,6 +245,16 @@ describe('validateEvents: one test per violation code', () => {
     const d = log();
     (d[4] as Loose)['data'].decider = 'robot';
     expectViolations(d, [{ order: 4, field: 'data.decider', code: 'bad-type' }]);
+    for (const bad of ['', 'because', 'IDE-OPTION-SELECTED', 5, null, ['acp-no-decider-field']]) {
+      const e = log();
+      (e[4] as Loose)['data'].deciderBasis = bad;
+      expectViolations(e, [{ order: 4, field: 'data.deciderBasis', code: 'bad-type' }]);
+    }
+    for (const good of ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field']) {
+      const e = log();
+      (e[4] as Loose)['data'].deciderBasis = good;
+      expect(validateEvents(e), good).toEqual([]);
+    }
     const f = log();
     (f[3] as Loose)['data'].options = 'none';
     expectViolations(f, [{ order: 3, field: 'data.options', code: 'bad-type' }]);

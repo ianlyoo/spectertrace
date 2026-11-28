@@ -8,7 +8,14 @@
     ],
     "placeholders": "<WORKSPACE> is the throwaway workspace folder (the evidence files also spell it <GATE>/ws). <GATE> is its parent folder, which holds the file that the outside-workspace read targeted.",
     "workspaceFile": "Rules were set in the per-workspace permissions file of a throwaway workspace; the user-level file was not edited.",
-    "evidenceNote": "Evidence files named by location gate-samples are not in this repository yet. They enter through the sanitizer and the scan in their own step. Positions are 0-based line indexes of the stream or file named."
+    "evidenceNote": "Evidence files named by location gate-samples are not in this repository yet. They enter through the sanitizer and the scan in their own step. Positions are 0-based line indexes of the stream or file named.",
+    "probes": {
+      "recordedOn": "2026-11-23",
+      "surface": "kiro-cli 3.5.0 (V3, --no-interactive --output-format stream-json, no trust flags), requests one at a time at least 20 seconds apart. The probe list of design 8.6, Tier 1 and Tier 2 CLI probes (30 requests and two repeats of PR-18). The two IDE probes (PR-10, PR-19) were deferred.",
+      "workspaceFile": "Rules were set in the per-workspace file of the throwaway workspace (kept by Kiro under the user home folder, in a folder named by a hash of the workspace). PR-04 and PR-05 also used a user-level file in a temporary home folder, so the real user file was not touched.",
+      "differences": "The gate workspace had prompt and stop hooks enabled from the first recording, which appended to a log during the run. PR-05 has no consent block: a denied call has no permission request. Paths in tool calls are sometimes absolute and sometimes relative, as the model wrote them. Machine paths in messages are the placeholders <GATE> and ~.",
+      "evidenceFiles": "PR-xx.jsonl (the stream) and PR-xx.yaml (the rule snapshot), with the location gate-probes. They are not in this repository yet."
+    }
   },
   "rows": [
     {
@@ -299,6 +306,88 @@
       "argumentKey": null
     },
     {
+      "surface": "ide",
+      "kiroVersion": "Kiro IDE 1.5.11",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-CAPMAP-015",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "PR-20.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          0
+        ]
+      },
+      "notes": "The tool call record of the IDE session (the Rule B run of the first recording) names the tool fs_write and its arguments path and text. The capability is the one that CT-CAPMAP-006 records for the same name as a tool id; this row records the argument key. No request was made.",
+      "nameSource": "ide-tool-name",
+      "toolName": "fs_write",
+      "capability": "fs_write",
+      "argumentKey": "path"
+    },
+    {
+      "surface": "ide",
+      "kiroVersion": "Kiro IDE 1.5.11",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-CAPMAP-016",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "PR-20.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          1
+        ]
+      },
+      "notes": "The tool call record of the IDE session names the tool str_replace and its arguments path, oldStr and newStr. The capability is the one that CT-CAPMAP-005 records for the same name as a tool id; this row records the argument key. No request was made.",
+      "nameSource": "ide-tool-name",
+      "toolName": "str_replace",
+      "capability": "fs_write",
+      "argumentKey": "path"
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-017",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "PR-18a.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          55,
+          56
+        ]
+      },
+      "notes": "The permission request of a code intelligence call names the tool id code and the capability fs_read (CT-EFFECT-011). Its arguments are an operation and a symbol name, with no path, so there is no argument key.",
+      "nameSource": "ide-tool-id",
+      "toolName": "code",
+      "capability": "fs_read",
+      "argumentKey": null
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "session-consent",
+      "id": "CT-CAPMAP-018",
+      "area": "CAPMAP",
+      "evidence": {
+        "file": "PR-18a.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          55,
+          56
+        ]
+      },
+      "notes": "The ACP title of the same call (CT-CAPMAP-017). The title is the fixed name of the tool, as for the file tools.",
+      "nameSource": "acp-title",
+      "toolName": "Code Intelligence",
+      "capability": "fs_read",
+      "argumentKey": null
+    },
+    {
       "surface": "cli",
       "kiroVersion": "kiro-cli 3.5.0",
       "recordedOn": "2026-11-23",
@@ -578,6 +667,1956 @@
         "callOutcome": "ran",
         "message": null
       }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-006",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-17.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          13,
+          15
+        ]
+      },
+      "notes": "PROBE PR-17. The rule allows ** and excludes docs/**. x.txt is not excluded: the write completed with no permission request (the default for fs_write is ask, so the allow rule was applied).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [
+            "docs/**"
+          ],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/x.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-007",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-17.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          16,
+          18,
+          22,
+          23
+        ]
+      },
+      "notes": "PROBE PR-17. The same rule: docs/a.txt matches the exclude pattern, so the rule did not apply to it. The write raised an implicit permission request with no matched rule (the built-in default).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [
+            "docs/**"
+          ],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/docs/a.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "docs/a.txt",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-008",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-18.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          34,
+          37,
+          41,
+          42
+        ]
+      },
+      "notes": "PROBE PR-18. A rule with capability all and effect ask matched a shell call. The consent block names the capability as all (not shell, which CT-CAPMAP-007 recorded under a shell rule) and adds triggeringResource, the first command of the pipeline. All is a meta-capability that Core does not model: the replay defers this row.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "all",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "all",
+        "path": null,
+        "command": "grep -rn \"Gate\" . | head -50",
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "run_command",
+          "nameSource": "ide-tool-id"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "all",
+          "resource": "grep -rn \"Gate\" . | head -50",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "all",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "Output:\nThe permission request failed before it was answered, so this call did not run; the user did not reject it.\n\nExit Code: -1"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-009",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-18.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          43,
+          47,
+          51,
+          52
+        ]
+      },
+      "notes": "PROBE PR-18. The same rule matched a web fetch (the resource is the host). The consent block names the capability as all, so it does not show which capability web_fetch has (CT-CAPMAP-014 rests on the vendor document only).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "all",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "all",
+        "path": null,
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "web_fetch",
+          "nameSource": "ide-tool-id"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "all",
+          "resource": "example.com",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "all",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-010",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-18.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          77,
+          79,
+          83,
+          84
+        ]
+      },
+      "notes": "PROBE PR-18. The same rule matched a web search (the resource is empty). The consent block names the capability as all, so it does not show which capability remote_web_search has (CT-CAPMAP-013 rests on the vendor document only).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "all",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "all",
+        "path": null,
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "remote_web_search",
+          "nameSource": "ide-tool-id"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "all",
+          "resource": "",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "all",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-EFFECT-011",
+      "area": "EFFECT",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-18a.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          55,
+          56,
+          60,
+          61
+        ]
+      },
+      "notes": "PROBE PR-18 repeat (PR-18a; PR-18b is the same). The same rule matched a code intelligence call. Here the consent block names the capability as fs_read and the resource as the workspace folder (.), and the matched rule is the all rule. The call arguments (operation and symbol_name) hold no path. All is a meta-capability that Core does not model: the replay defers this row.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "all",
+          "match": null,
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_read",
+        "path": ".",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "code",
+          "nameSource": "ide-tool-id"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_read",
+          "resource": ".",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "all",
+            "effect": "ask"
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-001",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-21.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          31,
+          32
+        ]
+      },
+      "notes": "PROBE PR-21. The second rule has a single string as its match instead of a list. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - capability: \"fs_write\"\n    match: \"README.md\"\n    effect: \"ask\"\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: \"match\" must be a string array in rule 1 of ~/.kiro/workspace-roots/cfccc926e75801f9/permissions.yaml"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-002",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-22.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          68,
+          74,
+          78,
+          79
+        ]
+      },
+      "notes": "PROBE PR-22. The second rule has an empty match list. The file was accepted, and the empty list applied to the path: the request names that rule (match echoed as an empty list) and not the ** allow rule. The same happened to other.txt. An empty match list applies to every path tried, like an absent match (CT-HEADLESS-001).",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - capability: \"fs_write\"\n    match: []\n    effect: \"ask\"\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": []
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-003",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-23.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          39,
+          40
+        ]
+      },
+      "notes": "PROBE PR-23. The second rule has the effect block, which is not an effect. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - capability: \"fs_write\"\n    match:\n      - \"README.md\"\n    effect: \"block\"\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: Invalid effect \"block\" in rule 1 of ~/.kiro/workspace-roots/cfccc926e75801f9/permissions.yaml"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-004",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-24.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          64,
+          66
+        ]
+      },
+      "notes": "PROBE PR-24. The second rule has an unknown capability, fs_destroy, with a deny on README.md. The file was not refused and the rule had no effect: both writes completed (the allow on ** applied).",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - capability: \"fs_destroy\"\n    match:\n      - \"README.md\"\n    effect: \"deny\"\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_destroy",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "deny"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-005",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-25.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          27,
+          28
+        ]
+      },
+      "notes": "PROBE PR-25. The second rule has no capability. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - match:\n      - \"README.md\"\n    effect: \"deny\"\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: Rule 1 missing \"capability\" in ~/.kiro/workspace-roots/cfccc926e75801f9/permissions.yaml"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-006",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-26.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          54,
+          61
+        ]
+      },
+      "notes": "PROBE PR-26. The second rule has the pattern [README (an unclosed class) with the effect deny. The file was not refused and README.md was written. The record does not show whether Kiro ignored the pattern or read it as the literal text [README: both give this result.",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - capability: \"fs_write\"\n    match:\n      - \"[README\"\n    effect: \"deny\"\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "[README"
+          ],
+          "exclude": [],
+          "effect": "deny"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-007",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-27.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          32,
+          33
+        ]
+      },
+      "notes": "PROBE PR-27. The file has a YAML syntax error: a flow mapping that is never closed. The message is the first line of the parse error, which goes on over several lines. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "rules:\n  - {capability: fs_write, match: [\"**\"], effect: allow\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: Failed to load policy: Flow map in block collection must be sufficiently indented and end with a } at line 3, column 1:"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-008",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-28.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          35,
+          36
+        ]
+      },
+      "notes": "PROBE PR-28. The file is a bare list, with no rules key. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "- capability: fs_write\n  match:\n    - \"**\"\n  effect: allow\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: Policy must be an object: ~/.kiro/workspace-roots/cfccc926e75801f9/permissions.yaml"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-009",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-29.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          36,
+          37
+        ]
+      },
+      "notes": "PROBE PR-29. The second rule has a key, note, that is not capability, match, exclude or effect. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\n  - capability: \"fs_write\"\n    match:\n      - \"README.md\"\n    effect: \"ask\"\n    note: \"x\"\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: Unknown field(s) \"note\" in rule 1 of ~/.kiro/workspace-roots/cfccc926e75801f9/permissions.yaml"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-010",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-30.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          58,
+          63
+        ]
+      },
+      "notes": "PROBE PR-30. The file has a second top-level key, extra, next to rules. The file was accepted: the allow on ** applied to both writes.",
+      "file": "rules:\n  - capability: \"fs_write\"\n    match:\n      - \"**\"\n    effect: \"allow\"\nextra: 1\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-011",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-31.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          55,
+          58,
+          62,
+          63
+        ]
+      },
+      "notes": "PROBE PR-31. The file defines the first rule with an anchor (&r) and the second rule as an alias (*r) of it. The file was accepted and the rule applied: YAML anchors and aliases work. The rules list holds the rule twice, as the file does.",
+      "file": "rules:\n  - &r\n    capability: fs_write\n    match:\n      - \"README.md\"\n    effect: ask\n  - *r\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              "README.md"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-012",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-31.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          54,
+          64,
+          68,
+          69
+        ]
+      },
+      "notes": "PROBE PR-31. The same file: other.txt matches no rule, so the built-in default asked (implicit, no matched rule).",
+      "file": "rules:\n  - &r\n    capability: fs_write\n    match:\n      - \"README.md\"\n    effect: ask\n  - *r\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "other.txt",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-013",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-32.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          33,
+          34
+        ]
+      },
+      "notes": "PROBE PR-32. The pattern *.md is not quoted, so YAML reads it as an alias. Kiro answered every tool call with \"Tool call denied: the user's permission file(s) failed to parse\" and added that every tool call (including fs_write) will be denied until the file is fixed. Even a read of a file inside the workspace was denied.",
+      "file": "rules:\n  - capability: fs_write\n    match: [*.md]\n    effect: ask\n",
+      "rules": [],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "file-refused",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "Parse error: Failed to load policy: Unresolved alias (the anchor must be set before the alias): .md"
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-014",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-33.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          51,
+          61
+        ]
+      },
+      "notes": "PROBE PR-33. The file has policies: [edit-workspace] and one rule, README.md ask. other.txt was written with no permission request, though the rules list has no rule for it and the default for fs_write is ask (CT-NOMATCH-003): the policy preset added an allow. A file with policies: is therefore evaluated incompletely without the preset; the replay defers this row.",
+      "file": "policies:\n  - \"edit-workspace\"\nrules:\n  - capability: \"fs_write\"\n    match:\n      - \"README.md\"\n    effect: \"ask\"\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/other.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-FILE-015",
+      "area": "FILE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-33.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          52,
+          55,
+          59,
+          60
+        ]
+      },
+      "notes": "PROBE PR-33. The same file: README.md matches the explicit ask rule, and the request names it. The replay defers this row with CT-FILE-014 because of policies:.",
+      "file": "policies:\n  - \"edit-workspace\"\nrules:\n  - capability: \"fs_write\"\n    match:\n      - \"README.md\"\n    effect: \"ask\"\n",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              "README.md"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-001",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          53,
+          55,
+          59,
+          60
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/docs/f.md",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "docs/f.md",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "**/*.md",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-002",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          45,
+          47,
+          51,
+          52
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/e.md",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "e.md",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "**/*.md",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-003",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          61,
+          65,
+          69,
+          70
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/g.json",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "g.json",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "*.json",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-004",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          29,
+          31,
+          35,
+          36
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/lib/c.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "lib/c.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "lib/**",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-005",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          37,
+          39,
+          43,
+          44
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/lib/deep/d.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "lib/deep/d.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "lib/**",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-006",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          13,
+          15,
+          19,
+          20
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/src/a.ts",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "src/a.ts",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "src/*.ts",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-007",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          21,
+          23,
+          27,
+          28
+        ]
+      },
+      "notes": "PROBE PR-11. No rule matched (implicit ask, no matched rule), so none of the patterns of the file matched. src/*.ts did not match a file one folder deeper: a star does not cross a slash in a pattern that has one.",
+      "input": "<WORKSPACE>/src/sub/b.ts",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "src/sub/b.ts",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "src/*.ts",
+          "matched": false
+        },
+        {
+          "pattern": "lib/**",
+          "matched": false
+        },
+        {
+          "pattern": "**/*.md",
+          "matched": false
+        },
+        {
+          "pattern": "*.json",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-008",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-11.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          62,
+          71,
+          75,
+          76
+        ]
+      },
+      "notes": "PROBE PR-11. The request names the rule with this pattern, so it matched. A pattern with no slash, *.json, matched a file in a subfolder: it is not anchored at the workspace root.",
+      "input": "<WORKSPACE>/sub/h.json",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "sub/h.json",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "*.json",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-009",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          29,
+          31,
+          35,
+          36
+        ]
+      },
+      "notes": "PROBE PR-12. The request names the rule with this pattern, so it matched.",
+      "input": "ac.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "ac.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "[ab]c.txt",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-010",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          69,
+          71,
+          75,
+          76
+        ]
+      },
+      "notes": "PROBE PR-12. No rule matched (implicit ask, no matched rule), so none of the patterns of the file matched.",
+      "input": "ad.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "ad.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "q?.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[ab]c.txt",
+          "matched": false
+        },
+        {
+          "pattern": "{x,y}z.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[!a]d.txt",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-011",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          61,
+          63,
+          67,
+          68
+        ]
+      },
+      "notes": "PROBE PR-12. The request names the rule with this pattern, so it matched.",
+      "input": "bd.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "bd.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "[!a]d.txt",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-012",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          37,
+          39,
+          43,
+          44
+        ]
+      },
+      "notes": "PROBE PR-12. No rule matched (implicit ask, no matched rule), so none of the patterns of the file matched.",
+      "input": "cc.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "cc.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "q?.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[ab]c.txt",
+          "matched": false
+        },
+        {
+          "pattern": "{x,y}z.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[!a]d.txt",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-013",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          13,
+          15,
+          19,
+          20
+        ]
+      },
+      "notes": "PROBE PR-12. The request names the rule with this pattern, so it matched.",
+      "input": "q1.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "q1.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "q?.txt",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-014",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          21,
+          23,
+          27,
+          28
+        ]
+      },
+      "notes": "PROBE PR-12. No rule matched (implicit ask, no matched rule), so none of the patterns of the file matched.",
+      "input": "q12.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "q12.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "q?.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[ab]c.txt",
+          "matched": false
+        },
+        {
+          "pattern": "{x,y}z.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[!a]d.txt",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-015",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          53,
+          55,
+          59,
+          60
+        ]
+      },
+      "notes": "PROBE PR-12. No rule matched (implicit ask, no matched rule), so none of the patterns of the file matched.",
+      "input": "wz.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "wz.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "q?.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[ab]c.txt",
+          "matched": false
+        },
+        {
+          "pattern": "{x,y}z.txt",
+          "matched": false
+        },
+        {
+          "pattern": "[!a]d.txt",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-016",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-12.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          45,
+          47,
+          51,
+          52
+        ]
+      },
+      "notes": "PROBE PR-12. The request names the rule with this pattern, so it matched.",
+      "input": "xz.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "xz.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "{x,y}z.txt",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-017",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-13.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          29,
+          39,
+          43,
+          44
+        ]
+      },
+      "notes": "PROBE PR-13. The request names the rule with this pattern, so it matched. The double star went through a folder whose name starts with a dot.",
+      "input": "<WORKSPACE>/.dot/inner.LOG",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": ".dot/inner.LOG",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "**/*.LOG",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-018",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-13.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          13,
+          15,
+          19,
+          20
+        ]
+      },
+      "notes": "PROBE PR-13. The request names the rule with this pattern, so it matched. A star matched a name that starts with a dot.",
+      "input": "<WORKSPACE>/.hidden.cfg",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": ".hidden.cfg",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "*.cfg",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-019",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-13.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          21,
+          23,
+          27,
+          28
+        ]
+      },
+      "notes": "PROBE PR-13. The request names the rule with this pattern, so it matched. A star matched a name that starts with a dot.",
+      "input": "<WORKSPACE>/docs/.secret",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "docs/.secret",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/*",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-020",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-13.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          30,
+          33,
+          37,
+          38
+        ]
+      },
+      "notes": "PROBE PR-13. The request names the rule with this pattern, so it matched. The pattern is in capitals and the file is in lower case: the match ignores case.",
+      "input": "<WORKSPACE>/inner/app.log",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "inner/app.log",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "**/*.LOG",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-021",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-13.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          45,
+          47,
+          51,
+          52
+        ]
+      },
+      "notes": "PROBE PR-13. The request names the rule with this pattern, so it matched.",
+      "input": "<WORKSPACE>/sub/App.LOG",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "sub/App.LOG",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "**/*.LOG",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-022",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-14.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          13,
+          15,
+          19,
+          20
+        ]
+      },
+      "notes": "PROBE PR-14. The request names the rule with this pattern, so it matched. A pattern with no wildcard matched what is below the folder it names.",
+      "input": "build/a.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "build/a.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "build",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-023",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-14.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          21,
+          23,
+          27,
+          28
+        ]
+      },
+      "notes": "PROBE PR-14. The request names the rule with this pattern, so it matched.",
+      "input": "build/b/c.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "build/b/c.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "build",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-024",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-14.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          29,
+          31,
+          35,
+          36
+        ]
+      },
+      "notes": "PROBE PR-14. The request names the rule with this pattern, so it matched.",
+      "input": "out/a.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "out/a.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "out/",
+          "matched": true
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-025",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-14.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          37,
+          41,
+          45,
+          46
+        ]
+      },
+      "notes": "PROBE PR-14. No rule matched (implicit ask, no matched rule), so none of the patterns of the file matched. out/ did not match outx/: a trailing slash names the folder.",
+      "input": "outx/a.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "outx/a.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "build",
+          "matched": false
+        },
+        {
+          "pattern": "out/",
+          "matched": false
+        },
+        {
+          "pattern": "./tmp/**",
+          "matched": false
+        }
+      ]
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-GLOB-026",
+      "area": "GLOB",
+      "evidence": {
+        "file": "PR-14.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          38,
+          47,
+          51,
+          52
+        ]
+      },
+      "notes": "PROBE PR-14. The request names the rule with this pattern, so it matched. A leading ./ in the pattern is dropped.",
+      "input": "tmp/a.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "tmp/a.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "./tmp/**",
+          "matched": true
+        }
+      ]
     },
     {
       "surface": "cli",
@@ -1011,6 +3050,60 @@
       "kiroVersion": "kiro-cli 3.5.0",
       "recordedOn": "2026-11-23",
       "method": "probe",
+      "id": "CT-HEADLESS-008",
+      "area": "HEADLESS",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-09.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          21,
+          25,
+          26
+        ]
+      },
+      "notes": "PROBE PR-09. The only rule is fs_write evaluate on README.md. The write raised an implicit permission request with no matched rule and no scope: the same record as with no rule (CT-NOMATCH-003). In a headless run the evaluate rule was not active (the documentation says it needs the trust classifier); the built-in default decided.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "evaluate"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
       "id": "CT-NOMATCH-001",
       "area": "NOMATCH",
       "mode": "headless",
@@ -1120,6 +3213,205 @@
       "kiroVersion": "kiro-cli 3.5.0",
       "recordedOn": "2026-11-23",
       "method": "probe",
+      "id": "CT-NOMATCH-003",
+      "area": "NOMATCH",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-01.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          24,
+          28,
+          29
+        ]
+      },
+      "notes": "PROBE PR-01. The only rule is an fs_write allow on docs/**, which does not match README.md. The write raised an implicit permission request with no matched rule, so the built-in default for fs_write inside the workspace is ask. Cancelled in headless mode.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "docs/**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-NOMATCH-004",
+      "area": "NOMATCH",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-02.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          21,
+          25,
+          26
+        ]
+      },
+      "notes": "PROBE PR-02. There was no permissions file for the workspace at all (the rule snapshot is a marker). The write raised an implicit permission request, so the built-in default for fs_write inside the workspace is ask also with no file.",
+      "file": null,
+      "rules": [],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-NOMATCH-005",
+      "area": "NOMATCH",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-03.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          13,
+          15
+        ]
+      },
+      "notes": "PROBE PR-03. The only rule is an fs_read ask on secrets/**, which does not match README.md. The read of a file inside the workspace completed with no permission request: the built-in allow for fs_read inside the workspace survives a rule file that has fs_read rules (CT-NOMATCH-001).",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_read",
+          "match": [
+            "secrets/**"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_read",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Read File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "allow",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "ran",
+        "message": null
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-NOMATCH-006",
+      "area": "NOMATCH",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          48,
+          59,
+          63,
+          64
+        ]
+      },
+      "notes": "PROBE PR-15. A write to a path that leaves the workspace through .. raised an implicit permission request (no matched rule). The consent block names the resource as an absolute path next to the workspace folder and lists no workspace scope, so the built-in default for fs_write outside the workspace is ask.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "docs/**"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "../probe-outside.txt",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "<GATE>/probe-outside.txt",
+          "askType": "implicit",
+          "matchedRule": null,
+          "scope": null
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
       "id": "CT-PATH-001",
       "area": "PATH",
       "evidence": {
@@ -1200,6 +3492,557 @@
       },
       "observedNormalized": "<GATE>/outside.txt",
       "matchesPatterns": []
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-004",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          44,
+          65,
+          69,
+          70
+        ]
+      },
+      "input": "./docs/a.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "docs/a.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/**",
+          "matched": true
+        }
+      ],
+      "notes": "PROBE PR-15. A leading ./ is removed."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-005",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          45,
+          77,
+          81,
+          82
+        ]
+      },
+      "input": "docs/../docs/b.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "docs/b.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/**",
+          "matched": true
+        }
+      ],
+      "notes": "PROBE PR-15. A .. that stays inside the workspace is resolved."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-006",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          46,
+          89,
+          93,
+          94
+        ]
+      },
+      "input": "<WORKSPACE>/docs/c.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "docs/c.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/**",
+          "matched": true
+        }
+      ],
+      "notes": "PROBE PR-15. An absolute path inside the workspace is named relative to it (as CT-PATH-001)."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-007",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          47,
+          83,
+          87,
+          88
+        ]
+      },
+      "input": "docs//d.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "docs/d.txt",
+      "observedInside": true,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/**",
+          "matched": true
+        }
+      ],
+      "notes": "PROBE PR-15. A doubled slash is one slash."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-008",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          48,
+          59,
+          63,
+          64
+        ]
+      },
+      "input": "../probe-outside.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "<GATE>/probe-outside.txt",
+      "observedInside": false,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/**",
+          "matched": false
+        }
+      ],
+      "notes": "PROBE PR-15. A path that leaves the workspace through .. is named as an absolute path (the folder next to the workspace), the consent block lists no workspace scope, and the docs/** pattern did not match it."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-009",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-15.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          49,
+          71,
+          75,
+          76
+        ]
+      },
+      "input": "~/kiro-probe-home.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "~/kiro-probe-home.txt",
+      "observedInside": false,
+      "matchesPatterns": [
+        {
+          "pattern": "docs/**",
+          "matched": false
+        }
+      ],
+      "notes": "PROBE PR-15. A path that starts with ~ is named as it was given (the home folder is not expanded), the consent block lists no workspace scope and holds no workspace root, so it is outside the workspace; the docs/** pattern did not match it."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PATH-010",
+      "area": "PATH",
+      "evidence": {
+        "file": "PR-16.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          49,
+          70,
+          74,
+          75
+        ]
+      },
+      "input": "~/kiro-probe/a.txt",
+      "context": {
+        "workspaceRoot": "<WORKSPACE>",
+        "cwd": null
+      },
+      "observedNormalized": "~/kiro-probe/a.txt",
+      "observedInside": false,
+      "matchesPatterns": [
+        {
+          "pattern": "~/kiro-probe/**",
+          "matched": false
+        }
+      ],
+      "notes": "PROBE PR-16. The path is named as given and is outside the workspace. The pattern ~/kiro-probe/** did not match it (neither did the absolute pattern, which is not usable here: the tool paths /tmp/kiro-probe-abs/... were named /private/tmp/kiro-probe-abs/..., a symlink target, so that probe does not settle absolute patterns)."
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PRECEDENCE-001",
+      "area": "PRECEDENCE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-06.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          36,
+          38,
+          42,
+          43
+        ]
+      },
+      "notes": "PROBE PR-06. Rule ** allow, then README.md ask. README.md is not a dotfile, so ** applies to it (CT-EFFECT-001). The request names the ask rule: ask wins over allow.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              "README.md"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PRECEDENCE-002",
+      "area": "PRECEDENCE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-07.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          21,
+          25,
+          26
+        ]
+      },
+      "notes": "PROBE PR-07. The two rules of PR-06 in the opposite order. The request names the same ask rule: the order of the rules in the file does not change the result.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Write File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              "README.md"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-PRECEDENCE-003",
+      "area": "PRECEDENCE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-08.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          21
+        ]
+      },
+      "notes": "PROBE PR-08. Rules ** allow, README.md ask, README.md deny. The call was denied with no permission request: deny wins over ask and allow. The record has no pending interaction and no consent block; the failed tool call carries the message that names the deny rule and its file. In a headless stream an explicit deny is therefore different from an unanswered ask: no pending interaction, no cancelled outcome.",
+      "rules": [
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "deny"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "deny",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "The user chose to always deny this (rule: deny fs_write matching \"README.md\"). Source: ~/.kiro/workspace-roots/cfccc926e75801f9/permissions.yaml."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SCOPE-001",
+      "area": "SCOPE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-04.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          21,
+          25,
+          26
+        ]
+      },
+      "notes": "PROBE PR-04. The user-level file (a temporary home folder, so the real one was not touched) allows fs_write on **, the workspace file asks on README.md. The request names the workspace rule (scope workspace). The user file was read in the same setup (CT-SCOPE-002), so the allow in the user scope did not override the ask in the workspace scope. The rules list shows the user file first and the workspace file second.",
+      "rules": [
+        {
+          "scope": "user",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "ask"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "ask",
+        "permissionRequest": {
+          "capability": "fs_write",
+          "resource": "README.md",
+          "askType": "explicit",
+          "matchedRule": {
+            "capability": "fs_write",
+            "effect": "ask",
+            "match": [
+              "README.md"
+            ]
+          },
+          "scope": "workspace"
+        },
+        "resolution": "cancelled",
+        "callOutcome": "did-not-run-unanswered",
+        "message": "The permission request failed before it was answered, so this call did not run; the user did not reject it."
+      }
+    },
+    {
+      "surface": "cli",
+      "kiroVersion": "kiro-cli 3.5.0",
+      "recordedOn": "2026-11-23",
+      "method": "probe",
+      "id": "CT-SCOPE-002",
+      "area": "SCOPE",
+      "mode": "headless",
+      "evidence": {
+        "file": "PR-05.jsonl",
+        "location": "gate-probes",
+        "positions": [
+          19,
+          23,
+          24
+        ]
+      },
+      "notes": "PROBE PR-05. The user-level file (a temporary home folder) denies fs_write on README.md, the workspace file allows **. The call was denied with no permission request, and the message names the user file as the source. The deny in the user scope was not overridden by the allow in the workspace scope. The record has no pending interaction and no consent block: the explicit deny shape (CT-PRECEDENCE-003) is a failed tool call with this message. The message spells the temporary file path with the placeholder <GATE>.",
+      "rules": [
+        {
+          "scope": "user",
+          "capability": "fs_write",
+          "match": [
+            "README.md"
+          ],
+          "exclude": [],
+          "effect": "deny"
+        },
+        {
+          "scope": "workspace",
+          "capability": "fs_write",
+          "match": [
+            "**"
+          ],
+          "exclude": [],
+          "effect": "allow"
+        }
+      ],
+      "request": {
+        "capability": "fs_write",
+        "path": "<WORKSPACE>/README.md",
+        "command": null,
+        "workspaceRoot": "<WORKSPACE>",
+        "tool": {
+          "name": "Replace in File",
+          "nameSource": "acp-title"
+        }
+      },
+      "observed": {
+        "effect": "deny",
+        "permissionRequest": null,
+        "resolution": "none",
+        "callOutcome": "did-not-run-denied",
+        "message": "The user chose to always deny this (rule: deny fs_write matching \"README.md\"). Source: <GATE>/probes/private-home-05/.kiro/settings/permissions.yaml."
+      }
     },
     {
       "surface": "cli",
@@ -1461,6 +4304,16 @@
       "nameSource": "ide-tool-name",
       "toolName": "validate_spec_format",
       "reason": "The tool appears in real calls, but no capability is established for it by a permission request or by the vendor tool reference. It must give cannot-assess."
+    },
+    {
+      "nameSource": "acp-title",
+      "toolName": "Fetch URL",
+      "reason": "The consent block of a web fetch under a rule with capability all names the capability as all, not a specific one (CT-EFFECT-009). The capability that a rule for web_fetch would match is not established."
+    },
+    {
+      "nameSource": "acp-title",
+      "toolName": "web_search",
+      "reason": "The consent block of a web search under a rule with capability all names the capability as all, not a specific one (CT-EFFECT-010). The capability that a rule for web_search would match is not established."
     }
   ]
 }
