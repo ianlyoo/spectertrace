@@ -1,74 +1,107 @@
 /*
- * Design tokens. Every colour that app.css uses comes from here.
+ * Design tokens: the one place that holds a colour, a font stack or a size of the visual system (design 5.1, 11.12).
+ * app.css reads these custom properties and has no colour literal of its own.
  *
- * Contrast pair list (11.10): the custom properties named --pair-text-* and --pair-indicator-* are read by the
+ * The identity is a night watch. One dark theme, one raised surface step, one accent ("ward light") that marks the
+ * primary action, the current selection, the focus ring and the Divergence marker, and nothing else.
+ *
+ * Contrast pair list (11.10, 11.12): the custom properties named --pair-text-* and --pair-indicator-* are read by the
  * contrast test. Each value is "<foreground hex> <background hex>", six-digit hex only. --pair-text-* must reach
  * 4.5:1 and --pair-indicator-* must reach 3:1. Keep the pair lines free of comments and in sync with the colours.
  */
 :root {
-  --color-bg: #ffffff;
-  --color-surface: #f4f6f8;
-  --color-text: #1a1a1a;
-  --color-text-muted: #4a4f55;
-  --color-link: #0b4f9c;
-  --color-border: #6b7280;
-  --color-focus: #0b4f9c;
-  --color-notice-bg: #fff4d6;
-  --color-notice-text: #3d2c00;
+  color-scheme: dark;
 
-  --tone-allow-text: #0b4a25;
-  --tone-allow-bg: #e3f3e8;
-  --tone-allow-edge: #1e7a44;
-  --tone-ask-text: #5a3b00;
-  --tone-ask-bg: #fff1cc;
-  --tone-ask-edge: #8a5a00;
-  --tone-deny-text: #7a0b14;
-  --tone-deny-bg: #fde8ea;
-  --tone-deny-edge: #b3162a;
-  --tone-evaluate-text: #1f3a6b;
-  --tone-evaluate-bg: #e4ecfa;
-  --tone-evaluate-edge: #2f5aa8;
-  --tone-unanswered-text: #3b2a6b;
-  --tone-unanswered-bg: #ece7fa;
-  --tone-unanswered-edge: #5b3fb3;
-  --tone-none-text: #2b2f33;
-  --tone-none-bg: #eceff1;
-  --tone-none-edge: #5f6770;
-  --recorded-text: #1a1a1a;
-  --recorded-bg: #ffffff;
+  --color-bg: #0b0f15;
+  --color-surface: #121821;
+  --color-border: #263140;
+  --color-border-strong: #667587;
+  --color-text: #e6ebf2;
+  --color-text-muted: #9aa6b5;
+  --color-accent: #8fdcd0;
+  --color-on-accent: #062421;
+  --color-accent-hover: #a9e8de;
+  --color-selection: #2a5a58;
+  --color-notice-bg: #2b2210;
+  --color-notice-text: #f0c46a;
 
-  --size-target: 44px;
-  --size-gap: 12px;
-  --size-pad: 12px;
-  --size-focus-width: 3px;
-  --size-focus-offset: 2px;
-  --size-strip-cell: 14px;
+  --tone-allow-text: #86d9a0;
+  --tone-allow-bg: #12281c;
+  --tone-allow-edge: #3f9461;
+  --tone-ask-text: #f0c46a;
+  --tone-ask-bg: #2b2210;
+  --tone-ask-edge: #a47c1f;
+  --tone-deny-text: #ff9ea3;
+  --tone-deny-bg: #32171b;
+  --tone-deny-edge: #c04b55;
+  --tone-evaluate-text: #8fbaf7;
+  --tone-evaluate-bg: #14233b;
+  --tone-evaluate-edge: #4573bd;
+  --tone-unanswered-text: #c3adf7;
+  --tone-unanswered-bg: #231b3a;
+  --tone-unanswered-edge: #7d62c6;
+  --tone-none-text: #adb6c2;
+  --tone-none-bg: #1b212b;
+  --tone-none-edge: #6b7787;
+
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --pair-text-body: #1a1a1a #ffffff;
-  --pair-text-body-surface: #1a1a1a #f4f6f8;
-  --pair-text-muted: #4a4f55 #ffffff;
-  --pair-text-muted-surface: #4a4f55 #f4f6f8;
-  --pair-text-link: #0b4f9c #ffffff;
-  --pair-text-link-surface: #0b4f9c #f4f6f8;
-  --pair-text-notice: #3d2c00 #fff4d6;
-  --pair-text-allow: #0b4a25 #e3f3e8;
-  --pair-text-ask: #5a3b00 #fff1cc;
-  --pair-text-deny: #7a0b14 #fde8ea;
-  --pair-text-evaluate: #1f3a6b #e4ecfa;
-  --pair-text-unanswered: #3b2a6b #ece7fa;
-  --pair-text-none: #2b2f33 #eceff1;
-  --pair-text-recorded: #1a1a1a #ffffff;
-  --pair-text-dimmed: #4a4f55 #f4f6f8;
-  --pair-indicator-focus: #0b4f9c #ffffff;
-  --pair-indicator-focus-surface: #0b4f9c #f4f6f8;
-  --pair-indicator-border: #6b7280 #ffffff;
-  --pair-indicator-border-surface: #6b7280 #f4f6f8;
-  --pair-indicator-allow: #1e7a44 #e3f3e8;
-  --pair-indicator-ask: #8a5a00 #fff1cc;
-  --pair-indicator-deny: #b3162a #fde8ea;
-  --pair-indicator-evaluate: #2f5aa8 #e4ecfa;
-  --pair-indicator-unanswered: #5b3fb3 #ece7fa;
-  --pair-indicator-none: #5f6770 #eceff1;
+  /* Type scale: root 15 px, ratio about 1.2. */
+  --text-base-size: 15px;
+  --text-xs: 0.833rem;
+  --text-sm: 0.9rem;
+  --text-base: 1rem;
+  --text-md: 1.2rem;
+  --text-lg: 1.44rem;
+
+  --size-target: 32px;
+  --size-gap: 12px;
+  --size-pad: 12px;
+  --size-radius: 6px;
+  --size-icon: 16px;
+  --size-icon-stroke: 1.5;
+  --size-icon-stroke: 1.5;
+  --size-focus-width: 2px;
+  --size-focus-offset: 2px;
+  --size-topbar: 56px;
+  --size-strip: 48px;
+  --size-strip-cell: 14px;
+  --duration-state: 160ms;
+  --duration-height: 200ms;
+
+  --pair-text-body: #e6ebf2 #0b0f15;
+  --pair-text-body-surface: #e6ebf2 #121821;
+  --pair-text-muted: #9aa6b5 #0b0f15;
+  --pair-text-muted-surface: #9aa6b5 #121821;
+  --pair-text-accent: #8fdcd0 #0b0f15;
+  --pair-text-accent-surface: #8fdcd0 #121821;
+  --pair-text-on-accent: #062421 #8fdcd0;
+  --pair-text-on-accent-hover: #062421 #a9e8de;
+  --pair-text-selection: #e6ebf2 #2a5a58;
+  --pair-text-notice: #f0c46a #2b2210;
+  --pair-text-allow: #86d9a0 #12281c;
+  --pair-text-ask: #f0c46a #2b2210;
+  --pair-text-deny: #ff9ea3 #32171b;
+  --pair-text-evaluate: #8fbaf7 #14233b;
+  --pair-text-unanswered: #c3adf7 #231b3a;
+  --pair-text-none: #adb6c2 #1b212b;
+  --pair-text-dimmed: #9aa6b5 #0b0f15;
+  --pair-indicator-focus: #8fdcd0 #0b0f15;
+  --pair-indicator-focus-surface: #8fdcd0 #121821;
+  --pair-indicator-accent-bg: #8fdcd0 #0b0f15;
+  --pair-indicator-border: #667587 #0b0f15;
+  --pair-indicator-border-surface: #667587 #121821;
+  --pair-indicator-allow: #3f9461 #12281c;
+  --pair-indicator-ask: #a47c1f #2b2210;
+  --pair-indicator-deny: #c04b55 #32171b;
+  --pair-indicator-evaluate: #4573bd #14233b;
+  --pair-indicator-unanswered: #7d62c6 #231b3a;
+  --pair-indicator-none: #6b7787 #1b212b;
+  --pair-indicator-allow-surface: #3f9461 #121821;
+  --pair-indicator-ask-surface: #a47c1f #121821;
+  --pair-indicator-deny-surface: #c04b55 #121821;
+  --pair-indicator-evaluate-surface: #4573bd #121821;
+  --pair-indicator-unanswered-surface: #7d62c6 #121821;
+  --pair-indicator-none-surface: #6b7787 #121821;
 }

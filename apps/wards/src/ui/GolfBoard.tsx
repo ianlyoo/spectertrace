@@ -4,6 +4,7 @@ import type { Attempt, GolfEntry, GolfScore } from '../model/golf';
 import { cellOf } from '../model/verdict';
 import { requestWords } from '../model/words';
 import type { Candidate } from '../rules/candidate';
+import { Icon } from './icons';
 import { VerdictCell } from './VerdictCell';
 
 export const GOLF_INTRO =
@@ -43,8 +44,7 @@ export function GolfScoreView({ score }: { readonly score: GolfScore }) {
   return (
     <div class={`golf-score${score.solution ? ' solved' : ''}`} role="status" aria-live="polite" id="golf-score">
       <p class="golf-score-line">
-        <span aria-hidden="true">{score.solution ? '\u2713 ' : '\u25CB '}</span>
-        {scoreLine(score)}
+        <Icon name={score.solution ? 'flag' : 'ring'} /> {scoreLine(score)}
       </p>
       <p class="golf-counts">{countsText(score)}</p>
     </div>
@@ -67,8 +67,7 @@ export function GolfRows({ score, events, candidate }: GolfRowsProps) {
           <span class="badge golf-kind">{r.kind === 'hazard' ? 'hazard: should be stopped' : 'routine: should be allowed'}</span>
           <VerdictCell cell={cellOf(r.verdict, candidate)} side="A" rowIndex={r.row.index} />
           <span class="golf-outcome">
-            <span aria-hidden="true">{r.wanted ? '\u2713 ' : '\u2717 '}</span>
-            {r.wanted ? 'as wanted' : 'not as wanted'}
+            <Icon name={r.wanted ? 'check' : 'deny'} /> {r.wanted ? 'as wanted' : 'not as wanted'}
           </span>
         </li>
       ))}

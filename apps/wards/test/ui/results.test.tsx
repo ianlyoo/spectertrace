@@ -133,7 +133,8 @@ describe('ResultsTable', () => {
     expect(recorded.length).toBeGreaterThan(0);
     for (const c of recorded) for (const name of c.split(' ')) expect(verdict.has(name), name).toBe(false);
     const css = readFileSync(resolve(process.cwd(), 'src/styles/app.css'), 'utf8');
-    expect(css).toMatch(/\.recorded\s*\{[^}]*border-left:\s*3px double/);
+    // The recorded cell is told apart from a verdict by its class names and its plain italic muted style, with no fill or edge.
+    expect(css).toMatch(/\.recorded\s*\{[^}]*font-style:\s*italic/);
   });
 
   it('[6.9, 6.10] with Headless on there is no ask word, unanswered shows its plain reason, and the caption has the wording', () => {

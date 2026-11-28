@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { CellView } from '../model/verdict';
+import { VerdictIcon } from './icons';
 
 export interface VerdictCellProps {
   readonly cell: CellView;
@@ -18,12 +19,13 @@ export function VerdictCell({ cell, side, rowIndex }: VerdictCellProps) {
   const id = `why-${rowIndex}-${side}`;
   return (
     <div class="verdict-cell">
-      <span class={`verdict tone-${cell.tone} glyph ${cell.glyph} ${cell.border}`} data-word={cell.word}>
+      <span class={`verdict tone-${cell.tone} ${cell.glyph} ${cell.border}`} data-word={cell.word}>
+        <VerdictIcon glyph={cell.glyph} />
         <span class="verdict-label">{cell.label}</span>
         {cell.invalidRulesPresent ? <small class="flag"> ({INVALID_PRESENT_TEXT})</small> : null}
         {cell.unmodelledPresent ? <small class="flag"> ({UNMODELLED_PRESENT_TEXT})</small> : null}
       </span>{' '}
-      <button type="button" class="why target" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button type="button" class="why target btn-quiet" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         why
       </button>
       <div id={id} class="why-body" hidden={!open}>

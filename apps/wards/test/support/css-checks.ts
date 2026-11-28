@@ -133,3 +133,33 @@ export function checkContrast(css: string): string[] {
     return got >= need ? [] : [`${p.name}: ${got.toFixed(2)} is below ${need}`];
   });
 }
+
+// 11.12: the visual system lives in tokens.css. A stylesheet other than tokens.css has no colour literal (hex, rgb(),
+// hsl(), a named colour other than currentcolor and transparent) and no font stack.
+export function checkNoColourLiterals(css: string): string[] {
+  const src = stripComments(css);
+  const problems: string[] = [];
+  if (/#[0-9a-fA-F]{3,8}\b/.test(src.replace(/url\([^)]*\)/g, ''))) problems.push('a hex colour');
+  if (/\b(rgb|rgba|hsl|hsla|hwb|oklch|oklab|lab|lch|color-mix)\(/i.test(src)) problems.push('a colour function');
+  if (/(^|[;{\s])(color|background(-color)?|border(-[a-z]+)?-color|outline-color|fill|stroke)\s*:\s*(white|black|red|green|blue|gray|grey|yellow|orange|purple|cyan|magenta|pink)\b/i.test(src)) problems.push('a named colour');
+  if (/font-family\s*:(?!\s*var\()/.test(src)) problems.push('a font stack outside tokens.css');
+  return problems;
+}
+
+// 11.12: the bans of the visual system.
+export function checkBans(css: string): string[] {
+  const src = stripComments(css);
+  const problems: string[] = [];
+  if (/gradient\(/i.test(src)) problems.push('a gradient');
+  if (/backdrop-filter|filter\s*:\s*blur/i.test(src)) problems.push('glass or blur');
+  for (const m of src.matchAll(/box-shadow\s*:\s*([^;]+)/g)) {
+    // A box-shadow is allowed only as a hard 0-blur ring ("0 0 0 1px ..."), never as a glow or a halo.
+    if (!/^(none|inset\s+)?0\s+0\s+0\s+\d+px\b/.test((m[1] as string).trim()) && (m[1] as string).trim() !== 'none') problems.push(`a soft shadow or glow: ${(m[1] as string).trim()}`);
+  }
+  if (/text-shadow/i.test(src)) problems.push('a text shadow');
+  for (const r of parseRules(css)) {
+    if (/border-(left|right|top|bottom)\s*:[^;]*accent/.test(r.body) && !/^(summary|button|a)\b/.test(r.selector)) problems.push(`a one-sided accent bar in "${r.selector}"`);
+    if (/border-(left|right)(-width)?\s*:\s*[3-9]px/.test(r.body)) problems.push(`a thick one-sided border in "${r.selector}"`);
+  }
+  return problems;
+}

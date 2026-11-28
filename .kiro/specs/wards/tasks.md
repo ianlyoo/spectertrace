@@ -302,8 +302,8 @@ Rules for every task:
   - Run `npm test`, `npm run build` and `npm run scan -- --all` from the root. Report which tasks were still waiting on replay-core, which assumed names of `core.ts` (G4) were confirmed, and whether any property ran vacuously.
     - Result: no task waits on replay-core any more. Every name in `core.ts` exists in Core's public entry (`bundledSamples`, `loadLog`, `formatRules`, `diverge`, `lookupCheckedShape`, `conformanceInfo`, `createTimeline`, `validateEvents` and the types). No property runs vacuously: task 22 fails if P1 or P3 is pending. Open: task 26.3 (maintainer measurement). Task 27 (Permission Golf) was built afterwards, see its entry.
 
-- [ ] 29. Visual system: tokens, type, icons, browser surfaces (visual pass; design 5.1; 11.12, 11.13, 11.15)
-  - [ ] 29.1 Rewrite `tokens.css` and the base of `app.css`
+- [x] 29. Visual system: tokens, type, icons, browser surfaces (visual pass; design 5.1; 11.12, 11.13, 11.15)
+  - [x] 29.1 Rewrite `tokens.css` and the base of `app.css`
     - Dark tokens, the type scale, the `--pair-*` list (every text pair 4.5:1, every indicator pair 3:1), `color-scheme`, selection, caret, scrollbars, placeholder, focus ring, buttons (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-quiet`), the 150 to 200 ms transitions inside the reduced-motion block. Add `src/ui/icons.tsx` with the one icon set, and show the verdict as an icon and a word in `VerdictCell` and `GolfBoard` (no text glyph). Tests: the contrast test lists the new pairs (including the accent and the tone edges); a test fails on a hex literal outside `tokens.css`, on `gradient(`, `box-shadow` with a blur radius, `backdrop-filter` and `border-left` accent bars; a test fails on the characters of the old glyphs in `src/ui`; each verdict word renders an `svg` with the shared stroke width.
     - _Requirements: 11.12, 11.13, 11.15_
 
