@@ -174,11 +174,11 @@ Rules for every task:
     - `[1.2]` a dropped file calls the same handler as the picker; `[1.9]` three dropped files call it with the first and show that two were ignored; `[1.10]` a read failure shows a notice naming the file; `[1.11]` the size prompt shows both numbers and Cancel keeps the session; `[1.6]` the retry button appears only when the session fell back; `[1.7]` counts are shown and are not links; `[10.1]` the `synthetic` label is shown for a sample and not for a picked file; `[1.14]` typing in the root field calls the handler with the text, and the hint shows without a number when the prop says so; `[11.9]` every control is reachable and operable with the keyboard, drop state on and off.
     - _Requirements: 1.2, 1.6, 1.7, 1.9, 1.10, 1.11, 1.14, 10.1, 11.9_
 
-- [ ] 15. Rule editor components (START NOW; copy wiring in 21.1)
-  - [ ] 15.1 Add `RuleEditor`, `RuleList`, `Frame` and the Headless toggle
+- [x] 15. Rule editor components (START NOW; copy wiring in 21.1)
+  - [x] 15.1 Add `RuleEditor`, `RuleList`, `Frame` and the Headless toggle
     - `RuleEditor.tsx`: a labelled `<textarea>` (A or B, spellcheck off, monospace), parse errors and invalid rules each with its line as a button that selects that line of the textarea, the Unmodelled content list under "Cannot assess" with line and reason, the line "evaluated with: your rules, and Kiro's built-in defaults as recorded in the conformance profile", the empty-set label "no rules, Kiro's built-in defaults only" (3.8), and the note that verdicts do not cover unmodelled content (3.7). `RuleList.tsx`: one entry per valid rule with capability, match, exclude, effect and line, and either a `CopyButton` slot with "checked in Kiro v…" and the row ids in a disclosure, or "local simulation only" (the button itself is added in 21.1). The Headless toggle is a native checkbox with `role="switch"` and the label "Headless (non-interactive run)".
     - _Requirements: 3.1, 3.3 to 3.10, 6.7, 9.2, 9.3, 11.9_
-  - [ ] 15.2 Tests
+  - [x] 15.2 Tests
     - `[3.1]` A and B are side by side in the wide layout class and stacked in the narrow one; `[3.4]` an error shows its line and the line button selects it; `[3.5]` an invalid rule is listed and the Candidate's cells are marked as made with an invalid rule present; `[3.6, 3.7]` unmodelled items listed under "Cannot assess", with the note; `[3.8]` the empty label; `[3.9]` each valid rule once; `[9.2, 9.3]` a checked entry shows its versions and row ids, any other entry shows "local simulation only" and no button; `[6.7]` the toggle is operable with Space, exposes its state, and is off by default; `[11.9]` keyboard reach.
     - P-W13 (DOM half) `[4.3, 4.12]` for any hostile rule text and rule list content, the rendered editor, errors and list contain it as text and add no element.
     - _Requirements: 3.1, 3.4 to 3.9, 4.3, 6.7, 9.2, 9.3, 11.9_

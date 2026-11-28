@@ -1,5 +1,6 @@
 import { conformanceInfo } from '../core';
 import { profileLine } from '../model/profile';
+import { Frame } from '../ui/Frame';
 
 // The fixed statement of 8.1: one place, always shown.
 export const STATEMENT =
@@ -25,18 +26,13 @@ export function App() {
         </p>
       </header>
       <main class="app-main" id="wards" aria-label="Wards">
-        <section class="region region-editors" id="editors" aria-labelledby="editors-heading">
-          <h2 id="editors-heading">Rule sets</h2>
-        </section>
-        <section class="region region-results" id="results" aria-labelledby="results-heading">
-          <h2 id="results-heading">Results</h2>
+        <Frame id="editors" heading="Rule sets" />
+        <Frame id="results" heading="Results">
           <p class="empty-state">
             No log is loaded. Pick a file, drop a file here, or choose a bundled sample to see what rule A and rule B would have decided for each recorded request.
           </p>
-        </section>
-        <section class="region region-strip" id="strip" aria-labelledby="strip-heading" hidden>
-          <h2 id="strip-heading">Where the rules first differ</h2>
-        </section>
+        </Frame>
+        <Frame id="strip" heading="Where the rules first differ" hidden />
       </main>
     </>
   );
