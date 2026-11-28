@@ -305,6 +305,50 @@ App
 - **Focus and announcements**: loading a session announces "Loaded NAME: N recorded requests". The summary region announces the new sentence after each recompute. A Headless change announces the new mode and the new point.
 - **Empty state** (1.13): before a load, the page shows the Loader with the three ways in, the editors, and no table or strip.
 
+### 5.1 Visual system (11.12 to 11.16)
+
+Added in the visual pass of the demo build. Behaviour, copy meaning, roles, names and the tests stay; the look and the arrangement change. The scene is a developer tuning rules next to a dark editor, in the evening, for a few minutes at a time. Wards is a tool, so the design is precise, dense and calm. Its identity is a night watch. There is one theme, dark, and no switch.
+
+**Tokens (`tokens.css` only, 11.12).** `app.css` holds no colour literal and no font stack; it reads custom properties. The values below are the starting ones, and the contrast test (`--pair-*` lines) is the authority.
+
+| Role | Token | Notes |
+|---|---|---|
+| Page | `--color-bg` | near-black with a slight blue; never `#000000` |
+| Raised step | `--color-surface` | the only raised step: panels, top bar, strip, file bar |
+| Hairline | `--color-border` | one step lighter than the surface; decoration only |
+| Control edge | `--color-border-strong` | edges of buttons, inputs and the segmented control; indicator pair, 3:1 |
+| Text | `--color-text`, `--color-text-muted` | off-white and a cool grey, both 4.5:1 on bg and surface |
+| Accent | `--color-accent` ("ward light") | pale cold green-blue. Used only for the primary action, the current selection (active tab, chosen hazard, the segmented control's chosen side), the focus ring and the Divergence marker. `--color-on-accent` is the text on a filled accent |
+| Verdict tones | `--tone-{allow,ask,deny,evaluate,unanswered,none}-{text,bg,edge}` | a tinted fill with a full 1 px edge in the edge colour. No glow and no neon. Meanings are unchanged: allow green, ask amber, deny red, unanswered violet, evaluate blue, none grey |
+
+Contrast pairs: every text token on bg and on surface, the text on the accent fill, each tone's text on its fill (4.5:1), each tone's edge on its fill and on the surface it sits on, the accent and the control edge on bg and on surface (3:1).
+
+**Type.** System UI sans for everything. System mono only for paths, rule YAML, line numbers and source pointers. The root size is 15 px so that a 1080p recording stays readable. The scale is fixed in rem at a ratio of about 1.2: `--text-xs` 0.833, `--text-sm` 0.9, `--text-base` 1, `--text-md` 1.2, `--text-lg` 1.44. Counts and line numbers use `font-variant-numeric: tabular-nums`.
+
+**Icons (11.15).** `src/ui/icons.tsx` holds one set of inline SVG, 16 px, `stroke-width` 1.5, `fill: none`, round caps, `currentColor`, `aria-hidden`. Verdict icons: allow is a check, ask a question mark, deny a cross in a circle, unanswered a clock, evaluate three dots, none (Cannot assess) a hollow circle, and a file that Kiro refuses uses the deny icon. Others: chevron, copy, upload, golf flag, and the wordmark's mark. `CellView.glyph` stays as the model's name for the icon and a table in `icons.tsx` maps it to a drawing; there is no text glyph (no tick, cross, triangle, ellipsis or equals sign) used as an icon anywhere, and `CellView.border` is no longer drawn, because the icon and the word already tell the verdicts apart without colour.
+
+**Browser surfaces (11.13).** `::selection` uses an accent tint, `caret-color` and `accent-color` use the accent, `color-scheme: dark` themes the rest, scrollbars use `scrollbar-color` and `::-webkit-scrollbar` from the tokens, `::placeholder` uses the muted text, and `:focus-visible` is a 2 px accent outline with a 2 px offset. File picking is a hidden `<input type="file">` inside a button-styled label (the label text is the accessible name). The format select keeps the native element with `appearance: none`, an SVG chevron as a data URI and the control edge. Disclosures keep native `<details>` and `<summary>` with a drawn chevron.
+
+**Motion.** 150 to 200 ms transitions of colour, border colour and height on a state change. Nothing runs on load. All of it is inside `prefers-reduced-motion: no-preference`, which `checkMotion` enforces.
+
+**Bans.** No gradient, no glow or halo, no glass or blur, no one-sided accent bar on a box, no eyebrow label above a heading, no emoji, no card inside a card, no Halloween props.
+
+**Page layout (11.1 order kept).**
+
+- *Top bar*, one row of about 56 px on the raised surface: skip links first in the DOM and visually hidden until focused; the wordmark "Wards" (an `<h1>`) with its mark; the purpose line in muted text; on the right the tabs "Compare" and "Permission Golf" (`role=tablist` is not used, because the tabs switch the screen and not a panel of one page: they are buttons with `aria-current="page"`, the replacement of 14.8's header control), then the links "Autopsy" (`../autopsy/`, the sister app on the same core) and "Source". The two link targets are constants in `src/app/links.ts`. The fixed statement of 8.1 and the profile line of 8.3 move to the footer, in one place, together with the version line; they are not removed.
+- *Empty state* (1.13): a centred panel, class `empty-state`, that teaches the tool in two sentences, with the primary button "Load the Incident" (the bundled sample, chosen by id from Core's export), the secondary "Open a log file" (a label wrapping the hidden file input, accessible name "Log file"), and a dashed hairline drop zone around the whole panel that turns accent on drag-over. The other bundled samples are secondary text buttons. Format and workspace root are not shown. The two editors stay below the panel, because rule text can be written before a log is loaded (3.x) and the tests rely on it; the results region is empty and the strip hidden.
+- *Loaded state*: a slim file bar (`.load-area`) under the top bar: file name, the provenance tag, the format, the request count, the rejected, unrecognized and warning counts (1.7), a "Log settings" disclosure that holds the Format select and the Workspace root field with its hint, and "Close", which returns to the empty state and keeps both rule texts. The session line keeps its id, its focus behaviour and the announcement.
+- *Editors*: two panels side by side. Header: a lettered badge (A or B), the label, and the live rule count or the parse error. Body: a mono textarea with a line-number gutter (a column of numbers scrolled with the textarea). Footer: the "evaluated with" line, the errors, the invalid and the unmodelled lists, and the disclosure "Rules you can copy (N)", closed by default, that holds each rule entry with its copy button. Nothing about copy-out sits between the editors and the table.
+- *Results header*: the heading, the summary sentence, and at the right the mode as a two-option segmented control, "Interactive" and "Headless". It is a native checkbox with `role="switch"` and the name "Headless (non-interactive run)" kept visually hidden but focusable, and two drawn options that call the same handler on a click. Space toggles it. The chosen option uses the accent.
+- *Results table*: columns `#`, Request, A, B and "Recorded in the log". The request cell shows the verb in muted text, the path in mono, and the source pointer small and muted below. A verdict cell is one chip (icon and word) over the full column width, and the chip is the disclosure button for "why": it carries `aria-expanded` and `aria-controls`, and its accessible name is the verdict word (and its flags). The explanation opens as a full-width row directly under the request row (`tr.why-row`). The Divergence row has a 1 px accent border all round and the tag "A and B differ here" (or the unanswered text); rows after it are dimmed (muted text, dashed chip edges, no opacity, so text stays above AA), under a band "Outcome unknown from here: the run would have changed" whose accessible text still contains "outcome unknown from here". The Incident caption sits above the table as a compact callout in two columns, with "Reset to the incident's rules" as a secondary button.
+- *Strip*: a sticky bar of about 48 px at the bottom (36 px at 390 px, where the header scrolls away and the label is visually hidden). Each cell is a button split into two halves, A's tone on the left and B's on the right, with the request number below. The Divergence cell has an accent edge and a small caret drawn in the cell. Cells after the Divergence point are dimmed with a dashed edge, and their accessible names keep "outcome unknown from here". A grouped cell takes the tones of the row it leads to. Keyboard use, the roving tab stop, the focus move to the row and the reserve under the strip are unchanged.
+- *Narrow layout* (below 720 px, unchanged breakpoint): editors stack, the table becomes cards with the same chips, the file bar wraps to two lines, and the tabs stay in the bar (the purpose line is dropped from view, not from the DOM).
+- *Permission Golf* (14.x): two columns from 1100 px. Left: the hazard picker as a vertical list (name, par, your best or "not solved"), the hazard description and the editor. Right: a scorecard (strokes, par, hazards stopped x of n, routine requests interrupted y of n, and the status line "Solved at par", "Under par" or "Not solved yet" with an icon) above the request table (Request, Should be, Verdict, Result). At or under par the scorecard gets an accent border, the flag icon and one 200 ms transition, and nothing else.
+
+**First screen (11.14).** At 1920x1080 with the Incident loaded, the top bar (56 px), the file bar (about 48 px), the editors (about 300 px) and the results header, callout, table header and first rows must fit above the strip. The smoke test measures that rows 1 to 3 are inside the viewport and above the strip.
+
+**Screenshots (11.16).** The smoke test runs in four projects (1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844). The older 1280x800 project stays. Each project saves `empty`, `incident-interactive`, `incident-headless`, `golf-unsolved` and `golf-solved` into `test-results/screens/`, which is git-ignored.
+
 ## 6. Loading (Requirement 1)
 
 `gate.ts` holds the size gate: above 25 MB (a constant; the measurement task sets the final figure) the load stops with a `Notice` offering "load anyway", which re-runs the load without the gate (1.11). `start.ts`:
@@ -453,7 +497,7 @@ The Playwright smoke test (13.10) loads the Incident at 1280x800 and 390x844, ch
 | 8 Local simulation | 4.8, 5 |
 | 9 Copy out | 4.7; P-W17 |
 | 10 Incident | 7; example tests |
-| 11 Layout, different products | 1.1, 5, 9; example tests |
+| 11 Layout, different products | 1.1, 5, 5.1, 9; example tests |
 | 12 Static site | 8 |
 | 13 Tests | 10 |
 | 14 Golf | 7.3; P-W20 to P-W22 |

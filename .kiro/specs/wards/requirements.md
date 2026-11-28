@@ -325,6 +325,16 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 11.11 WHEN the Loaded session has 5,000 Recorded requests and the user edits Rule text, THE Wards SHALL show the updated table within 300 ms of the end of typing (the starting figure; the design sets the final figure from a measurement) on Chrome on an Apple-silicon Mac at 1280 px, and SHALL keep the editor responsive while it computes.
 
+11.12 THE Wards SHALL use one dark visual system defined only in `tokens.css` (surfaces, text, one accent, verdict tones), SHALL list every text pair of it in the contrast test at 4.5:1 and every indicator pair at 3:1, and SHALL use the accent only for the primary action, the current selection, the focus ring and the Divergence marker. THE visual system SHALL use no gradient, glow, glass, one-sided accent bar, emoji or nested card.
+
+11.13 THE Wards SHALL show no native-looking control: buttons, file picking, the format select, the mode control and disclosures SHALL be styled from the tokens, and the browser surfaces (text selection, caret, scrollbars, placeholder and focus ring) SHALL be themed. Styling SHALL NOT remove a control's accessible name, role, state or keyboard operation.
+
+11.14 WHEN a log is loaded at 1920x1080, THE first screen SHALL show both editors and at least the first three Result rows without scrolling, with the strip not covering any of them.
+
+11.15 THE Wards SHALL show each Verdict with an icon and a word. THE icons SHALL be inline SVG from one set with one stroke width, and no text glyph SHALL stand in for an icon.
+
+11.16 THE smoke test SHALL save screenshots of the empty state, the Incident in both modes, and Permission Golf (unsolved and solved) at 1920x1080, 1536x864 at device scale 1.25, 2560x1440 and 390x844 into `apps/wards/test-results/screens/`.
+
 ### Requirement 12: Static site
 
 **User story:** As a maintainer, I want Wards to build into a static site that runs under a sub-path, so that it can be published on GitHub Pages.

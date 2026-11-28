@@ -302,6 +302,54 @@ Rules for every task:
   - Run `npm test`, `npm run build` and `npm run scan -- --all` from the root. Report which tasks were still waiting on replay-core, which assumed names of `core.ts` (G4) were confirmed, and whether any property ran vacuously.
     - Result: no task waits on replay-core any more. Every name in `core.ts` exists in Core's public entry (`bundledSamples`, `loadLog`, `formatRules`, `diverge`, `lookupCheckedShape`, `conformanceInfo`, `createTimeline`, `validateEvents` and the types). No property runs vacuously: task 22 fails if P1 or P3 is pending. Open: task 26.3 (maintainer measurement). Task 27 (Permission Golf) was built afterwards, see its entry.
 
+- [ ] 29. Visual system: tokens, type, icons, browser surfaces (visual pass; design 5.1; 11.12, 11.13, 11.15)
+  - [ ] 29.1 Rewrite `tokens.css` and the base of `app.css`
+    - Dark tokens, the type scale, the `--pair-*` list (every text pair 4.5:1, every indicator pair 3:1), `color-scheme`, selection, caret, scrollbars, placeholder, focus ring, buttons (`.btn`, `.btn-primary`, `.btn-secondary`, `.btn-quiet`), the 150 to 200 ms transitions inside the reduced-motion block. Add `src/ui/icons.tsx` with the one icon set, and show the verdict as an icon and a word in `VerdictCell` and `GolfBoard` (no text glyph). Tests: the contrast test lists the new pairs (including the accent and the tone edges); a test fails on a hex literal outside `tokens.css`, on `gradient(`, `box-shadow` with a blur radius, `backdrop-filter` and `border-left` accent bars; a test fails on the characters of the old glyphs in `src/ui`; each verdict word renders an `svg` with the shared stroke width.
+    - _Requirements: 11.12, 11.13, 11.15_
+
+- [ ] 30. Top bar, skip links, footer (design 5.1; 11.13)
+  - [ ] 30.1 Rebuild the page frame in `App.tsx`
+    - One-row top bar with the mark, the wordmark, the purpose, the tabs "Compare" and "Permission Golf" (`aria-current`), and the links "Autopsy" and "Source" (constants in `src/app/links.ts`); skip links hidden until focused and first in the DOM; footer with the fixed statement, the profile line and the version line. Tests: the statement and the profile line are in the footer and still in one place (8.1, 8.3); the tabs switch screens and keep the comparison's state (14.8); the links come from the constants; skip links are the first focusable elements.
+    - _Requirements: 8.1, 8.3, 11.9, 11.12, 14.8_
+
+- [ ] 31. Empty state and file bar (design 5.1; 1.13, 11.13)
+  - [ ] 31.1 Split `Loader` into the empty panel and the file bar
+    - Empty panel with "Load the Incident", "Open a log file" (styled label around the hidden input), the dashed drop zone, the other samples as quiet buttons; the file bar with the file name, provenance, format, counts, "Log settings" (Format, Workspace root and hint) and "Close". `Close` clears the session and keeps the texts. Tests: pick, drop and sample still end in one handler set; Close returns to the empty state and keeps both texts; the drag-over state; the file bar shows the same counts as before; Format and the root field are reachable in "Log settings".
+    - _Requirements: 1.1, 1.2, 1.3, 1.7, 1.13, 1.14, 11.13_
+
+- [ ] 32. Editors and the mode control (design 5.1; 3.x, 6.7, 9.x, 11.1)
+  - [ ] 32.1 Editor panels
+    - Header with the badge, label and live rule count or error; line-number gutter that follows the textarea scroll; footer with the "evaluated with" line and the "Rules you can copy (N)" disclosure (closed by default) that holds the copy-out. Tests: the gutter has one number per line; the count follows the text; the disclosure is closed and holds the copy buttons; no copy-out content outside the editors.
+    - _Requirements: 3.1, 3.9, 9.1, 9.2, 11.1_
+  - [ ] 32.2 Segmented mode control in the results header
+    - `HeadlessToggle` keeps the checkbox with `role="switch"`, drawn as "Interactive" and "Headless", placed at the right of the results header. Tests: Space toggles it; a click on either option sets that mode; the accessible name is unchanged; the tab order still lists the editors before it.
+    - _Requirements: 6.7, 6.8, 11.9_
+
+- [ ] 33. Results table (design 5.1; 4.x, 7.2, 7.4, 11.15)
+  - [ ] 33.1 Columns, chips and the explanation row
+    - Columns `#`, Request, A, B, Recorded; request cell with verb, mono path and source pointer; the chip is the disclosure button; the explanation is a full-width `tr.why-row`; the divergence row has the accent border and the tag; the dimmed rows, the band "Outcome unknown from here: the run would have changed", the compact Incident callout. Tests: the chip toggles `aria-expanded` and its panel; an open panel holds the deciding rule and Core's reason; the headers are `#`, Request, A, B, Recorded in the log; exactly one row has the point tag; the band text; the focus return after a strip activation.
+    - _Requirements: 4.1, 4.7, 4.13, 7.2, 7.4, 7.5, 10.1, 11.10, 11.15_
+
+- [ ] 34. Divergence strip (design 5.1; 7.x)
+  - [ ] 34.1 Two-tone cells with numbers
+    - Each cell shows A's and B's tone as halves and the request number below, a caret and accent on the point cell, dimmed cells after it. The strip model gives the tones of the row a cell leads to. Tests: the halves carry the tone classes of the rows; the point cell is marked; dimmed cells keep "outcome unknown from here" in their name; the keyboard behaviour and the grouping at a small capacity are unchanged.
+    - _Requirements: 7.1, 7.2, 7.4, 7.8, 7.10, 11.9_
+
+- [ ] 35. Narrow layout (design 5.1; 11.7, 11.8)
+  - [ ] 35.1 390 px
+    - Editors stack, the table becomes cards with the same chips and explanation, the file bar wraps to two lines, the strip is about 36 px, the tabs stay reachable, and touch targets are at least 44 px. Tests: the narrow block still stacks the editors and turns rows into cards, hides nothing, and the control sets at both widths are equal.
+    - _Requirements: 11.7, 11.8_
+
+- [ ] 36. Permission Golf layout (design 5.1; 14.x)
+  - [ ] 36.1 Two columns, scorecard, request table
+    - Hazard picker as a vertical list with par and best or "not solved"; the editor; the scorecard with strokes, par, hazards stopped x of n, routine interrupted y of n and the status line with an icon; the request table (Request, Should be, Verdict, Result); the solved state with accent border, flag and one transition. The best score per hazard is read from the in-tab kept attempts and nothing is stored (14.7). Tests: the picker shows par and "not solved" until an attempt solves it; the status line words; the scorecard class when solved; the request table headers.
+    - _Requirements: 14.2, 14.5, 14.6, 14.7, 14.8_
+
+- [ ] 37. Smoke test screenshots and the first screen (design 5.1; 11.14, 11.16)
+  - [ ] 37.1 Extend `e2e/smoke.spec.ts` and `playwright.config.ts`
+    - Four extra projects (1920x1080, 1536x864 at device scale 1.25, 2560x1440, 390x844); screenshots `empty`, `incident-interactive`, `incident-headless`, `golf-unsolved`, `golf-solved` per project in `test-results/screens/`; at 1920x1080 the check that both editors and rows 1 to 3 are in the viewport and above the strip; no horizontal scroll at any size. Update `MANUAL_CHECKLIST.md` with the new sizes.
+    - _Requirements: 11.6, 11.14, 11.16, 13.10_
+
 ## Notes
 
 - Tasks 1 to 17 can start now. Tasks 18, 19, 20, 21, 22 and 25 wait on the replay-core exports named in their titles. Tasks 22.2, 20.3 (the 10.5 assertions), 25.1 (its last step), 26 and 27 also wait on replay-core task 40. Tasks 12 and 28 are checkpoints.
