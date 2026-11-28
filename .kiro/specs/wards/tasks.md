@@ -191,11 +191,11 @@ Rules for every task:
     - `[4.2]` three or four columns by `hasRecorded`; `[4.6]` verdicts are told apart by text; `[4.7]` the disclosure reaches the deciding rule and reason by keyboard; `[4.11]` the differs badge; `[4.12]` the source pointer is text and no raw record is shown; `[5.1, 5.3, 5.4]` the summary sentences; `[6.5]` the recorded cell style class differs from every verdict class; `[6.9, 6.10]` with the toggle on there is no `ask` word in any verdict cell, `unanswered` shows with the plain reason and the caption has the replay-core 5.7 wording; `[6.12]` with it off no caption; `[7.4]` the dimmed rows show the one label and the summary has no count of them; `[7.5]` dimmed cells are readable text; `[7.6]` "no point where A and B differ"; `[4.15]` zero rows message; `[11.7]` the card markup carries the same cells and the same marker and dimming; `[11.9]` table keyboard reach; `[11.10]` the summary region announces changes.
     - _Requirements: 4.2, 4.6, 4.7, 4.11, 4.12, 4.15, 5.1, 5.3, 5.4, 6.5, 6.9, 6.10, 6.12, 7.4 to 7.6, 11.7, 11.9, 11.10_
 
-- [ ] 17. Divergence strip component (START NOW; takes `StripCell`s as a prop)
-  - [ ] 17.1 Add `Strip.tsx`
+- [x] 17. Divergence strip component (START NOW; takes `StripCell`s as a prop)
+  - [x] 17.1 Add `Strip.tsx`
     - A row of buttons with a roving tabindex: Tab enters, Left and Right move focus between cells, Enter and Space call the handler that moves focus to that Result row and scrolls it into view. No selected state, no handle, no drag handling, no detail panel (7.8). The capacity comes from a `ResizeObserver` on the container, with the cell minimum width of 14 px, and from a `capacity` prop in tests. Each cell has an accessible name from the model. The point cell has a marker with the reason text.
     - _Requirements: 7.1, 7.2, 7.4, 7.8, 7.10, 11.9, 11.10_
-  - [ ] 17.2 Tests
+  - [x] 17.2 Tests
     - `[7.8]` Enter on a cell calls the handler with the row index and changes nothing else; there is no draggable, no `aria-selected` and no pointer-move handling; `[7.10]` arrow keys move focus, the names include the position and the label, and a capacity below N groups the cells; `[7.2]` the point cell is marked with its reason; `[7.4]` the cells after the point show the fixed label only; `[11.9]` Tab order puts the strip last.
     - _Requirements: 7.2, 7.4, 7.8, 7.10, 11.9_
 
