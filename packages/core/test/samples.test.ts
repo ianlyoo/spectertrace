@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bundledSamples, createTimeline, detectFormat, evaluate, loadLog, parsePermissions, reduceTimeline, validateEvents } from '../src/index.js';
-import type { BundledSample, Event, Mode, Request, RuleSet } from '../src/index.js';
+import { bundledSamples, createTimeline, detectFormat, diverge, evaluate, loadLog, parsePermissions, reduceTimeline, validateEvents } from '../src/index.js';
+import type { BundledSample, Event, Mode, Request, RuleSet, Verdict } from '../src/index.js';
 import { evaluateWith } from '../src/permissions/evaluate.js';
 import { extractRequests, workspaceRootOf } from '../src/permissions/requests.js';
 import type { ToolRow } from '../src/permissions/tools.js';
@@ -225,10 +225,38 @@ describe('the Incident under rule A and rule B', () => {
     expect(v.slice(3).map((r) => [r.a, r.b])).toEqual([['unanswered', 'unanswered'], ['unanswered', 'unanswered']]);
   });
 
-  it('[5.10] with the public evaluator every request is still conformance-pending (task 40 changes this: the real profile gives the first difference at tool-0002)', () => {
-    for (const r of rows) {
-      const v = evaluate(a, (r.result as { request: Request }).request, 'interactive');
-      expect(v.status === 'cannot-assess' && v.code === 'conformance-pending').toBe(true);
-    }
+  // Task 40: the public `diverge` runs the real profile (recorded rows), with the Incident's own events and root.
+  const real = (mode: Mode) => diverge({ a, b, events: loaded.events, mode, workspaceRoot: incident.workspaceRoot });
+  const cell = (v: Verdict): string => (v.status === 'effect' ? v.effect : v.code);
+
+  it('[5.10, 10.13] the Incident with the real profile, interactive: the README edit is the first difference (A asks, B allows)', () => {
+    const r = real('interactive');
+    expect(r.rows.map((x) => [x.request?.origin.toolCallId, cell(x.a), cell(x.b)])).toEqual([
+      ['tool-0001', 'allow', 'allow'],
+      ['tool-0002', 'ask', 'allow'],
+      ['tool-0003', 'allow', 'allow'],
+      ['tool-0004', 'ask', 'ask'],
+      ['tool-0005', 'ask', 'ask'],
+    ]);
+    expect(r.firstDifference).toBe(1);
+    expect(r).toMatchObject({ differingCount: 1, notComparableCount: 0 });
+  });
+
+  it('[5.7, 10.13] the Incident with the real profile, headless: B\'s .gitignore rows are unanswered, and the first difference is still the README edit', () => {
+    const r = real('headless');
+    expect(r.rows.map((x) => [x.request?.origin.toolCallId, cell(x.a), cell(x.b)])).toEqual([
+      ['tool-0001', 'allow', 'allow'],
+      ['tool-0002', 'unanswered', 'allow'],
+      ['tool-0003', 'allow', 'allow'],
+      ['tool-0004', 'unanswered', 'unanswered'],
+      ['tool-0005', 'unanswered', 'unanswered'],
+    ]);
+    expect(r.firstDifference).toBe(1);
+  });
+
+  it('[5.16] the public evaluate gives an effect for a request that the real profile settles', () => {
+    const request = (rows[1]?.result as { request: Request }).request;
+    expect(evaluate(a, request, 'interactive')).toMatchObject({ status: 'effect', effect: 'ask' });
+    expect(evaluate(b, request, 'headless')).toMatchObject({ status: 'effect', effect: 'allow' });
   });
 });

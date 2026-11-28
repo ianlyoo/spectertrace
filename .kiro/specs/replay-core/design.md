@@ -89,7 +89,7 @@ packages/core/
 
 ```ts
 // packages/core/src/index.ts
-export type { Event, EventKind, Actor, Time, SourcePointer, /* kind-specific data types */ } from './contract/event.js';
+export type { Event, EventKind, Actor, Time, SourcePointer, PermissionDecision, /* kind-specific data types */ } from './contract/event.js';
 export { validateEvents } from './contract/validate.js';
 export type { Violation } from './contract/validate.js';
 
@@ -467,6 +467,49 @@ Each call is written as Kiro's stream writes it: a `tool_call` record with the t
 
 **The `success` flag.** The ACP mapping sets `success` on the `tool_result` that a `completed` update produces (`true`) and on a `failed` update (`false`); a progress record produces no result. A test on the Incident checks that all five results are linked to their calls and carry `success: true`.
 
+### 5.9 Adapter extension, the shared adapter contract and the hooks (Requirement 12)
+
+An adapter is one module in `adapters/` that exports `parse<Name>(text, label)` and returns the shape of `ParseResult` (5.1), built on `readLines`, one record per Event, and the shared mapper where the format allows it. Adding one touches four places and nothing else: the adapter, its origin in `ORIGINS`, `detectFormat` and `loadLog` (5.6, 5.7), and the public entry (3.2). The reducer, the link pass, the evaluator and `diverge` read Events only and are not touched; this is what makes Core a skeleton.
+
+**The shared adapter contract** is `test/support/adapterContract.ts`, a function that registers a `describe` block for one adapter: `adapterContract({ name, origin, parse, label, valid: string[], arbText: Arbitrary<string> })`. It holds the four checks of 12.1: validator-clean Events, reported rejections and no throw for valid, truncated (every line prefix, and a cut last line) and garbage text; determinism (two parses deeply equal, a timeline and every cursor); source pointers that round-trip through `lineAt` for Events and for rejected records; the origin. It is a test helper and is not exported. Task 44 builds it from the checks that the two existing adapters already have, and the two existing adapters call it (12.2).
+
+**Registration.** `Format` and `LoadFormat` gain the adapter's name; `detectFormat` gains a third shape test (a record has the shape when it matches the adapter's own test, and a text with records of two shapes is `unknown`, as today); `loadLog` gains a branch. For an adapter with no run, `runStatus` and `unsupportedSchema` are `null`. The existing results are unchanged (12.6): the shape tests are disjoint (session records have a `payload`; ACP records have the four run and update types; approval records have `itemId`).
+
+**Hooks of the repository** (all in `.kiro/hooks/`):
+
+| Hook | Trigger | What it does |
+|---|---|---|
+| `scan-on-stop.json` | agent stop | Runs `npm run scan -- --all`. A finding is reported to the agent in the same turn. It guards 11 and `data-safety.md`. Unchanged. |
+| `new-adapter-contract.kiro.hook` | file save (`fileEdited`) under `packages/core/src/adapters/*.ts` | Asks the agent to check whether the saved file is a new adapter module. If not (a helper, an existing adapter, a test, or an adapter that already has `test/<name>.contract.test.ts`), it does nothing, so the agent's own edits to `load.ts` and `source.ts` do not start it again. If so, it asks for the contract test from the shared adapter contract, a synthetic fixture with its manifest entry, and the registration of 12.6, then the narrow test, `npm test` and the scan. |
+
+The pre-commit hook (`.githooks/pre-commit`, enabled with `npm run hooks`) runs the same scan on staged files and blocks a commit on a finding; it is the other hook with a real job and is unchanged (12.5). The trigger of the new hook is a file save because the gate recorded file-save, prompt-submit and stop hooks firing in Kiro IDE 1.5.11, and a Manual hook that was newly created stayed inactive (12.4). A file-save pattern cannot exclude names, which is why the prompt carries the test for "new adapter module". The hook file uses the Kiro IDE hook format (`when` and `then`); the file format was written from the documented IDE schema and the firing is to be confirmed on screen when task 45 runs.
+
+### 5.10 Approval log adapter (Requirement 13)
+
+A neutral format for any human review workflow. Three record types, one line each, so that every Event has its own source line (the validator requires strictly increasing positions per label, 4.4):
+
+```jsonl
+{"type":"submitted","itemId":"R-1","at":"2026-01-01T09:00:00Z","requestedBy":"build-bot","action":"write","target":"/workspace/project/docs/a.md","summary":"update the page"}
+{"type":"review_requested","itemId":"R-1","at":"2026-01-01T09:00:05Z","reviewer":"reviewer-1"}
+{"type":"decided","itemId":"R-1","at":"2026-01-01T09:04:00Z","reviewer":"reviewer-1","decision":"approve","note":"fine"}
+```
+
+| Record | Event | Fields |
+|---|---|---|
+| `submitted` | `tool_call` (actor `agent`: the requester, in the terms of the contract) | `toolCallId = itemId`; `tool = { name: action, nameSource: 'approval-action' }`; `args = { path: target }` for `read` and `write`, else the record's `target` as `{ target }`; phase `start` |
+| `review_requested` | `permission_request`, interaction `tool_approval` | `askId = itemId`, `toolCallId = itemId`, `gatesOrder` set by the link pass (5.5) from the matching `submitted`; `trigger` null; `resolved` set when a `decided` record links to it |
+| `decided` | `permission_outcome` | `approve` is `accept`, `reject` is `reject`, decider `user`, basis `approval-reviewer-recorded`; `no_answer` is `unknown`, decider `unknown`, basis `approval-no-answer`; `selectedOption`, `optionKind`, `appliesTo` null |
+
+Contract changes (task 45): `ORIGINS` gains `approval-log`; `ToolNameSource` gains `approval-action`; `DeciderBasis` gains the two codes above (each is added with the rule that produces it, as 29c requires); `Format` and `LoadFormat` gain `approval-log`. The link pass already pairs on `askId`, `toolCallId` and the keys of the outcome, so it is reused unchanged, and an unmatched record gets no link and the warning `unlinked-record` of 13.5 (the existing warning code if there is one; otherwise the task adds it with its test).
+
+**Wards.** A Request is built from a `tool_call` through the tool table (7.6). The table gets two rows with ids `APPROVAL-1` and `APPROVAL-2`: name source `approval-action`, tool names `read` and `write`, capabilities `fs_read` and `fs_write`, argument `path`. They are marked `declared` in the profile information (5.21), because no Kiro recording stands behind them; `ConformanceInfo` lists them apart from the observed rows, and a Verdict on an approval-log request says so in its reason. Any other action has no row and gives `unknown-tool`. **Where the declared rows live (decided before task 45).** Not in `profile.tools`. That field is a decision field (P4): every row in it cites a Conformance row, `citationProblems` checks the citation and the versions, and `conformanceInfo().versions` lists them, so a row with no recording would break all three or have to be exempted by a special case. The rows go in a new field of the private profile, `declaredTools: readonly ToolRow[]`, which is plain data: it is not `PENDING` or `Filled`, has no P-number, cites nothing, and adds nothing to `versions`. `DEFAULT_PROFILE` and `PENDING_PROFILE` both hold the two rows (they are declarations by the adapter, not observations that wait for a recording). `ToolRow` gains `declared?: true`, set on both.
+- `extractRequests` takes `options.declared` (`readonly ToolRow[]`, default none). The lookup tries `tools.value` first and `options.declared` second, so a recorded row always wins. While `tools` is `PENDING` the result is still `conformance-pending` for every call (7.6 step 3 is unchanged). `diverge` passes `profile.declaredTools`.
+- `RequestRow` gains `declaredRow: string | null`, the id of the declared row that built the Request. `DivergenceRow` gains the same field. When it is not null, `diverge` appends the sentence "The tool mapping for this request is declared by the adapter (APPROVAL-1), not recorded in Kiro." to the `reason` of both Verdicts. The evaluator is not changed.
+- `ConformanceInfo` gains `declaredTools: readonly { id: string; nameSource: ToolNameSource; toolName: string; capability: string }[]`, listed apart from `versions`, `checkedShapes` and `pending`.
+- Both rows have `argument: { kind: 'path', key: 'path' }`, as the adapter writes `args = { path: target }` (the table above). A log has no workspace root, so Wards passes one (5.18); without it a Verdict is `no-workspace-root`, as for any log with no consent block.
+
+**Autopsy.** Nothing in Autopsy is specific to the format: the three Event kinds are the ones it already draws, and the source drawer shows the line through `lineAt`. A bundled sample (task 45) shows it.
+
 ## 6. Reducer (Requirement 4)
 
 ### 6.1 State and actions
@@ -551,7 +594,7 @@ The function is a pure derived view and does not change `events`, so source poin
 
 ```ts
 type Effect = 'allow' | 'ask' | 'deny' | 'evaluate';      // the effect of a rule
-type VerdictEffect = Effect | 'unanswered';               // what a Verdict says (5.7)
+type VerdictEffect = Effect | 'unanswered' | 'refused-file';   // what a Verdict says (5.7, 5.25)
 type Mode = 'interactive' | 'headless';
 type Capability = string;               // 'fs_read' | 'fs_write' modelled at launch; a rule for any other is unmodelled content
 
@@ -566,7 +609,9 @@ interface Rule {
 interface InvalidRule { line: number; reason: string }
 type UnmodelledKind = 'policies' | 'workspace-trusted' | 'unknown-key' | 'capability' | 'meta-capability';
 interface UnmodelledItem { kind: UnmodelledKind; line: number; key: string | null; reason: string }   // 5.19
+interface FileRefusal { line: number; message: string }   // 5.25: the first parse error with kiroRefuses
 interface RuleSet {
+  refusal?: FileRefusal;                // present only when Kiro refuses the file; the evaluator then gives every request `refused-file`
   rules: readonly Rule[];               // valid and evaluated
   invalid: readonly InvalidRule[];      // 5.13: reported, never evaluated
   unmodelled: readonly UnmodelledItem[];// 5.19: valid, not evaluated, never dropped silently
@@ -607,7 +652,7 @@ Changes since the first draft, each from an accepted decision or a recorded fact
 - **YAML.** The `yaml` npm package (no dependencies, runs in a browser), pinned to the exact version 2.9.1 (ISC licence, checked by the maintainer), is the one runtime dependency of core; the exception is in `tech.md` (Δ8). It is used in `permissions/parse.ts` only. Settings: YAML 1.2 core schema, unique keys, no merge keys, one document. The parser walks the document tree itself (it does not convert the document to plain objects), so the library's own limit on aliases never runs: the walk reports every alias, anchor and explicit tag as an error. An unquoted pattern that starts with `*` is read by every standard YAML parser as an alias, so it is reported with the advice to quote it. What Kiro does with such a file is not verified (probe PR-32); the first draft of this section said it is an error in Kiro, which was a claim without a recording. The bundle size is recorded in the task that adds the package.
 - **Layout (observed, task 32).** The file is a mapping. `rules` holds a list of rule mappings (CT-HEADLESS, CT-EFFECT and CT-FILE rows). `policies` and `workspaceTrusted` are documented keys and are reported as unmodelled content (`policies` adds rules, which Kiro applies: CT-FILE-014 shows an allow that no rule of the file gives, and the preset `approve-for-me` also adds an `evaluate` rule; Core does not expand them; `workspaceTrusted` is written by Kiro itself). Any other top-level key is unmodelled content of kind `unknown-key`, and Kiro accepts it (CT-FILE-010). A top-level list or scalar is an error and gives no rules; Kiro refuses a bare list (CT-FILE-008). `rules:` with no value gives no rules and no error. The YAML version is not recorded.
 - **Anchors and aliases are accepted (CT-FILE-011, 012).** The parser walks the document tree and never converts it, so an alias is read by looking up the node that it names (`deref`), once for each alias. An alias must name an anchor that comes before it: otherwise it is an error (an unquoted pattern that starts with `*` is such an alias, and Kiro refuses it: CT-FILE-013). A file has at most 100 aliases (the library's own limit), which bounds the work: a rule that is aliased 100 times is read 100 times, and the nested lists of an alias bomb are never walked, because a rule is read to a fixed depth (a pattern must be text). A node that contains an alias of itself is a cycle that is never followed: it is an invalid rule. A rule that is read through an alias has the line where the anchored rule starts. Explicit tags stay errors (no row shows what Kiro does with one).
-- **A document that Kiro cannot load gives no rules.** A syntax error, an alias with no anchor, a top level that is not a mapping, a duplicate key, a tag, a second document, or an oversize text (2 MiB; one leading byte order mark is removed first) gives `errors` with lines and an empty rule set. Each error has `kiroRefuses`: true when a recording shows that Kiro refuses a file with that defect and then denies every tool call, reads included (CT-FILE-007, 008, 013; every library syntax error is marked, as one example is recorded), false for what no row covers (a duplicate key, a second document, a tag, a text too large, `rules` that is not a list). The message of a refused file says so. Problems inside one rule are different: see 8.6.2 and task 33.
+- **A document that Kiro cannot load gives no rules.** A syntax error, an alias with no anchor, a top level that is not a mapping, a duplicate key, a tag, a second document, or an oversize text (2 MiB, exported as `MAX_PERMISSIONS_TEXT`, error code `text-too-large`; one leading byte order mark is removed first) gives `errors` with lines and an empty rule set. Each error has `kiroRefuses`: true when a recording shows that Kiro refuses a file with that defect and then denies every tool call, reads included (CT-FILE-007, 008, 013; every library syntax error is marked, as one example is recorded), false for what no row covers (a duplicate key, a second document, a tag, a text too large, `rules` that is not a list). The message of a refused file says so. **A refused file is carried on the rule set (5.25):** `RuleSet.refusal` holds the line and message of the first error (by line) that has `kiroRefuses`, and only then; `sameRuleSet` says two sets are alike only when both or neither are refused. `RECORDED_PROFILE.refusedFile` cites CT-FILE-001, 003, 005, 007, 008, 009 and 013, the rows where Kiro refused the file; it is not one of the decisions P1 to P8. Problems inside one rule are different: see 8.6.2 and task 33.
 - **Rule mapping.** Each item of `rules` must be a mapping, with the keys `capability`, `match`, `exclude`, `effect`. A defect is one of three kinds (task 33, 8.6.2):
   - **Kiro refuses the whole file** (recorded): a `match` that is a single string (CT-FILE-001), an effect that is a text and not one of the four (003), no `capability` key (005), a key that is text and not one of the four (009). The defect is a parse error with `kiroRefuses`, the file gives no rules, and every defect of this kind in the file is reported.
   - **Kiro does not refuse the file** (recorded): an unknown capability, where the rule had no effect (004), and a pattern that does not parse, where the record does not show whether the pattern was ignored or read as text (006). The rule is invalid: not evaluated, and every verdict says that an invalid rule is present.
@@ -652,6 +697,7 @@ A rule's `key` is `JSON.stringify([scope, capability, match, exclude, effect])` 
 `evaluate(ruleSet: RuleSet, request: Request, mode: Mode): Verdict`, backed internally by `evaluateWith(profile, …)`. It never throws, whatever the request is (a hostile value is `bad-request`).
 
 0. A request that is not an object with the fields of 7.1, or a mode that is neither `interactive` nor `headless` → `cannot-assess`, `bad-request`.
+0b. The rule set carries a `refusal` (5.25) → Verdict effect `refused-file` for every request that step 0 accepted, in both modes, for every capability (shell included): `ruleEffect: 'deny'`, `decidedBy: null`, reason "Kiro refused the permissions file (line N: MESSAGE) and denies every tool call, reads included, until the file is fixed (CT-FILE-001, …). This is neither a deny by a rule, nor an ask that nobody answered, nor a rejection by a person". A profile whose `refusedFile` is `PENDING` gives `conformance-pending` instead. **Why a new effect and not `deny` with a basis code:** the four things (a rule's `deny`, `unanswered`, a refused file, a person's rejection) must stay apart where an app and `diverge` look, which is the effect string (8.2: `differs` compares effects). With `deny` plus a code, `diverge` would call "rule A denies writes" and "rule B's file is refused" the same on a read, which is exactly the difference that matters. A person's rejection is not a Verdict at all (it is a recorded decider), so it cannot collide.
 1. `request.capability === 'shell'` → `cannot-assess`, `shell-deferred`, reason cites Requirement 6 (6.1).
 2. The capability is not in `profile.capabilities` (launch: `fs_read`, `fs_write`) → `unsupported-capability` with the name (5.11).
 3. `request.path` is null → `no-path`. A path that is not a non-empty string, or holds a NUL character → `bad-path` (5.12).
@@ -659,8 +705,8 @@ A rule's `key` is `JSON.stringify([scope, capability, match, exclude, effect])` 
 5. Normalise the path with `profile.path` and `request.workspaceRoot`, giving the path to match and whether it is inside the workspace (5.18). An absolute path with no workspace root, when the profile needs one, → `no-workspace-root`; so is a relative path that leaves the workspace through `..`, which Kiro names as an absolute path built from the root (CT-PATH-008). A path the policy cannot normalise (a Windows path) → `bad-path` with the reason. A path that starts with `~` is kept as given and is outside the workspace (CT-PATH-009). A path that ends in a slash → `conformance-pending` (no row shows its rewrite).
 6. A rule applies when its capability equals the request's, its `match` is `null` or an empty list or some `match` glob matches, and no `exclude` glob matches (5.3). Matching uses `profile.glob`. Before any matching (5.24): when some rule of the request's capability could apply to a path outside the workspace and `profile.path.outsideMatching` is `unrecorded`, or has a pattern with a feature in `profile.unverifiedFeatures`, → `cannot-assess`, `conformance-pending`, with a reason that names the case (the first one, with the rules and the patterns taken in sorted order, so that it does not depend on the order of the file). A match that runs over the step budget → `cannot-assess`, `glob-budget`; it is never read as "no match".
 7. No rule applies → the default of `profile.noMatch` for the capability and for inside or outside the workspace (CT-NOMATCH-001, 002). `decidedBy` is `null` and the reason says "no matching rule: Kiro's built-in default" (5.10).
-8. Otherwise the winning effect is the most restrictive of the applicable rules, by `deny > ask > allow > evaluate` (5.4). Scope labels the deciding rule and does not change the result (5.5; **⏳ P2** confirms that no scope overrides another). The deciding rule is the one with the smallest key among those with the winning effect; every other applicable rule is in `alsoMatched`, sorted by key.
-9. A winning `evaluate` is returned as `evaluate` with the reason "Kiro decides at run time" and is never simulated (5.6). In headless mode it follows `profile.headlessEvaluate` (**⏳ P5**).
+8. Otherwise the winning effect is the most restrictive of the applicable rules, by `deny > ask > allow > evaluate` (5.4). Scope labels the deciding rule and does not change the result (5.5; settled, P2: CT-SCOPE-001 and 002 show that no scope overrides another). The deciding rule is the one with the smallest key among those with the winning effect; every other applicable rule is in `alsoMatched`, sorted by key.
+9. A winning `evaluate` is returned as `evaluate` with the reason "Kiro decides at run time" and is never simulated (5.6). In headless mode it follows `profile.headlessEvaluate`: `skipped` (settled, CT-HEADLESS-008) removes the `evaluate` rules from the applicable set before the precedence step (step 6b), so they are never the decider or in `alsoMatched`, and the reason says how many were skipped.
 10. Headless mode and a winning effect `ask` (from a rule or from the default) → the Verdict effect `unanswered`, `ruleEffect: 'ask'`, and the reason of 5.7: Kiro raises the permission request and cancels it because nothing can answer it, so the call does not run, and this is neither a rule's `deny` nor a person's rejection (CT-HEADLESS-001 to 007, CT-NOMATCH-002). `deny` and `allow` are unchanged in both modes.
 
 `invalidRulesPresent` and `unmodelledPresent` are set on every Verdict, `cannot-assess` included.
@@ -692,7 +738,7 @@ Invariants the implementation keeps: the result depends only on `(set of valid r
 
 An in-house matcher, not a library, because the dialect has to be Kiro's (P3) and not minimatch's. No regular expression is built from a pattern. A pattern is first expanded for braces (at most 128 alternatives, otherwise it is invalid), then each alternative is split into path segments. A segment that is exactly `**` matches zero or more path segments; the set of path positions reachable after each pattern segment is tracked, so the cost is at most pattern segments times path segments times the cost of one segment. Inside one segment, `*`, `?`, a class and literal characters are matched by a linear two-pointer algorithm that backtracks only to the last `*`, on code points, so a surrogate pair is one character. A step budget (200000 by default) is a second guard: over it the result is `budget-exceeded`, which the evaluator reports as `glob-budget` and never reads as "no match".
 
-The dialect is one options object, `profile.glob` (**⏳ P3**):
+The dialect is one options object, `profile.glob` (settled, P3):
 
 | Option | Meaning |
 |---|---|
@@ -737,7 +783,7 @@ interface RequestRow {
 }
 ```
 
-There is **one** table: `profile.tools`, which is `PENDING` until task 38 (**⏳ P4**). The first draft said the table is empty until then and every tool is `unknown-tool`. That is wrong now that the recording has capability rows: a tool called `Replace in File` is not unknown, its table is not loaded. So while the field is `PENDING` every call is `cannot-assess` with `conformance-pending` and a reason that names P4. Given a table (a test table, or the real one after task 38), a name that is not in it is `unknown-tool` (5.17).
+There is **one** table: `profile.tools`, which `PENDING_PROFILE` leaves pending and the profile of this build fills from the CAPMAP rows (task 38, P4). The first draft said the table is empty until then and every tool is `unknown-tool`. That is wrong now that the recording has capability rows: a tool called `Replace in File` is not unknown, its table is not loaded. So while the field is `PENDING` every call is `cannot-assess` with `conformance-pending` and a reason that names P4. Given a table (a test table, or the real one after task 38), a name that is not in it is `unknown-tool` (5.17).
 
 `extractRequests(events, tools, options?): RequestRow[]` (private, used by `diverge` and exposed to the app only through divergence rows) works per tool call:
 
@@ -1201,6 +1247,8 @@ All were accepted on review and are applied to `requirements.md`. Existing numbe
 
 Also, a small clarification that needs no change: 2.8 rejects empty lines while 9.5 covers non-empty lines. The design rejects blank lines in the middle of a file, and treats the empty segment after a final newline as no line.
 
+**Later change (task 46, from Wards).** 5.25 (a refused file gives the Verdict effect `refused-file`; `RuleSet.refusal`; `RECORDED_PROFILE.refusedFile`) and 5.26 (`MAX_PERMISSIONS_TEXT` exported; parse error code `text-too-large`). Reason: the parser gave an empty rule set for a refused file, and `evaluate` and `diverge` judged it as "no rules", the opposite of what CT-FILE-001 to 013 record.
+
 ## 14. Traceability
 
 | Requirement | Design section | Tests |
@@ -1215,6 +1263,8 @@ Also, a small clarification that needs no change: 2.8 rejects empty lines while 
 | 8 | 10 | P-10, divergence tests |
 | 9 | 11 | all |
 | 10 | 3 | boundary and purity tests |
+| 12 | 5.9 | adapter contract (task 44), hook file check |
+| 13 | 5.10 | approval-log tests, adapter contract (task 45) |
 
 ## 15. Decisions
 

@@ -5,7 +5,7 @@ import { conformanceInfo } from '../src/index.js';
 import { evaluateWith } from '../src/permissions/evaluate.js';
 import { matchGlob, parseGlob } from '../src/permissions/glob.js';
 import { normalisePath } from '../src/permissions/path.js';
-import { DEFAULT_PROFILE, PENDING, infoOf } from '../src/permissions/profile.js';
+import { PENDING_PROFILE, PENDING, infoOf } from '../src/permissions/profile.js';
 import type { ConformanceProfile, PathPolicy } from '../src/permissions/profile.js';
 import { RECORDED_PROFILE } from '../src/permissions/recorded.js';
 import { cite, loadTable } from './support/conformance.js';
@@ -48,10 +48,11 @@ describe('the recorded profile: path and glob (P3)', () => {
     expect(policy).toMatchObject({ stripTrailingSlash: null, outsideMatching: 'unrecorded', tilde: 'as-given-outside' });
   });
 
-  it('[5.21] the profile information lists the unverified features, sorted, and the default has none', () => {
+  it('[5.21] the profile information lists the unverified features, sorted, and the pending profile has none', () => {
     expect(infoOf(RECORDED_PROFILE).unverifiedFeatures).toEqual(['absolute', 'empty-segment', 'escape', 'parent-segment', 'tilde']);
-    expect(conformanceInfo().unverifiedFeatures).toEqual([]);
-    expect(infoOf({ ...DEFAULT_PROFILE, unverifiedFeatures: ['tilde', 'absolute'] }).unverifiedFeatures).toEqual(['absolute', 'tilde']);
+    expect(infoOf(PENDING_PROFILE).unverifiedFeatures).toEqual([]);
+    expect(conformanceInfo().unverifiedFeatures).toEqual(['absolute', 'empty-segment', 'escape', 'parent-segment', 'tilde']);
+    expect(infoOf({ ...PENDING_PROFILE, unverifiedFeatures: ['tilde', 'absolute'] }).unverifiedFeatures).toEqual(['absolute', 'tilde']);
   });
 });
 

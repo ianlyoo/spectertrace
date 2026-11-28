@@ -102,7 +102,7 @@ describe('log contract types', () => {
     expectTypeOf<Decider>().toEqualTypeOf<'user' | 'policy' | 'unknown'>();
     expectTypeOf<PermissionOutcomeData['decider']>().toEqualTypeOf<Decider>();
     expectTypeOf<PermissionOutcomeData['deciderBasis']>().toEqualTypeOf<DeciderBasis>();
-    expectTypeOf<DeciderBasis>().toEqualTypeOf<'ide-option-selected' | 'no-selection-recorded' | 'acp-no-decider-field'>();
+    expectTypeOf<DeciderBasis>().toEqualTypeOf<'ide-option-selected' | 'no-selection-recorded' | 'acp-no-decider-field' | 'acp-cancelled-no-responder'>();
     expectTypeOf<PermissionOutcomeData['requestOrder']>().toEqualTypeOf<number | null>();
     expectTypeOf<PermissionOutcomeData['gatesOrder']>().toEqualTypeOf<number | null>();
     expect([...DECIDERS]).toEqual(['user', 'policy', 'unknown']);
@@ -129,7 +129,7 @@ describe('log contract types', () => {
 describe('DeciderBasis', () => {
   it('[10.8] is exactly the codes that the mappers produce, and every code is a value of the list', async () => {
     const { DECIDER_BASES } = await import('../src/contract/event.js');
-    expect([...DECIDER_BASES]).toEqual(['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field']);
+    expect([...DECIDER_BASES]).toEqual(['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder']);
     expect(new Set(DECIDER_BASES).size).toBe(DECIDER_BASES.length);
   });
 });

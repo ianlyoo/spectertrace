@@ -81,6 +81,12 @@ function replayEffectUnder(profile: ConformanceProfile, row: EffectRow, ruleSet:
   if (row.observed.effect === 'refused-to-parse') return result(row.id, 'deferred', 'Kiro refused to parse a command');
   if (row.rules.some((r) => META_CAPABILITIES.includes(r.capability))) return result(row.id, 'deferred', 'the rules use a meta-capability, which Core does not expand');
   if (!profile.capabilities.includes(row.request.capability)) return result(row.id, 'deferred', `the capability "${row.request.capability}" is not modelled`);
+  // A request outside the workspace with rules of its capability: the profile does not say how patterns match such a path,
+  // so the evaluator waits (5.24). The row records one pattern that did not match, which is not enough to say more.
+  if (profile.path !== PENDING && profile.path.value.outsideMatching === 'unrecorded' && ruleSet.rules.some((r) => r.capability === row.request.capability)) {
+    const probe = normalisePath(profile.path.value, fill(row.request.path) as string, fill(row.request.workspaceRoot));
+    if (probe.ok && !probe.inside) return result(row.id, 'deferred', 'the path is outside the workspace and a rule of its capability exists: how patterns match it is not recorded');
+  }
   const request: Request = {
     capability: row.request.capability,
     path: fill(row.request.path),
@@ -134,7 +140,8 @@ function replayCapMap(profile: ConformanceProfile, row: CapMapRow): ReplayResult
   if (found === undefined) return result(row.id, 'mismatch', `${row.toolName} (${row.nameSource}) is not in the tool table`);
   if (found.capability !== row.capability) return result(row.id, 'mismatch', `expected the capability ${row.capability}, got ${found.capability}`);
   const key = found.argument === null ? null : found.argument.key;
-  if (key !== row.argumentKey) return result(row.id, 'mismatch', `expected the argument key ${String(row.argumentKey)}, got ${String(key)}`);
+  // A row that records no key does not contradict an entry whose key comes from another row for the same tool (CT-CAPMAP-010, 015).
+  if (key !== row.argumentKey && !(row.argumentKey === null && found.id !== row.id)) return result(row.id, 'mismatch', `expected the argument key ${String(row.argumentKey)}, got ${String(key)}`);
   return result(row.id, 'match', `${row.capability}, ${String(row.argumentKey)}`);
 }
 

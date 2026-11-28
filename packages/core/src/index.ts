@@ -1,4 +1,4 @@
-// Public entry of @spectertrace/core. Later tasks add the rest of the public surface (design 3.2).
+// Public entry of @spectertrace/core: the single export surface (design 3.2). Anything not exported here is private.
 
 export type { JsonObject, JsonValue } from './contract/json.js';
 export type { SourcePointer } from './contract/source.js';
@@ -15,6 +15,7 @@ export type {
   MessageData,
   MessageEvent,
   Origin,
+  PermissionDecision,
   PermissionOption,
   PermissionOutcomeData,
   PermissionOutcomeEvent,
@@ -57,14 +58,14 @@ export { coalesceChunks } from './reducer/chunks.js';
 export type { DisplayItem } from './reducer/chunks.js';
 
 export { ruleKey, sameRuleSet } from './permissions/rules.js';
-export type { Effect, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';
+export type { Effect, FileRefusal, InvalidRule, Mode, Rule, RuleRef, RuleSet, UnmodelledItem, UnmodelledKind } from './permissions/rules.js';
 
-export { formatRules, parsePermissions } from './permissions/parse.js';
-export type { ParseError, PermissionsParse } from './permissions/parse.js';
+export { MAX_PERMISSIONS_TEXT, formatRules, parsePermissions } from './permissions/parse.js';
+export type { ParseError, ParseErrorCode, PermissionsParse } from './permissions/parse.js';
 
 export { evaluate } from './permissions/evaluate.js';
 export type { CannotAssessCode, Request, RequestOrigin, Verdict, VerdictEffect } from './permissions/evaluate.js';
-export { conformanceInfo, lookupCheckedShape } from './permissions/profile.js';
+export { conformanceInfo, lookupCheckedShape } from './permissions/default.js';
 export type { ConformanceInfo, DecisionId, PendingDecision, ShapeLookup } from './permissions/profile.js';
 export type { PatternFeature, RuleShape } from './permissions/shape.js';
 

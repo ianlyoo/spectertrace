@@ -23,6 +23,7 @@ export const SYNTHETIC_TEST_PROFILE: ConformanceProfile = {
   headlessDeny: filled(null),
   layout: filled(null),
   invalidRules: filled(null),
+  refusedFile: filled(null),
   unverifiedFeatures: [],
   checkedShapes: [
     { shape: { capability: 'fs_write', effect: 'ask', match: 'absent', exclude: 'absent' }, versions: [SYNTHETIC_VERSION], rows: [...SYNTHETIC_ROWS] },
