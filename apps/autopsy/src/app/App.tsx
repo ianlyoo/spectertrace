@@ -5,10 +5,10 @@ import { DecisionTrail } from '../components/DecisionTrail';
 import { IssuesList } from '../components/IssuesList';
 import { Drawer } from '../components/Drawer';
 import { JumpToolbar } from '../components/JumpToolbar';
-import { LoadControls } from '../components/LoadControls';
+import { TopBar } from '../components/TopBar';
+import { Welcome } from '../components/Welcome';
 import { EmptyStates } from '../components/EmptyStates';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { SessionSummary } from '../components/SessionSummary';
 import { ShortcutsHelp } from '../components/ShortcutsHelp';
 import { Timeline } from '../components/Timeline';
 import { KEY_BINDINGS, shouldHandle } from '../nav/keys';
@@ -35,6 +35,7 @@ export function App(props: AppProps = {}) {
   const loader = useMemo(() => (props.makeLoader ? props.makeLoader(dispatch) : createLoader({ dispatch })), []);
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const drawerHeading = useRef<HTMLHeadingElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const startFile = useCallback(
     (file: File) => {
@@ -123,24 +124,25 @@ export function App(props: AppProps = {}) {
   const loading = state.load.phase !== 'idle';
   const pending = state.pending;
   return (
-    <div class="app">
+    <div class={session === null ? 'app is-empty' : 'app'}>
       <nav class="skip-links" aria-label="Skip links">
         <a href="#timeline-heading">Skip to timeline</a>
         <a href="#drawer-heading">Skip to drawer</a>
         <a href="#trail-heading">Skip to decision trail</a>
         <a href="#issues-heading">Skip to issues</a>
       </nav>
-      <header class="app-header">
-        <LoadControls
-          samples={samples}
-          choice={state.choice}
-          canRetryAsAcp={session !== null && session.formatBasis === 'fallback' && session.events.length > 0}
-          onFile={startFile}
-          onSample={(id) => void loader.start({ kind: 'sample', id })}
-          onFormat={(c) => void loader.rebuild(c)}
-        />
-        <SessionSummary session={session} headingRef={summaryRef} loadingLabel={loading ? state.load.label : null} />
-      </header>
+      <TopBar
+        samples={samples}
+        choice={state.choice}
+        canRetryAsAcp={session !== null && session.formatBasis === 'fallback' && session.events.length > 0}
+        fileRef={fileRef}
+        onFile={startFile}
+        onSample={(id) => void loader.start({ kind: 'sample', id })}
+        onFormat={(c) => void loader.rebuild(c)}
+        session={session}
+        headingRef={summaryRef}
+        loadingLabel={loading ? state.load.label : null}
+      />
       <div class="notice-area" id="notice-area">
         <NoticeBar
           notice={state.notice}
@@ -153,6 +155,7 @@ export function App(props: AppProps = {}) {
       <DropOverlay active={dragging} />
       <ErrorBoundary resetKey={session}>
       <main class="app-main" id="main">
+        {session === null ? <Welcome samples={samples} dragging={dragging} fileRef={fileRef} onSample={(id) => void loader.start({ kind: 'sample', id })} /> : null}
         <section class="panel timeline-region" aria-labelledby="timeline-heading">
           <h2 id="timeline-heading" tabindex={-1}>
             Timeline

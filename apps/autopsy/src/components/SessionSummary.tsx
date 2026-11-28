@@ -28,12 +28,14 @@ export interface SessionSummaryProps {
 export function SessionSummary({ session, headingRef, loadingLabel }: SessionSummaryProps) {
   return (
     <div class="summary" id="summary">
-      <h2 id="summary-heading" tabIndex={-1} ref={headingRef}>
-        {session === null ? 'No session open' : session.label}
-      </h2>
+      <div class="summary-title">
+        <h2 id="summary-heading" tabIndex={-1} ref={headingRef}>
+          {session === null ? 'No session open' : session.label}
+        </h2>
+        {session !== null ? <ProvenanceBadge session={session} /> : null}
+      </div>
       {session !== null ? (
-        <>
-          <ProvenanceBadge session={session} />
+        <p class="summary-meta">
           <span class="format">Format: {formatText(session)}</span>
           <span class="counts">{countsText(session.counts)}</span>
           {session.runStatus === 'incomplete' || session.runStatus === 'error' ? (
@@ -48,7 +50,7 @@ export function SessionSummary({ session, headingRef, loadingLabel }: SessionSum
             </span>
           ) : null}
           {session.notes.noHookRuns ? <span class="note">This log format may not record hook runs.</span> : null}
-        </>
+        </p>
       ) : null}
       {loadingLabel !== null ? (
         <p class="loading" aria-busy="true">

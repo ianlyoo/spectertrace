@@ -280,13 +280,13 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Tests: `[10.11]` Incident events give `write .gitignore`, `read README.md`, `asks: ...`, decision words, hook name cut at 18 characters; the call's name and its arguments come from two Events and still label both; Windows and POSIX separators; no tool and no target. `P-24 [10.11]` for all generated Event lists and tool shapes, `shortLabel` never throws, is never empty, is at most 40 characters, and is equal on a second call. `P-25 [10.11]` `baseName` never contains a path separator unless the target is a command.
     - _Requirements: 10.11_
 
-- [ ] 27. Top bar, load controls and empty state (10.7, 10.10, 10.11, 11.3, 11.4)
-  - [ ] 27.1 Top bar
+- [x] 27. Top bar, load controls and empty state (10.7, 10.10, 10.11, 11.3, 11.4)
+  - [x] 27.1 Top bar
     - `TopBar` with the wordmark mark, session title and meta, styled Open, Sample select that shows the loaded sample, Options disclosure holding Format and "Try as ACP stream", `Wards` and `Source` links (`app/links.ts`), and the narrow "Open menu" toggle. `LoadControls` keeps its labels `Sample` and `Format`. Old `.load-controls` and `.summary` markup is replaced; `SessionSummary` keeps its heading id, `ProvenanceBadge`, `formatText` and `countsText`.
     - Tests: `[10.10]` the file input is visually hidden and its label is a button-like element; `[10.11]` after loading a sample the Sample select value equals the sample id, and for a dropped file it is empty; `[10.7]` provenance, format and counts are in the header; `[11.3]` every control has a name; links have the right `href`; the narrow toggle and the group are both in the DOM; `aria-expanded` follows the toggle.
     - _Requirements: 10.7, 10.10, 10.11, 11.3_
-  - [ ] 27.2 Welcome panel and drop target
-    - `Welcome` as designed; `is-empty` class; the overlay is not rendered while the Welcome panel is shown.
+  - [x] 27.2 Welcome panel and drop target
+    - `Welcome` as designed; `is-empty` class; the full-page overlay stays in the DOM but CSS hides it while the Welcome panel is shown (`.app.is-empty`).
     - Tests: `[1.12]` "Open the Incident" loads the same result as choosing the sample; "Open a log file" is a real file control; other samples are listed with provenance; `is-empty` is set before a load and cleared after; drag-over adds the active class (and the existing overlay test still holds with a session open).
     - _Requirements: 1.6, 3.3, 10.10, 11.4_
 

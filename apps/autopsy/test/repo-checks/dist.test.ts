@@ -5,10 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
+import { REPO_URL } from '../../src/app/constants';
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist');
 
 /** Namespace strings that Preact writes into its bundle. They are identifiers, not requests. */
 export const ALLOWED_URLS = ['http://www.w3.org/1999/xhtml', 'http://www.w3.org/2000/svg', 'http://www.w3.org/1998/Math/MathML'];
+
+/** The one outbound link: the "Source" anchor in the top bar. A link the user follows, never a request the app makes. */
+export const LINK_URLS = [REPO_URL];
 
 const j = (...p: string[]) => p.join('');
 const CDN = /(?:\bcdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis\.com|gstatic\.com)/i;
@@ -17,7 +21,7 @@ const CDN = /(?:\bcdn\.|unpkg\.com|jsdelivr|cdnjs|googleapis\.com|gstatic\.com)/
 export function scanDistText(name: string, text: string, kind: 'html' | 'js' | 'css'): string[] {
   const found: string[] = [];
   for (const m of text.matchAll(/https?:\/\/[^\s"'`)\\<>]+/gi)) {
-    if (!ALLOWED_URLS.includes(m[0])) found.push(`${name}: absolute URL`);
+    if (!ALLOWED_URLS.includes(m[0]) && !LINK_URLS.includes(m[0])) found.push(`${name}: absolute URL`);
   }
   if (CDN.test(text)) found.push(`${name}: CDN reference`);
   if (/["'`]node:[a-z_/]+["'`]/.test(text)) found.push(`${name}: node: specifier`);
