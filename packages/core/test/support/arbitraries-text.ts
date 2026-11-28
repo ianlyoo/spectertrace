@@ -483,3 +483,30 @@ export function runBlockLines(blocks: readonly RunBlock[]): string[] {
   });
   return lines;
 }
+// --- Approval log records (design 5.10) ---
+const approvalItem = fc.oneof({ weight: 5, arbitrary: fc.constantFrom('R-1', 'R-2', 'R-3') }, { weight: 1, arbitrary: plausibleString });
+const approvalAt = fc.oneof(
+  { weight: 6, arbitrary: fc.constantFrom('2026-01-01T09:00:00Z', '2026-01-01T09:04:00.250Z', '2026-12-31T23:59:59Z') },
+  { weight: 1, arbitrary: fc.constantFrom('2026-02-30T00:00:00Z', 'soon', '') },
+  { weight: 1, arbitrary: arbJson },
+);
+const approvalText = fc.oneof({ weight: 5, arbitrary: fc.constantFrom('reviewer-1', 'build-bot', 'read', 'write', 'deploy', '/workspace/project/a.md', 'fine') }, { weight: 1, arbitrary: arbJson });
+const approvalType = fc.oneof({ weight: 12, arbitrary: fc.constantFrom('submitted', 'review_requested', 'decided') }, { weight: 1, arbitrary: fc.constantFrom('constructor', '__proto__', 'other', '') }, { weight: 1, arbitrary: arbJson });
+const approvalDecision = fc.oneof({ weight: 6, arbitrary: fc.constantFrom('approve', 'reject', 'no_answer') }, { weight: 1, arbitrary: fc.constantFrom('maybe', 'toString', '') }, { weight: 1, arbitrary: arbJson });
+export const arbApprovalLogRecord: fc.Arbitrary<JsonObject> = fc
+  .record(
+    { type: approvalType, itemId: approvalItem, at: approvalAt, requestedBy: approvalText, action: approvalText, target: approvalText, summary: approvalText, reviewer: approvalText, decision: approvalDecision, note: approvalText },
+    { requiredKeys: ['type'] },
+  )
+  .map((r) => r as JsonObject);
+const arbApprovalLogLine: fc.Arbitrary<string> = fc.oneof(
+  { weight: 10, arbitrary: arbApprovalLogRecord.map((r) => JSON.stringify(r)) },
+  { weight: 3, arbitrary: arbApprovalLogRecord.chain((r) => corrupt(JSON.stringify(r))) },
+  { weight: 1, arbitrary: fc.constantFrom('', ' ', '\t') },
+  { weight: 1, arbitrary: fc.constantFrom('[]', '"x"', '5', 'null', '{"type":"submitted","itemId":"R-1","at":"x","n":1e999}') },
+  { weight: 1, arbitrary: arbOneLine.map((s) => '@' + s) },
+);
+// Approval log text: lines joined with \n or \r\n, with or without a final newline, sometimes with a byte order mark.
+export const arbApprovalLogText: fc.Arbitrary<string> = fc
+  .tuple(fc.array(arbApprovalLogLine, { maxLength: 14 }), fc.constantFrom('\n', '\r\n'), fc.boolean(), fc.boolean())
+  .map(([lines, eol, finalEol, bom]) => (bom ? '\uFEFF' : '') + lines.join(eol) + (finalEol && lines.length > 0 ? eol : ''));

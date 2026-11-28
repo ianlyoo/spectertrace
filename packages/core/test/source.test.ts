@@ -15,7 +15,7 @@ const acp = (type = 'runStarted') => JSON.stringify({ type, data: {} });
 describe('detectFormat: the synthetic fixtures', () => {
   for (const file of listFiles(synthetic, '.jsonl')) {
     const name = file.split('/').pop() as string;
-    const expected = name.startsWith('acp-') ? 'acp-stream' : 'session-jsonl';
+    const expected = name.startsWith('acp-') ? 'acp-stream' : name.startsWith('approval-') ? 'approval-log' : 'session-jsonl';
     it(`[10.6] ${name} is ${expected}`, () => {
       expect(detectFormat(readText(file))).toBe(expected);
     });

@@ -16,4 +16,13 @@ export interface ToolRow {
   // and the evaluator says why it cannot assess it (`shell-deferred`, `unsupported-capability`, `no-path`) instead of
   // `missing-argument`. Absent: the row only lacks the argument key.
   readonly pathless?: true;
+  // true: no Kiro recording stands behind the row. An adapter declares it (the approval log, 13.7), and a Verdict built from
+  // it says so.
+  readonly declared?: true;
 }
+// The rows that the approval log adapter declares (design 5.10): the actions `read` and `write` of a `submitted` record, with
+// the target as the path. They are not in `profile.tools`, which holds recorded rows only.
+export const APPROVAL_TOOLS: readonly ToolRow[] = Object.freeze([
+  Object.freeze({ id: 'APPROVAL-1', nameSource: 'approval-action', toolName: 'read', capability: 'fs_read', argument: Object.freeze({ kind: 'path', key: 'path' }), declared: true }),
+  Object.freeze({ id: 'APPROVAL-2', nameSource: 'approval-action', toolName: 'write', capability: 'fs_write', argument: Object.freeze({ kind: 'path', key: 'path' }), declared: true }),
+] as const satisfies readonly ToolRow[]);

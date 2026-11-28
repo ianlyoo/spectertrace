@@ -8,10 +8,12 @@
 //
 // The profile itself is private to Core. Its public view is `conformanceInfo` and `lookupCheckedShape` (10.9).
 
+import type { ToolNameSource } from '../contract/event.js';
 import type { GlobOptions } from './glob.js';
 import { readShapeInput, shapeKey, shapeOf } from './shape.js';
 import type { PatternFeature } from './glob.js';
 import type { CheckedShapeEntry, RuleShape, ShapeInput } from './shape.js';
+import { APPROVAL_TOOLS } from './tools.js';
 import type { ToolRow } from './tools.js';
 import type { Effect } from './rules.js';
 
@@ -74,6 +76,9 @@ export interface ConformanceProfile {
   readonly glob: Field<GlobOptions>;
   // P4
   readonly tools: Field<readonly ToolRow[]>;
+  // Rows that an adapter declares, with no recording behind them. Plain data: not a decision, no P-number, no citation, and
+  // nothing in `versions`. Tried after `tools`, so a recorded row wins (design 5.10).
+  readonly declaredTools: readonly ToolRow[];
   // P5: what an `evaluate` rule does in headless mode. `skipped`: the rule is not active and does not apply (CT-HEADLESS-008).
   readonly headlessEvaluate: Field<'evaluate' | 'unanswered' | 'skipped'>;
   // P6: the shape of an explicit deny in a headless stream. No code reads it yet.
@@ -101,6 +106,7 @@ export const PENDING_PROFILE: ConformanceProfile = {
   path: PENDING,
   glob: PENDING,
   tools: PENDING,
+  declaredTools: APPROVAL_TOOLS,
   headlessEvaluate: PENDING,
   headlessDeny: PENDING,
   layout: PENDING,
@@ -147,6 +153,8 @@ export interface ConformanceInfo {
   readonly versions: readonly string[];
   readonly checkedShapes: number;
   readonly pending: readonly PendingDecision[];
+  // The rows that an adapter declares and no Kiro recording stands behind (13.7), listed apart from the observed ones.
+  readonly declaredTools: readonly { id: string; nameSource: ToolNameSource; toolName: string; capability: string }[];
   // The pattern features that no row covers: a rule that uses one cannot be assessed.
   readonly unverifiedFeatures: readonly PatternFeature[];
 }
@@ -160,7 +168,8 @@ export function infoOf(profile: ConformanceProfile): ConformanceInfo {
     else for (const v of field.versions) versions.add(v);
   }
   for (const entry of profile.checkedShapes) for (const v of entry.versions) versions.add(v);
-  return { versions: [...versions].sort(), checkedShapes: profile.checkedShapes.length, pending, unverifiedFeatures: [...profile.unverifiedFeatures].sort() };
+  const declaredTools = profile.declaredTools.map((r) => ({ id: r.id, nameSource: r.nameSource, toolName: r.toolName, capability: r.capability }));
+  return { versions: [...versions].sort(), checkedShapes: profile.checkedShapes.length, pending, declaredTools, unverifiedFeatures: [...profile.unverifiedFeatures].sort() };
 }
 
 export type ShapeLookup =
