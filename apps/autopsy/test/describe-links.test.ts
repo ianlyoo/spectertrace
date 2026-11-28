@@ -21,7 +21,7 @@ const KINDS: EventKind[] = [
   'prompt', 'message', 'tool_call', 'tool_result', 'permission_request', 'permission_outcome',
   'hook_run', 'usage', 'turn_boundary', 'unrecognized',
 ];
-const BASES: DeciderBasis[] = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field'];
+const BASES: DeciderBasis[] = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder'];
 
 const base = (order: number) => ({
   order,
@@ -98,6 +98,20 @@ describe('describe tables', () => {
   });
 });
 
+describe('cancelled outcome (headless, nobody could answer)', () => {
+  const cancelled = (): Event => {
+    const e = sample('permission_outcome', 4) as Event & { data: Record<string, unknown> };
+    return { ...e, actor: 'policy', data: { ...e.data, decision: 'cancelled', decider: 'unknown', deciderBasis: 'acp-cancelled-no-responder' } } as Event;
+  };
+  it('says nobody could answer and never names policy or rejection', () => {
+    const e = cancelled();
+    const texts = [explainEvent(e), describeItem(e, { position: 5, total: 9 }), markerText(e, 1), DECIDER_EXPLANATION['acp-cancelled-no-responder'], describeDecider('unknown', 'acp-cancelled-no-responder')];
+    expect(texts[0]).toContain('nobody could answer');
+    expect(DECIDER_EXPLANATION['acp-cancelled-no-responder']).toContain('Nobody could answer');
+    for (const t of texts) expect(t).not.toMatch(/polic|reject/i);
+  });
+});
+
 describe('shared pointer and marker text', () => {
   it('[6.4] describeSource names the unit', () => {
     expect(describeSource({ label: 'file.jsonl', unit: 'line', position: 12 })).toBe('file.jsonl, line 12');
@@ -118,7 +132,7 @@ describe('deciders', () => {
   });
 
   it('[6.6] an unknown decider never suggests user or policy', () => {
-    for (const b of ['no-selection-recorded', 'acp-no-decider-field'] as const) {
+    for (const b of BASES.filter((x) => x !== 'ide-option-selected')) {
       const text = describeDecider('unknown', b);
       expect(text.startsWith('unknown')).toBe(true);
       expect(text).not.toMatch(/\b(user|policy)\b/i);

@@ -74,8 +74,21 @@ function toolName(tool: ToolRef | null): string {
   return tool === null ? 'a tool with no recorded name' : tool.name;
 }
 
+// A cancelled outcome is stored with actor `policy` by Core, but nobody answered it and no rule decided it. Show that.
+export function isCancelledOutcome(event: Event): boolean {
+  return event.kind === 'permission_outcome' && event.data.decision === 'cancelled';
+}
+
+export function actorWordOf(event: Event): string {
+  return isCancelledOutcome(event) ? 'nobody' : ACTOR_WORD[event.actor];
+}
+
+export function actorLetterOf(event: Event): string {
+  return isCancelledOutcome(event) ? '–' : ACTOR_LETTER[event.actor];
+}
+
 function actorWord(event: Event): string {
-  return ACTOR_WORD[event.actor];
+  return actorWordOf(event);
 }
 
 // One plain-words sentence that uses only fields of the event (6.1).
@@ -101,6 +114,7 @@ export function explainEvent(event: Event): string {
     }
     case 'permission_outcome': {
       const d = event.data.decision;
+      if (d === 'cancelled') return 'A permission request was cancelled: nobody could answer it.';
       return d === 'unknown' ? 'A permission request got an answer that the log does not classify.' : `A permission request was answered: ${d}.`;
     }
     case 'hook_run':
@@ -168,8 +182,8 @@ export function describeMarker(first: Event, eventCount: number): MarkerText {
     order: `#${first.order}`,
     merged: eventCount > 1 ? `×${eventCount}` : null,
     kind: kindLabelOf(first),
-    actorLetter: ACTOR_LETTER[first.actor],
-    actorWord: ACTOR_WORD[first.actor],
+    actorLetter: actorLetterOf(first),
+    actorWord: actorWordOf(first),
     open: first.kind === 'permission_request' && !first.data.resolved,
   };
 }
