@@ -1,7 +1,10 @@
 import type { Dispatch } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import { bundledSamples } from '../core';
 import { announcement } from '../model/announce';
+import { INCIDENT_MANIFEST, incidentRulesFor, isIncident, requestNumberOf } from '../model/incident';
 import { Frame } from '../ui/Frame';
+import { IncidentCaption } from '../ui/IncidentCaption';
 import { HeadlessToggle } from '../ui/HeadlessToggle';
 import { ResultsTable } from '../ui/ResultsTable';
 import { RuleEditor } from '../ui/RuleEditor';
@@ -29,6 +32,11 @@ export const EMPTY_STATE_TEXT = 'No log is loaded. Pick a file, drop a file here
 // The three regions (11.1) and the loader above them. This is the part that the error boundary guards.
 export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
   const { a, b, view, mode, rootHint } = useComparison(state);
+  const incident = isIncident(state.sampleId) ? bundledSamples.find((x) => x.id === state.sampleId) : undefined;
+  const reset = (): void => {
+    const rules = incident === undefined ? null : incidentRulesFor(incident);
+    if (rules !== null) dispatch({ type: 'resetIncidentRules', rules });
+  };
   return (
     <>
       {renderLoadArea(view === null ? null : view.rows.length, rootHint)}
@@ -40,6 +48,13 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
         <HeadlessToggle checked={state.headless} onChange={(value) => dispatch({ type: 'setHeadless', value })} />
       </Frame>
       <Frame id="results" heading="Results">
+        {incident === undefined || state.session === null ? null : (
+          <IncidentCaption
+            sample={incident}
+            readme={{ toolCallId: INCIDENT_MANIFEST.readmeToolCallId, number: view === null ? null : requestNumberOf(state.session.events, view.rows, INCIDENT_MANIFEST.readmeToolCallId), total: view?.rows.length ?? 0 }}
+            onReset={reset}
+          />
+        )}
         {view === null ? <p class="empty-state">{EMPTY_STATE_TEXT}</p> : <ResultsTable view={view} headless={state.headless} />}
         {view === null ? null : (
           <p class="visually-hidden" role="status" aria-live="polite" id="mode-announcement">

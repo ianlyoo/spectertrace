@@ -1,5 +1,6 @@
 import { useReducer } from 'preact/hooks';
 import { bundledSamples, conformanceInfo } from '../core';
+import { incidentRulesFor } from '../model/incident';
 import { profileLine } from '../model/profile';
 import { Frame } from '../ui/Frame';
 import { Loader } from '../ui/Loader';
@@ -18,7 +19,7 @@ const SAMPLES = bundledSamples.map((s) => ({ id: s.id, title: s.title, label: s.
 
 export function App() {
   const [state, dispatch] = useReducer(appReducer, initialState);
-  const loading = useLoading(state, dispatch, () => null);
+  const loading = useLoading(state, dispatch, incidentRulesFor);
   const profile = profileLine(conformanceInfo());
   const resetKey = [state.session?.label ?? '', state.session?.events.length ?? 0, state.textA, state.textB, state.headless, state.workspaceRoot].join('\u0000');
   const sample = state.sampleId === null ? undefined : bundledSamples.find((s) => s.id === state.sampleId);

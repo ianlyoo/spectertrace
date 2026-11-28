@@ -1,0 +1,4 @@
+# Rule set A for the Incident: ask before every write.
+rules:
+  - capability: fs_write
+    effect: ask

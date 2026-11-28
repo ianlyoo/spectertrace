@@ -221,15 +221,15 @@ Rules for every task:
     - These tests do not assert an `allow`, `ask` or `deny` verdict. Assertions on a verdict are in 22.2 and 20.3, which wait on replay-core task 40.
     - _Requirements: 1.14, 3.2, 3.6, 4.1, 4.8, 6.8, 8.4_
 
-- [ ] 20. The Incident (WAITS ON replay-core: the sample export with the Incident asset; verdict assertions WAIT ON task 40)
-  - [ ] 20.1 Rule texts and checks
+- [x] 20. The Incident (WAITS ON replay-core: the sample export with the Incident asset; verdict assertions WAIT ON task 40)
+  - [x] 20.1 Rule texts and checks
     - Add `fixtures/incident-a.yaml`, `fixtures/incident-b.yaml` (design 7.2: A has `capability: fs_write`, `effect: ask`, no `match`; B has `fs_write` allow `**` and `fs_write` ask `.gitignore`) and `fixtures/incident-rules.json` (`sampleId`, `rulesA`, `rulesB`, `readmeToolCallId`). Add `test/repo-checks/manifest.test.ts`: the sample id exists in the sample export; `readmeToolCallId` is the id of a tool call among that sample's events; the sample carries an allowed label (`synthetic`); `apps/wards` holds no file named like the Incident and no copy of its text (10.7); Golf fixtures, if present, have manifest entries with allowed labels (10.3). The rule files pass `npm run scan -- --all`.
     - _Requirements: 10.2, 10.3, 10.4, 10.7, 10.8_
     - Tests: `[10.3, 10.7]` each check fails on a defective temporary entry (a missing id, a wrong label, a copied Incident file) and passes on the real tree.
-  - [ ] 20.2 Chooser, caption and rule fill
+  - [x] 20.2 Chooser, caption and rule fill
     - Choosing the Incident loads it, fills both editors from the rule texts and the root field from Core's manifest entry, shows the `synthetic` label next to its name and on the main view while it is open, and shows the caption of design 7.1 (a trusted headless run, no prompt for the writes, what A and B would have done) with the moment from Core's entry as plain text (tool call id, source pointer, description) and a line naming the README row. "Reset to the incident's rules" restores the texts. Editing a text does not replace it.
     - _Requirements: 3.11, 10.1, 10.2, 10.4, 10.6_
-  - [ ] 20.3 Incident tests
+  - [x] 20.3 Incident tests
     - Without task 40: `[10.1]` the label and the caption text; `[10.6]` the moment is shown as plain text and the README row is named separately; `[3.11]` the texts are filled once and not replaced after an edit; `[1.14]` the root field holds the manifest root and no `no-workspace-root` code appears; `[6.4]` the recorded column reads "no permission request in the log; the call ran" on the Incident's rows, or "…" without "the call ran" if Core does not give the tool results a `success` (design open point 3); `[10.7]` no copy of the Incident exists in `apps/wards`.
     - **WAITS ON task 40:** `[10.5]` with the Headless toggle off the README edit is the point (A `ask`, B `allow`); with it on the point is the same row, A shows `unanswered`, every `.gitignore` write under B shows `unanswered` and none shows `deny`, and the README row and the shared moment are different rows. The assertions read the table, the strip and the summary.
     - _Requirements: 1.14, 3.11, 6.4, 10.1, 10.5, 10.6, 10.7_

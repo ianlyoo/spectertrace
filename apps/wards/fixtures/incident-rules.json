@@ -1,0 +1,6 @@
+{
+  "sampleId": "incident-gitignore",
+  "rulesA": "incident-a.yaml",
+  "rulesB": "incident-b.yaml",
+  "readmeToolCallId": "tool-0002"
+}
