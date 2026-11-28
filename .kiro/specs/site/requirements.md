@@ -32,6 +32,10 @@ This spec adds the landing page, a screenshot script, an assemble script, a brow
 
 1.4 Each app block has a large screenshot of the real app, its name as an `h2`, one line saying what it is for, and a link with the text "Open Autopsy" or "Open Wards". The links are relative (`autopsy/`, `wards/`) so they work under any base path.
 
+1.4a Each app screenshot is also a link to its app (`./autopsy/`, `./wards/`). The image's `alt` text is the link's accessible name. The "Open Autopsy" and "Open Wards" text links stay. The image link has the same visible focus as other links.
+
+1.4b At 1280x720, both app headings and both "Open" links are above the fold, so a visitor sees what each app is and how to open it without scrolling. The header's spacing is set to allow it. At 390x844 and 1920x1080 the page still reads well, and has no horizontal scroll.
+
 1.5 The Autopsy shot is the light app with the Incident loaded and the Cursor on the moment. The Wards shot is the dark app with the Incident loaded in headless mode. The difference in look between the two is kept; it shows two distinct apps on one skeleton.
 
 1.6 The skeleton paragraph names `packages/core` and says it holds: adapters for the IDE session file and the CLI stream, a deterministic replay, a permissions evaluator checked against Kiro, and a sanitizer. It links to the README section "How we used Kiro" (`README.md#how-we-used-kiro`, on the repository's main branch).
