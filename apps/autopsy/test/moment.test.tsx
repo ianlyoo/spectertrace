@@ -28,12 +28,12 @@ describe('the moment', () => {
     await waitFor(() => expect(heading().textContent).toBe(incident.fileLabel));
     expect(document.querySelector('.moment-text')!.textContent).toBe('The moment: the .gitignore write that adds /.kiro/');
     await userEvent.click(screen.getByRole('button', { name: 'Go to it' }));
-    expect(drawerOrder()).toBe('13');
-    expect(document.querySelector('.marker.is-cursor')!.getAttribute('data-event-order')).toBe('13');
-    expect(document.querySelector('.marker.is-selected')!.getAttribute('data-event-order')).toBe('13');
+    expect(drawerOrder()).toBe('10');
+    expect(document.querySelector('.marker.is-cursor')!.getAttribute('data-event-order')).toBe('10');
+    expect(document.querySelector('.marker.is-selected')!.getAttribute('data-event-order')).toBe('10');
     const tagged = document.querySelectorAll('.marker-moment');
     expect(tagged.length).toBe(1);
-    expect(tagged[0]!.closest('.marker')!.getAttribute('data-event-order')).toBe('13');
+    expect(tagged[0]!.closest('.marker')!.getAttribute('data-event-order')).toBe('10');
     expect(tagged[0]!.closest('.marker')!.getAttribute('aria-label')).toContain('the moment of this sample');
   });
 
@@ -57,8 +57,8 @@ describe('deep link', () => {
   it('[10.12] ?sample=&event= opens the sample with the cursor on that tool call', async () => {
     renderWithSearch('?sample=incident-gitignore&event=tool-0004');
     await waitFor(() => expect(heading().textContent).toBe(incident.fileLabel));
-    await waitFor(() => expect(drawerOrder()).toBe('13'));
-    expect(document.querySelector('.marker.is-cursor')!.getAttribute('data-event-order')).toBe('13');
+    await waitFor(() => expect(drawerOrder()).toBe('10'));
+    expect(document.querySelector('.marker.is-cursor')!.getAttribute('data-event-order')).toBe('10');
   });
 
   it('[10.12] ?sample= alone opens the sample with the cursor on the first event', async () => {
@@ -82,7 +82,7 @@ describe('deep link', () => {
 
   it('[12.7] the query is read once: choosing another sample later does not bring the event back', async () => {
     renderWithSearch('?sample=incident-gitignore&event=tool-0004');
-    await waitFor(() => expect(drawerOrder()).toBe('13'));
+    await waitFor(() => expect(drawerOrder()).toBe('10'));
     await userEvent.selectOptions(screen.getByLabelText('Sample'), 'session-tour');
     await waitFor(() => expect(heading().textContent).toBe('session-tour.jsonl'));
     await userEvent.selectOptions(screen.getByLabelText('Sample'), 'incident-gitignore');

@@ -89,6 +89,7 @@ const rawItem: fc.Arbitrary<RawItem> = fc.oneof(
         phase: fc.constantFrom('start' as const, 'progress' as const),
         status: strN,
         toolKind: strN,
+        updates: fc.constant([] as never[]),
       }),
     }),
   ),

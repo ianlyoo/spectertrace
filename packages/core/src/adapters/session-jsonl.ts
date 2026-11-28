@@ -2,6 +2,7 @@
 // tool calls they gate (design 5.5).
 
 import type { Event } from '../contract/event.js';
+import { foldToolCalls } from './fold.js';
 import { link } from './link.js';
 import { readLines } from './lines.js';
 import type { ParseResult, Rejected, Warning } from './lines.js';
@@ -47,7 +48,7 @@ export function mapSessionLines(text: string, label: string): ParseResult {
 // `label` names the file in every source pointer.
 export function parseSessionJsonl(text: string, label: string): ParseResult {
   const mapped = mapSessionLines(text, label);
-  const linked = link(mapped.events);
+  const linked = link(foldToolCalls(mapped.events));
   // Array.prototype.sort is stable, so warnings about one line keep the order they were found in.
   const warnings = [...mapped.warnings, ...linked.warnings].sort((a, b) => a.source.position - b.source.position);
   return { events: linked.events, rejected: mapped.rejected, warnings, recordsRead: mapped.recordsRead };

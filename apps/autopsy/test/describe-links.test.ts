@@ -37,7 +37,7 @@ function sample(kind: EventKind, order = 0): Event {
   const data: Record<EventKind, object> = {
     prompt: { text: 'hi' },
     message: { text: 'x', channel: 'say', partial: false, turnId: null },
-    tool_call: { toolCallId: 'c1', tool: tool('read_file'), args: null, phase: 'start', status: null, toolKind: null },
+    tool_call: { toolCallId: 'c1', tool: tool('read_file'), args: null, phase: 'start', status: null, toolKind: null, updates: [] },
     tool_result: { toolCallId: 'c1', tool: tool('read_file'), args: null, success: true, status: null },
     permission_request: {
       interaction: 'tool_approval', askId: null, toolCallId: 'c1', modelToolUseId: null, consentRound: null, question: null,

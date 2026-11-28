@@ -121,6 +121,7 @@ function mapToolCall(rec: NormalizedRecord): EventBody {
     phase: rec.phase,
     status: str(get(f, 'status')),
     toolKind: str(get(f, 'kind')),
+    updates: [],
   };
   return { kind: 'tool_call', actor: 'agent', data };
 }

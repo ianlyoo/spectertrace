@@ -173,6 +173,20 @@ const shape =
     }
   };
 
+// A Source pointer inside `data` (the records folded into a tool call, 2.18). Positions are not compared with those
+// of the Events here: the Event's own pointer is checked by `checkSource`.
+const sourcePointer = leaf(
+  'a Source pointer',
+  (v) =>
+    isPlainObject(v) &&
+    Object.keys(v).length === 3 &&
+    typeof v['label'] === 'string' &&
+    (v['unit'] === 'line' || v['unit'] === 'stream-index') &&
+    typeof v['position'] === 'number' &&
+    Number.isSafeInteger(v['position']) &&
+    v['position'] >= (v['unit'] === 'line' ? 1 : 0),
+);
+
 const toolRefOrNull = shape({ name: text, nameSource: oneOf(TOOL_NAME_SOURCES) }, true);
 
 const DATA_SHAPES: Record<(typeof EVENT_KINDS)[number], Check> = {
@@ -185,6 +199,7 @@ const DATA_SHAPES: Record<(typeof EVENT_KINDS)[number], Check> = {
     phase: oneOf(['start', 'progress']),
     status: textOrNull,
     toolKind: textOrNull,
+    updates: arrayOf(shape({ source: sourcePointer, raw: jsonObject, phase: oneOf(['start', 'progress']), status: textOrNull })),
   }),
   tool_result: shape({
     toolCallId: textOrNull,

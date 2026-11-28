@@ -7,6 +7,7 @@ import type { AcpParseResult, Event } from '../src/index.js';
 import { readText } from './support/files.js';
 import { jsonEqual } from './support/jsonEqual.js';
 import { arbAcpText } from './support/arbitraries-text.js';
+import { recordsAccounted } from './support/accounted.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixture = (name: string): string => readText(join(root, 'fixtures/synthetic', name));
@@ -47,7 +48,7 @@ describe('parseAcpStream: run status through the public function, for each fixtu
     ['acp-incomplete.jsonl', 'incomplete', 4, 1],
     ['acp-other-schema.jsonl', 'incomplete', 0, 4],
     ['acp-diagnostics.jsonl', 'finished', 3, 4],
-    ['acp-tools.jsonl', 'finished', 15, 0],
+    ['acp-tools.jsonl', 'finished', 13, 0],
     ['acp-approvals.jsonl', 'finished', 12, 0],
   ];
   for (const [name, status, events, rejected] of cases) {
@@ -56,7 +57,7 @@ describe('parseAcpStream: run status through the public function, for each fixtu
       expect(r.runStatus).toBe(status);
       expect(r.events).toHaveLength(events);
       expect(r.rejected).toHaveLength(rejected);
-      expect(r.events.length + r.rejected.length).toBe(r.recordsRead);
+      expect(recordsAccounted(r)).toBe(r.recordsRead);
       expect(validateEvents(r.events)).toEqual([]);
     });
   }
@@ -93,7 +94,7 @@ describe('parseAcpStream: properties', () => {
         const r = parseAcpStream(text, 'g.stream');
         const positions = [...r.events.map((e) => e.source.position), ...r.rejected.map((x) => x.source.position)].sort((a, b) => a - b);
         expect(positions).toEqual(positions.map((_, i) => i));
-        return r.events.length + r.rejected.length === r.recordsRead;
+        return recordsAccounted(r) === r.recordsRead;
       }),
     );
   });

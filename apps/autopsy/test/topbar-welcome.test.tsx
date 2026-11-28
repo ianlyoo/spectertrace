@@ -34,7 +34,7 @@ describe('top bar', () => {
     const header = document.querySelector('header')!;
     expect(header.querySelector('.provenance')!.textContent).toBe('synthetic');
     expect(header.querySelector('.format')!.textContent).toMatch(/^Format: /);
-    expect(header.querySelector('.counts')!.textContent).toMatch(/21 events/);
+    expect(header.querySelector('.counts')!.textContent).toMatch(/16 events/);
   });
 
   it('[10.10] the file input is a hidden-by-CSS control inside a button-like label, and keeps a name', () => {

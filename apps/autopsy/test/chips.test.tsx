@@ -13,13 +13,13 @@ const chipAt = (order: number) => chips().find((m) => m.dataset.eventOrder === S
 describe('chips', () => {
   it('[10.11] each chip has its kind icon, its order and its short label', () => {
     renderLoaded(incident.text, incident.fileLabel);
-    const call = chipAt(7);
+    const call = chipAt(6);
     expect(call.querySelector('.marker-top [data-icon=tool-call]')).not.toBeNull();
-    expect(call.querySelector('.marker-top')!.textContent).toBe('#7');
+    expect(call.querySelector('.marker-top')!.textContent).toBe('#6');
     expect(call.querySelector('.marker-kind')!.textContent).toBe('write README.md');
     expect(call.classList.contains('tone-call')).toBe(true);
-    expect(chipAt(6).querySelector('.marker-kind')!.textContent).toBe('read ok');
-    expect(chipAt(6).classList.contains('tone-result')).toBe(true);
+    expect(chipAt(5).querySelector('.marker-kind')!.textContent).toBe('read ok');
+    expect(chipAt(5).classList.contains('tone-result')).toBe(true);
   });
 
   it('[11.7] the actor is an icon with its word, never a bare letter', () => {

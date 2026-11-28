@@ -10,6 +10,7 @@ import type { Event } from '../src/index.js';
 import { readText } from './support/files.js';
 import { jsonEqual } from './support/jsonEqual.js';
 import { arbAcpText, arbApprovalPayload } from './support/arbitraries-text.js';
+import { recordsAccounted } from './support/accounted.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const fixtureText = (name: string): string => readText(join(root, 'fixtures/synthetic', name));
@@ -348,7 +349,7 @@ describe('mapAcpLines: properties over all update types', () => {
         const r = parse(text);
         const positions = [...r.events.map((e) => e.source.position), ...r.rejected.map((x) => x.source.position)].sort((a, b) => a - b);
         expect(positions).toEqual(positions.map((_, i) => i));
-        return r.events.length + r.rejected.length === r.recordsRead;
+        return recordsAccounted(r) === r.recordsRead;
       }),
     );
   });

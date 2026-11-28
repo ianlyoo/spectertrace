@@ -199,7 +199,7 @@ export function arbEventsFor(rows: readonly RowSpec[]): fc.Arbitrary<Event[]> {
         ...next(),
         kind: 'tool_call',
         actor: 'agent',
-        data: { toolCallId: row.toolCallId, tool, args: { path: row.path }, phase: 'start', status: 'in_progress', toolKind: null },
+        data: { toolCallId: row.toolCallId, tool, args: { path: row.path }, phase: 'start', status: 'in_progress', toolKind: null, updates: [] },
       });
       let requestOrder: number | null = null;
       if (rec.request) {

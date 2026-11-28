@@ -92,8 +92,8 @@ async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empt
     await page.getByRole('button', { name: 'Open the Incident' }).click();
     await expect(page.locator('.marker').first()).toBeVisible();
     await page.getByRole('button', { name: 'Go to it' }).click();
-    await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '13');
-    await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '13');
+    await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '10');
+    await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '10');
   } else if (state === 'real-moment') {
     // The deep link opens the real sample with the Cursor on the agent's fs_write (autopsy 10.12).
     await page.goto(`${URL}?sample=${REAL.id}&event=${REAL.toolCallId}`);

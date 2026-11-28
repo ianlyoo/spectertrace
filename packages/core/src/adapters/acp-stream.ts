@@ -6,6 +6,7 @@
 
 import type { Event } from '../contract/event.js';
 import type { JsonObject, JsonValue } from '../contract/json.js';
+import { foldToolCalls } from './fold.js';
 import { link } from './link.js';
 import { readLines } from './lines.js';
 import { acpUpdateFrontEnd } from './normalize.js';
@@ -124,7 +125,7 @@ export function mapAcpLines(text: string, label: string): AcpParseResult {
 // `label` names the stream in every source pointer.
 export function parseAcpStream(text: string, label: string): AcpParseResult {
   const mapped = mapAcpLines(text, label);
-  const linked = link(mapped.events);
+  const linked = link(foldToolCalls(mapped.events));
   const warnings = [...mapped.warnings, ...linked.warnings].sort((a, b) => a.source.position - b.source.position);
   return { ...mapped, events: linked.events, warnings };
 }

@@ -3,7 +3,7 @@ import type { Event } from '../../src/core';
 import { addedText, requestWords } from '../../src/model/words';
 import { splitRequest } from '../../src/ui/ResultRow';
 
-const call = (args: Record<string, unknown> | null): Event => ({ kind: 'tool_call', order: 0, data: { toolCallId: 'c', tool: null, args, phase: 'start', status: null, toolKind: null } }) as unknown as Event;
+const call = (args: Record<string, unknown> | null): Event => ({ kind: 'tool_call', order: 0, data: { toolCallId: 'c', tool: null, args, phase: 'start', status: null, toolKind: null, updates: [] } }) as unknown as Event;
 
 describe('[4.17] what a write adds', () => {
   it('shows the added text when the new text begins with the old', () => {
