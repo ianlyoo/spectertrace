@@ -4,7 +4,7 @@ import type { Event, PermissionOutcomeEvent, SourcePointer } from '../core';
 import type { DrawerView, MergedView } from '../app/view';
 import type { SessionModel } from '../session/build';
 import { DECIDER_EXPLANATION } from '../session/deciders';
-import { KIND_WORDS, actorWordOf, describeSource, describeToolName, explainEvent, kindLabelOf } from '../session/describe';
+import { KIND_WORDS, actorWordOf, describeNameSource, describeSource, describeToolName, explainEvent, kindLabelOf } from '../session/describe';
 import { blankLinesSummary } from '../session/issues';
 import type { Issue } from '../session/issues';
 import type { LinkGroup } from '../session/links';
@@ -168,6 +168,19 @@ function Facts({ event, session, outcome }: { event: Event; session: SessionMode
       ) : null}
       <dt>Source</dt>
       <dd>{describeSource(event.source)}</dd>
+      {tool !== null ? (
+        <>
+          <dt class="details-row">Details</dt>
+          <dd class="details-row">
+            <details class="event-details">
+              <summary>Name source</summary>
+              <p>
+                <code>{describeNameSource(tool.tool)}</code>
+              </p>
+            </details>
+          </dd>
+        </>
+      ) : null}
     </dl>
   );
 }

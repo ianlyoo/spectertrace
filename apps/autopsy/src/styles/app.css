@@ -1703,3 +1703,14 @@ button.link {
 .show-more {
   font-size: var(--step--1);
 }
+
+/* The tool-name source sits under the Event's details, closed until asked for (6.19). */
+.event-details summary {
+  color: var(--color-muted);
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.event-details p {
+  margin: var(--space-1) 0 0;
+}

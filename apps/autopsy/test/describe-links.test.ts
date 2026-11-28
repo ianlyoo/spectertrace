@@ -10,6 +10,7 @@ import {
   describeMarker,
   describeSource,
   markerText,
+  describeNameSource,
   describeToolName,
   explainEvent,
   kindLabelOf,
@@ -82,8 +83,10 @@ describe('describe tables', () => {
     expect(explainEvent(sample('tool_call'))).toBe('The agent called read_file.');
   });
 
-  it('[6.2] the ACP-title name source is shown', () => {
-    expect(describeToolName(tool('Read file', 'acp-title') as never)).toContain('acp-title');
+  it('[6.2, 6.19] the name is the name alone, and the name source has its own text', () => {
+    expect(describeToolName(tool('Read file', 'acp-title') as never)).toBe('Read file');
+    expect(describeNameSource(tool('Read file', 'acp-title') as never)).toBe('acp-title');
+    expect(describeNameSource(null)).toContain('no tool name');
     expect(describeToolName(null)).toContain('no tool name');
   });
 

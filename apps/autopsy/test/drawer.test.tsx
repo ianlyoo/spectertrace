@@ -58,7 +58,10 @@ describe('one example per event kind', () => {
     const events = loadLog(ACP, 'a.jsonl').events;
     const call = events.findIndex((e) => e.kind === 'tool_call');
     renderAt(ACP, 'a.jsonl', call);
-    expect(drawer().textContent).toContain('name source: acp-title');
+    const details = drawer().querySelector<HTMLDetailsElement>('details.event-details')!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain('acp-title');
+    expect(drawer().querySelector('.facts')!.textContent).not.toContain('name source:');
   });
 
   it('[6.4] the pointer text names the unit for both formats', () => {

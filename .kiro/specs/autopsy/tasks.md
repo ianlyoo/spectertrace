@@ -350,7 +350,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 6.18, 6.13, 11.2, 11.9, 11.10_
   - Tests: after a load the Drawer heading is `#0 ...` and the empty text is gone; a session with no Events still shows the empty state; the deep link event wins; after a sample switch the file name heading has focus and no ring (the static CSS test finds no `:focus` rule that draws an outline without `:focus-visible`); the popover closes for each of the three triggers and Escape returns focus to its button.
 
-- [ ] 37. Words (6.19)
+- [x] 37. Words (6.19)
   - Hook runs read `Hook fired: <name>`; the tool-name source moves under a details disclosure of the Drawer; the marker and the accessible names keep their text.
   - _Requirements: 6.19, 11.3_
   - Tests: the explanation of a hook run for a named and an unnamed hook; no `name source:` text outside the details; the details hold it for the three name sources.
