@@ -37,6 +37,15 @@ describe('smoke test wiring', () => {
     expect(include.every((g) => g.startsWith('test/'))).toBe(true);
   });
 
+  it('[10.14] the smoke spec takes the three screenshots at the four sizes, into test-results/screens', () => {
+    const spec = read('e2e/smoke.spec.ts');
+    for (const size of ['1920x1080', '1536x864@1.25', '2560x1440', '390x844']) expect(spec).toContain(`name: '${size}'`);
+    expect(spec).toContain('scale: 1.25');
+    for (const state of ['empty', 'incident-moment', 'permission']) expect(spec).toContain(`'${state}'`);
+    expect(spec).toContain("join('test-results', 'screens'");
+    expect(spec).toContain('deviceScaleFactor');
+  });
+
   it('[12.2] the smoke server binds to 127.0.0.1 and serves only the sub-path', () => {
     const serve = read('e2e/serve.mjs');
     expect(serve).toContain("'127.0.0.1'");

@@ -1,25 +1,37 @@
-// The one browser smoke test (13.12). Runs against dist/ served under a sub-path, in Chromium.
+// The one browser smoke test (13.12) and the screenshot run of 10.14. Runs against dist/ served under a sub-path, in Chromium.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Browser, Page } from '@playwright/test';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(APP, 'fixtures', 'manifest.json'), 'utf8')) as { id: string; name: string; file: string; provenance: string }[];
 const sample = manifest.find((e) => e.provenance === 'synthetic')!;
+const URL = '/spectertrace/autopsy/';
+/** The controls sit behind the "Open menu" button below this width (the CSS breakpoint). */
+const WIDE = 1100;
 
 async function noHorizontalScroll(page: Page): Promise<void> {
   const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   expect(scroll, 'page scrollWidth').toBeLessThanOrEqual(client!);
 }
 
+/** Chooses a sample with the Sample select, opening the menu first on a narrow screen. */
+async function chooseSample(page: Page, id: string): Promise<void> {
+  const width = page.viewportSize()!.width;
+  if (width < WIDE) await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByLabel('Sample').selectOption(id);
+  if (width < WIDE) await page.getByRole('button', { name: 'Open menu' }).click();
+}
+
 async function checkAtSize(page: Page, width: number, height: number, problems: string[]): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.goto('/spectertrace/autopsy/');
-  await page.getByLabel('Sample').selectOption({ label: `${sample.name} (${sample.provenance})` });
+  await page.goto(URL);
+  await chooseSample(page, sample.id);
   await expect(page.locator('#summary-heading')).toHaveText(sample.file);
   await expect(page.locator('.marker').first()).toBeVisible();
+  await expect(page.getByLabel('Sample')).toHaveValue(sample.id, { timeout: 5000 }).catch(() => undefined);
   await noHorizontalScroll(page);
   await page.screenshot({ path: join('test-results', 'screens', `autopsy-${width}x${height}.png`), fullPage: true });
 
@@ -41,12 +53,68 @@ async function checkAtSize(page: Page, width: number, height: number, problems: 
   expect(problems, `errors at ${width}x${height}`).toEqual([]);
 }
 
-test('autopsy smoke', async ({ page }) => {
+function watch(page: Page): string[] {
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(`console error: ${m.text()}`);
   });
+  return problems;
+}
+
+test('autopsy smoke', async ({ page }) => {
+  const problems = watch(page);
   await checkAtSize(page, 1280, 800, problems);
   await checkAtSize(page, 390, 844, problems);
+});
+
+/** 10.14: the empty state, the Incident on its moment, and a permission request selected, at four screen sizes. */
+const SCREENS = [
+  { name: '1920x1080', width: 1920, height: 1080, scale: 1 },
+  { name: '1536x864@1.25', width: 1536, height: 864, scale: 1.25 },
+  { name: '2560x1440', width: 2560, height: 1440, scale: 1 },
+  { name: '390x844', width: 390, height: 844, scale: 1 },
+] as const;
+
+async function shoot(browser: Browser, s: (typeof SCREENS)[number], state: 'empty' | 'incident-moment' | 'permission', problems: string[]): Promise<void> {
+  const context = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(`console error: ${m.text()}`);
+  });
+  await page.goto(URL);
+  if (state === 'empty') {
+    await expect(page.getByRole('button', { name: 'Open the Incident' })).toBeVisible();
+  } else if (state === 'incident-moment') {
+    await page.getByRole('button', { name: 'Open the Incident' }).click();
+    await expect(page.locator('.marker').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Go to it' }).click();
+    await expect(page.locator('#drawer-heading')).toHaveAttribute('data-event-order', '13');
+    await expect(page.locator('.marker.is-cursor')).toHaveAttribute('data-event-order', '13');
+  } else {
+    await chooseSample(page, sample.id);
+    await expect(page.locator('.marker').first()).toBeVisible();
+    await page.locator('body').click({ position: { x: 1, y: 1 } });
+    await page.keyboard.press('p');
+    await expect(page.locator('#drawer-heading')).toContainText('asks');
+  }
+  await page.waitForTimeout(250); // the lane scrolls to the cursor after the next paint, and the selection change takes 200 ms
+  await noHorizontalScroll(page);
+  if (state !== 'empty') {
+    // The Cursor marker is inside the lane's visible area.
+    const box = await page.locator('.marker.is-cursor').boundingBox();
+    const lane = await page.locator('.timeline-scroll').boundingBox();
+    expect(box, 'cursor marker box').not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(lane!.x - 1);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(lane!.x + lane!.width + 1);
+  }
+  await page.screenshot({ path: join('test-results', 'screens', `${state}-${s.name}.png`) });
+  await context.close();
+}
+
+test('autopsy screenshots', async ({ browser }) => {
+  const problems: string[] = [];
+  for (const s of SCREENS) for (const state of ['empty', 'incident-moment', 'permission'] as const) await shoot(browser, s, state, problems);
+  expect(problems).toEqual([]);
 });

@@ -319,8 +319,8 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     - Tests: `[7.3]` rows still show request, answer, gated tool and decider as words; `[11.7]` unresolved and cancelled rows say so in words; `[10.4]` the DOM holds the same controls and regions at any width (no `matchMedia`, no `innerWidth`); the 44 px target rule still holds (`checkTarget`); the raw view still wraps (`checkRawWrap`).
     - _Requirements: 7.3, 10.1 to 10.8, 11.7_
 
-- [ ] 32. Smoke test and screenshots (10.14, 13.12)
-  - [ ] 32.1 Extend `e2e/smoke.spec.ts`
+- [x] 32. Smoke test and screenshots (10.14, 13.12)
+  - [x] 32.1 Extend `e2e/smoke.spec.ts`
     - Keep the 1280x800 and 390x844 checks (updated for the new controls). Add the screenshot run of 10.14: empty state, Incident with the Cursor on the Moment, and the tour with a permission request selected, at 1920x1080, 1536x864 (device scale 1.25), 2560x1440 and 390x844, into `test-results/screens/`. Check no horizontal scroll at each size and that the Cursor Marker is inside the viewport. Update `e2e.test.ts` repo check for the new file names.
     - _Requirements: 10.14, 13.12_
 
