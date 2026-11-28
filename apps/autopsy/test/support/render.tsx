@@ -47,3 +47,24 @@ export function dragEvent(type: 'dragenter' | 'dragleave', target: EventTarget =
   Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], files: [] } });
   target.dispatchEvent(e);
 }
+
+import { appReducer, initialState } from '../../src/app/state';
+import type { AppState } from '../../src/app/state';
+import { buildOk } from './generators';
+
+/** The state after a load of `text`, for rendering the app already open on a session. */
+export function loadedState(text: string, label: string, choice: 'auto' | 'session-jsonl' | 'acp-stream' = 'auto'): AppState {
+  const { session, timeline } = buildOk(text, label, choice);
+  const s = appReducer(initialState, { type: 'loadStarted', token: 1, label });
+  return appReducer(s, { type: 'sessionLoaded', token: 1, session, timeline, choice });
+}
+
+/** Renders the app already open on `text`. */
+export function renderLoaded(text: string, label = 'a.jsonl', options: RenderOptions = {}) {
+  return render(
+    <App
+      initial={loadedState(text, label)}
+      makeLoader={(dispatch) => createLoader({ dispatch, nextPaint: () => Promise.resolve(), ...(options.limit !== undefined ? { limit: options.limit } : {}) })}
+    />,
+  );
+}

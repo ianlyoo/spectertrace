@@ -178,15 +178,15 @@ Rules for every task:
     - P-22 `[9.4, 11.4]` file picker, sample chooser and Format selector are present and enabled in every state (none, loading, loaded, empty, all rejected, error, oversize).
     - _Requirements: 1.2, 1.6, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 8.11, 9.4, 11.4, 13.2, 13.3_
 
-- [ ] 14. Timeline (needs 9.1)
-  - [ ] 14.1 Timeline components
+- [x] 14. Timeline (needs 9.1)
+  - [x] 14.1 Timeline components
     - Add `VirtualList` (one component for the horizontal timeline and the two vertical lists, `visibleRange` windowing, `mustInclude` for the cursor slot), `Marker` (memoized; order, `×n`, kind glyph and label, actor letter, cursor and selected states, unresolved `open`, unrecognized dashed treatment, permission diamond), gap ticks, `Timeline` (`role="listbox"`, horizontal, `aria-activedescendant`, `aria-label` from `describeItem`, `data-event-order`), `JumpToolbar` (buttons with visible keys, `aria-keyshortcuts`, `aria-disabled` with reason).
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9, 5.7, 5.8, 11.3, 11.7_
     - _Design: Timeline layout, Keyboard model_
-  - [ ] 14.2 Cursor and keyboard wiring
+  - [x] 14.2 Cursor and keyboard wiring
     - Wire the Timeline into `App.tsx`: click and Enter/Space dispatch `navigate`; `pointerdown` with capture then `pointermove` dispatches `navigate` per marker under the pointer, gap slots ignored; `pointermove` without capture dispatches nothing; arrows, Home, End; one `document` `keydown` listener using `shouldHandle` for `p`, `Shift+P`, `i`, `Shift+I`; `scrollToReveal` after cursor changes; `touch-action: pan-x`; `LiveRegion` with the 150 ms debounced cursor announcement and the load announcement; `ShortcutsHelp`.
     - _Requirements: 4.8, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.8, 5.9, 5.12, 10.6, 11.5_
-  - [ ] 14.3 Tests for the timeline
+  - [x] 14.3 Tests for the timeline
     - Component and interaction tests: `[4.4]` cursor and selected both marked and distinguishable on one marker; `[4.6, 4.7]` unrecognized and unresolved treatments; `[4.8]` the cursor marker stays mounted and revealed; `[5.1]` click and Enter/Space; `[5.2]` drag across markers shows each event in the drawer; `[5.3, 5.4]` arrows, Home, End; `[5.5, 5.7]` jump keys and disabled message; `[5.8]` shortcut ignored while a select has focus; `[5.9]` announcement text; `[5.12]` hover with no capture changes nothing; `[4.10]` mounted marker and row nodes with 5,000 events and 1,200 trail entries stay within `ceil(viewport / pitch) + 2 * overscan + 1`.
     - _Requirements: 4.4, 4.6, 4.7, 4.8, 4.10, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 5.12, 13.11_
 

@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { DropOverlay, useFileDrop } from '../components/DropOverlay';
 import { LiveRegion } from '../components/LiveRegion';
+import { JumpToolbar } from '../components/JumpToolbar';
 import { LoadControls } from '../components/LoadControls';
+import { ShortcutsHelp } from '../components/ShortcutsHelp';
+import { Timeline } from '../components/Timeline';
+import { KEY_BINDINGS, shouldHandle } from '../nav/keys';
+import { NO_TARGET, nextIssue, nextPermission } from '../nav/jumps';
+import type { JumpName } from '../nav/jumps';
+import { moveByMarker, moveToEdge } from '../nav/moves';
+import { selectView } from './view';
 import { NoticeBar } from '../components/NoticeBar';
 import { createLoader } from '../load/loader';
 import type { Loader } from '../load/loader';
@@ -48,6 +56,61 @@ export function App(props: AppProps = {}) {
     if (session !== null) summaryRef.current?.focus();
   }, [session]);
 
+  const view = useMemo(() => selectView(state), [state.session, state.timeline, state.activeIssue]);
+  const [note, setNote] = useState('');
+  useEffect(() => setNote(''), [state.timeline, state.activeIssue]);
+
+  const latest = useRef(state);
+  latest.current = state;
+  const navigate = useCallback((eventIndex: number) => dispatch({ type: 'navigate', eventIndex }), []);
+  const activateIssue = useCallback((key: string) => dispatch({ type: 'activateIssue', key }), []);
+
+  // One jump for the buttons and the keys: the target, or the reason there is none (5.5 to 5.7).
+  const jump = useCallback((name: JumpName) => {
+    const { session: sess, timeline: tl, activeIssue } = latest.current;
+    if (sess === null || tl === null) {
+      setNote(NO_TARGET[name]);
+      return;
+    }
+    const dir = name.startsWith('next') ? 1 : -1;
+    if (name === 'nextPermission' || name === 'previousPermission') {
+      const target = nextPermission(sess, tl.cursor, dir);
+      if (target === null) setNote(NO_TARGET[name]);
+      else dispatch({ type: 'navigate', eventIndex: target });
+      return;
+    }
+    const issue = nextIssue(sess, tl.cursor, activeIssue, dir);
+    if (issue === null) setNote(NO_TARGET[name]);
+    else dispatch({ type: 'activateIssue', key: issue.key });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!shouldHandle(e)) return;
+      const binding = KEY_BINDINGS.find((b) => b.key === e.key);
+      if (!binding) return;
+      e.preventDefault();
+      jump(binding.key === 'p' ? 'nextPermission' : binding.key === 'P' ? 'previousPermission' : binding.key === 'i' ? 'nextIssue' : 'previousIssue');
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [jump]);
+
+  // Timeline keys (5.1, 5.3, 5.4): the listbox has focus.
+  const onTimelineKey = useCallback((e: KeyboardEvent) => {
+    const { session: sess, timeline: tl } = latest.current;
+    if (sess === null || tl === null || e.ctrlKey || e.metaKey || e.altKey) return;
+    let target: number | null | undefined;
+    if (e.key === 'ArrowRight') target = moveByMarker(sess, tl.cursor, 1);
+    else if (e.key === 'ArrowLeft') target = moveByMarker(sess, tl.cursor, -1);
+    else if (e.key === 'Home') target = moveToEdge(sess, 'first', tl.cursor);
+    else if (e.key === 'End') target = moveToEdge(sess, 'last', tl.cursor);
+    else if (e.key === 'Enter' || e.key === ' ') target = tl.cursor >= 0 ? tl.cursor : null;
+    else return;
+    e.preventDefault();
+    if (target !== null && target !== undefined) dispatch({ type: 'navigate', eventIndex: target });
+  }, []);
+
   const loading = state.load.phase !== 'idle';
   const pending = state.pending;
   return (
@@ -93,7 +156,13 @@ export function App(props: AppProps = {}) {
           <h2 id="timeline-heading" tabindex={-1}>
             Timeline
           </h2>
-          <div class="timeline-scroll"></div>
+          <JumpToolbar controls={view.controls} note={note} onJump={jump} />
+          {view.slots.length > 0 ? (
+            <Timeline slots={view.slots} onNavigate={navigate} onIssue={activateIssue} onKey={onTimelineKey} />
+          ) : (
+            <p class="timeline-empty">{session === null ? 'Open a file or choose a sample to see its timeline.' : 'This session has no events.'}</p>
+          )}
+          <ShortcutsHelp />
         </section>
         <section class="panel drawer" aria-labelledby="drawer-heading">
           <h2 id="drawer-heading" tabindex={-1}>

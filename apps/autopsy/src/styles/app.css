@@ -257,3 +257,135 @@ input[type='file'],
 .loading {
   margin: 0;
 }
+
+/* Timeline (task 14). Colour is a secondary cue: kind and state are also text and shape. */
+.timeline-scroll {
+  height: var(--size-timeline-lane);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.jump-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--size-gap);
+  min-height: var(--size-timeline-toolbar);
+}
+
+.jump-toolbar button[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  border-style: dashed;
+}
+
+.jump-note {
+  color: var(--color-text-muted);
+}
+
+.marker-hit,
+.marker,
+.gap-tick {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.marker {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  padding: 2px 0;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.marker.is-cursor {
+  border: 3px solid var(--color-text);
+}
+
+.marker.is-selected {
+  background: var(--color-surface);
+  box-shadow: inset 0 -6px 0 var(--color-text);
+}
+
+.marker.is-unrecognized {
+  border-style: dashed;
+}
+
+.marker.is-open .glyph {
+  background: transparent;
+  border: 2px solid var(--color-text);
+}
+
+.glyph {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  text-align: center;
+  font-weight: bold;
+}
+
+.glyph-call,
+.glyph-result {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.glyph-result {
+  transform: scaleY(-1);
+}
+
+.glyph-ask,
+.glyph-answer {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.glyph-prompt {
+  border-radius: 0;
+}
+
+.glyph-say,
+.glyph-think {
+  border-radius: 50%;
+}
+
+.glyph-hook {
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.glyph-usage {
+  height: 8px;
+}
+
+.glyph-turn {
+  width: 4px;
+}
+
+.gap-tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  border-left: 1px dashed var(--color-border);
+  border-right: 1px dashed var(--color-border);
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+
+.timeline-empty {
+  margin: 0;
+  padding: var(--size-pad);
+  color: var(--color-text-muted);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  border: 1px solid var(--color-border);
+  padding: 0 4px;
+}
