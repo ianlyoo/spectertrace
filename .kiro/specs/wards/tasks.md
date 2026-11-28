@@ -156,13 +156,13 @@ Rules for every task:
   - Ensure all tests pass, ask the user if questions arise. Confirm with the user whether `diverge`, `loadLog`, `formatRules` and the sample export have landed in Core and whether the assumed shapes of `core.ts` (G4) match.
   - Checkpoint result (no user available, so the questions were answered from the repository): `diverge`, `loadLog`, `formatRules` and `bundledSamples` are exported by Core, and the `ASSUMED` block of `src/core.ts` is empty because every name exists. The shapes match (`test/core.types.test.ts` checks them). Still open in Core: `conformanceInfo().pending` lists P1 to P8 and `checkedShapes` is 0, so tests on a verdict wait on task 40. Core does not export its size limit for a Rule text (`MAX_PERMISSIONS_TEXT`) or a code for the refusal, so `parseCandidate` recognises Core's wording. A text with an error that Kiro refuses (`kiroRefuses`) returns an empty rule set, so cells of that Candidate describe no rule: `CandidateFlags.refused` carries it to the page.
 
-- [ ] 13. Styles and static page shell (START NOW)
-  - [ ] 13.1 Tokens, layout CSS and shell
+- [x] 13. Styles and static page shell (START NOW)
+  - [x] 13.1 Tokens, layout CSS and shell
     - Add `src/styles/tokens.css` (colours, sizes, the list of text and background pairs) and `src/styles/app.css`: one grid with three regions in the order editors, results, strip (11.1); the narrow breakpoint at 720 px where the editors stack and the table rows become cards (the markup carries explicit `role="row"`, `cell`, `columnheader`, design 5); the strip `position: sticky; bottom: 0`; distinct glyph and border styles for each verdict tone (`deny` solid heavy square, `unanswered` dashed open circle); the dimmed style (dashed left rule, reduced emphasis, text kept above AA contrast); one `:focus-visible` rule; `min-width: 0` on grid children; `content-visibility: auto` and `contain-intrinsic-size` on rows; motion only under `prefers-reduced-motion: no-preference`. No remote font and no `url()` to another origin.
     - Extend `App.tsx` into the static shell: skip links, header with the fixed statement of 8.1 and a slot for the profile line, three region landmarks with headings, no table or strip until a session is loaded (1.13).
     - _Requirements: 8.1, 11.1, 11.6, 11.7, 11.8, 11.9, 11.10, 1.13_
     - _Design: Components and interaction_
-  - [ ] 13.2 Tests
+  - [x] 13.2 Tests
     - `[11.1]` the three regions are in the order editors, results, strip in the DOM; `[11.2]` no landmark or label named scrubber, cursor or drawer (by role and name); `[11.10]` every pair in the token list meets WCAG 2.2 AA contrast (a function checked on the pairs); `[11.7, 11.8]` the stylesheet has the 720 px rule, the sticky strip and the card rules, and the markup carries the row roles (a CSS text check, as Autopsy's static CSS test); `[2.4]` no `http(s)://` or `//` URL and no `@import` of another origin in the CSS; `[1.13]` the empty state shows the three ways to load and no table.
     - _Requirements: 1.13, 2.4, 11.1, 11.2, 11.7, 11.8, 11.10_
 

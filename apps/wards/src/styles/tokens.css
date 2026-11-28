@@ -1,0 +1,74 @@
+/*
+ * Design tokens. Every colour that app.css uses comes from here.
+ *
+ * Contrast pair list (11.10): the custom properties named --pair-text-* and --pair-indicator-* are read by the
+ * contrast test. Each value is "<foreground hex> <background hex>", six-digit hex only. --pair-text-* must reach
+ * 4.5:1 and --pair-indicator-* must reach 3:1. Keep the pair lines free of comments and in sync with the colours.
+ */
+:root {
+  --color-bg: #ffffff;
+  --color-surface: #f4f6f8;
+  --color-text: #1a1a1a;
+  --color-text-muted: #4a4f55;
+  --color-link: #0b4f9c;
+  --color-border: #6b7280;
+  --color-focus: #0b4f9c;
+  --color-notice-bg: #fff4d6;
+  --color-notice-text: #3d2c00;
+
+  --tone-allow-text: #0b4a25;
+  --tone-allow-bg: #e3f3e8;
+  --tone-allow-edge: #1e7a44;
+  --tone-ask-text: #5a3b00;
+  --tone-ask-bg: #fff1cc;
+  --tone-ask-edge: #8a5a00;
+  --tone-deny-text: #7a0b14;
+  --tone-deny-bg: #fde8ea;
+  --tone-deny-edge: #b3162a;
+  --tone-evaluate-text: #1f3a6b;
+  --tone-evaluate-bg: #e4ecfa;
+  --tone-evaluate-edge: #2f5aa8;
+  --tone-unanswered-text: #3b2a6b;
+  --tone-unanswered-bg: #ece7fa;
+  --tone-unanswered-edge: #5b3fb3;
+  --tone-none-text: #2b2f33;
+  --tone-none-bg: #eceff1;
+  --tone-none-edge: #5f6770;
+  --recorded-text: #1a1a1a;
+  --recorded-bg: #ffffff;
+
+  --size-target: 44px;
+  --size-gap: 12px;
+  --size-pad: 12px;
+  --size-focus-width: 3px;
+  --size-focus-offset: 2px;
+  --size-strip-cell: 14px;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --pair-text-body: #1a1a1a #ffffff;
+  --pair-text-body-surface: #1a1a1a #f4f6f8;
+  --pair-text-muted: #4a4f55 #ffffff;
+  --pair-text-muted-surface: #4a4f55 #f4f6f8;
+  --pair-text-link: #0b4f9c #ffffff;
+  --pair-text-link-surface: #0b4f9c #f4f6f8;
+  --pair-text-notice: #3d2c00 #fff4d6;
+  --pair-text-allow: #0b4a25 #e3f3e8;
+  --pair-text-ask: #5a3b00 #fff1cc;
+  --pair-text-deny: #7a0b14 #fde8ea;
+  --pair-text-evaluate: #1f3a6b #e4ecfa;
+  --pair-text-unanswered: #3b2a6b #ece7fa;
+  --pair-text-none: #2b2f33 #eceff1;
+  --pair-text-recorded: #1a1a1a #ffffff;
+  --pair-text-dimmed: #4a4f55 #f4f6f8;
+  --pair-indicator-focus: #0b4f9c #ffffff;
+  --pair-indicator-focus-surface: #0b4f9c #f4f6f8;
+  --pair-indicator-border: #6b7280 #ffffff;
+  --pair-indicator-border-surface: #6b7280 #f4f6f8;
+  --pair-indicator-allow: #1e7a44 #e3f3e8;
+  --pair-indicator-ask: #8a5a00 #fff1cc;
+  --pair-indicator-deny: #b3162a #fde8ea;
+  --pair-indicator-evaluate: #2f5aa8 #e4ecfa;
+  --pair-indicator-unanswered: #5b3fb3 #ece7fa;
+  --pair-indicator-none: #5f6770 #eceff1;
+}

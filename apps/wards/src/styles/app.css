@@ -1,0 +1,363 @@
+/* Wards layout. Colours come from tokens.css. No remote font, no remote url(). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-body);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+body {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--color-link);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.target {
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+}
+
+.skip-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-gap);
+  padding: 4px var(--size-pad);
+  background: var(--color-surface);
+}
+
+.app-header {
+  padding: var(--size-pad);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.app-header h1 {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+}
+
+.statement,
+.profile-line {
+  margin: 4px 0;
+  max-width: 80ch;
+}
+
+.profile-line {
+  color: var(--color-text-muted);
+}
+
+.notice {
+  margin: var(--size-pad);
+  padding: var(--size-pad);
+  background: var(--color-notice-bg);
+  color: var(--color-notice-text);
+  border: 1px solid var(--color-notice-text);
+}
+
+/* One grid with three regions in the order editors, results, strip (11.1). */
+.app-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--size-gap);
+  padding: var(--size-pad);
+}
+
+.app-main > * {
+  min-width: 0;
+}
+
+.region h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+.region-editors .editors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--size-gap);
+}
+
+.editors > * {
+  min-width: 0;
+}
+
+.rule-text {
+  display: block;
+  width: 100%;
+  min-height: 12em;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.empty-state {
+  padding: var(--size-pad);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+}
+
+/* The results table. Its rows can take explicit roles in markup, so the semantics survive display: grid. */
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.results-table th,
+.results-table td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.results-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
+.results-table tr:focus-visible {
+  outline-offset: -3px;
+}
+
+.cell-label {
+  display: none;
+}
+
+.source-pointer {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* A verdict cell: label, glyph shape and border style carry the word as well as the colour (11.10). */
+.verdict {
+  display: block;
+  padding: 4px 8px;
+  border-width: 3px;
+  border-color: var(--tone-none-edge);
+  border-style: solid;
+  background: var(--tone-none-bg);
+  color: var(--tone-none-text);
+}
+
+.tone-allow {
+  background: var(--tone-allow-bg);
+  color: var(--tone-allow-text);
+  border-color: var(--tone-allow-edge);
+}
+
+.tone-ask {
+  background: var(--tone-ask-bg);
+  color: var(--tone-ask-text);
+  border-color: var(--tone-ask-edge);
+}
+
+.tone-deny {
+  background: var(--tone-deny-bg);
+  color: var(--tone-deny-text);
+  border-color: var(--tone-deny-edge);
+}
+
+.tone-evaluate {
+  background: var(--tone-evaluate-bg);
+  color: var(--tone-evaluate-text);
+  border-color: var(--tone-evaluate-edge);
+}
+
+.tone-unanswered {
+  background: var(--tone-unanswered-bg);
+  color: var(--tone-unanswered-text);
+  border-color: var(--tone-unanswered-edge);
+}
+
+.tone-none {
+  background: var(--tone-none-bg);
+  color: var(--tone-none-text);
+  border-color: var(--tone-none-edge);
+}
+
+.border-solid {
+  border-style: solid;
+  border-width: 2px;
+}
+
+.border-dotted {
+  border-style: dotted;
+}
+
+.border-solid-heavy {
+  border-style: solid;
+  border-width: 5px;
+}
+
+.border-double {
+  border-style: double;
+  border-width: 5px;
+}
+
+.border-dashed {
+  border-style: dashed;
+}
+
+.border-none {
+  border-style: solid;
+  border-width: 1px;
+}
+
+.glyph::before {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-right: 4px;
+}
+
+.glyph-tick::before {
+  content: '\2713';
+}
+
+.glyph-question::before {
+  content: '?';
+}
+
+.glyph-square-filled::before {
+  content: '\25A0';
+}
+
+.glyph-diamond::before {
+  content: '\25C6';
+}
+
+.glyph-circle-open::before {
+  content: '\25CB';
+}
+
+.glyph-dash::before {
+  content: '\2013';
+}
+
+/* The recorded cell is not a verdict: plain, with a different border. */
+.recorded {
+  display: block;
+  padding: 4px 8px;
+  border-left: 3px double var(--color-border);
+  background: var(--recorded-bg);
+  color: var(--recorded-text);
+  font-style: italic;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentcolor;
+  font-size: 0.8rem;
+}
+
+/* After the Divergence point: a dashed rule, less emphasis, text kept above AA contrast. */
+.dimmed {
+  border-left: 3px dashed var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.point-row {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+.band {
+  padding: 4px 8px;
+  background: var(--color-surface);
+  border-top: 2px dashed var(--color-border);
+  font-weight: 600;
+}
+
+/* The strip stays visible while the table scrolls, and stays last in the DOM. */
+.region-strip {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+  padding: 8px var(--size-pad);
+}
+
+.strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-width: 0;
+}
+
+.strip-cell {
+  flex: 1 1 0;
+  min-width: var(--size-strip-cell);
+  min-height: var(--size-target);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .verdict,
+  .strip-cell {
+    transition: background-color 120ms ease-out;
+  }
+}
+
+/* The narrow layout: the editors stack and the table rows become cards. */
+@media (max-width: 719px) {
+  .region-editors .editors {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results-table,
+  .results-table tbody,
+  .results-table tr,
+  .results-table td,
+  .results-table th {
+    display: block;
+  }
+
+  .results-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .results-table tr {
+    display: grid;
+    gap: 6px;
+    margin-bottom: var(--size-gap);
+    padding: var(--size-pad);
+    border: 1px solid var(--color-border);
+  }
+
+  .results-table th,
+  .results-table td {
+    border-bottom: 0;
+    padding: 0;
+  }
+
+  .cell-label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+}
