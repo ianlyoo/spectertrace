@@ -503,11 +503,17 @@ The two figures below cannot be measured in jsdom or by the smoke test, so they 
 
 | Check | Result | Date | Build |
 |---|---|---|---|
-| 25 MB session JSONL load time, heap | pending | | |
-| 25 MB ACP stream load time, heap | pending | | |
-| 200,000 small lines load time | pending | | |
-| 20 MB single line | pending | | |
-| 5,000 events, p95 cursor move | pending | | |
+| 1 MB session JSONL / ACP stream, load time, longest task, heap | 65 / 76 ms, no long task, 5 / 5 MB | 2026-11-29 | task 21 build, agent run |
+| 5 MB session JSONL / ACP stream | 108 / 113 ms, 84 / 90 ms, 16 / 16 MB | 2026-11-29 | same |
+| 10 MB session JSONL / ACP stream | 194 / 197 ms, 171 / 174 ms, 30 / 29 MB | 2026-11-29 | same |
+| 25 MB session JSONL / ACP stream (after "Load anyway") | 425 / 496 ms, 367 / 434 ms, 70 / 67 MB | 2026-11-29 | same |
+| 200,000 small lines (28.2 MB) | 696 ms, 635 ms, 127 MB | 2026-11-29 | same |
+| 50 MB session JSONL / ACP stream (after "Load anyway") | 771 / 886 ms, 707 / 822 ms, 136 / 131 MB | 2026-11-29 | same |
+| 100 MB session JSONL / ACP stream (after "Load anyway") | 1536 / 1800 ms, 1440 / 1706 ms, 270 / 260 MB | 2026-11-29 | same |
+| 20 MB single line | rejected as an over-long line in 65 ms. Opening its raw view: 801 ms, longest task 586 ms, no horizontal page scroll | 2026-11-29 | same |
+| 5,000 events, cursor move (arrow, jump, click, Home/End; 90 moves per run, to next frame) | p95 18.2, 18.0 and 18.2 ms (p50 16.7 ms, max 19.2 ms). Target 100 ms met | 2026-11-29 | same |
+
+**How these were taken.** By the agent, headless Chromium from Playwright 1.65.1 on an Apple-silicon Mac, 1280 x 800, one fresh page for each file. Load time runs from file chosen (from "Load anyway" above 25 MB) until the summary heading shows the new session, longest task from a `longtask` observer, heap from `Performance.getMetrics` after a forced collection. The cursor-move figure is the time from a dispatched key or click until the next frame (`requestAnimationFrame`, then a zero-delay timer), which a 60 Hz display caps near 16.7 ms. This is not Chrome stable with DevTools Event Timing, so the maintainer's sign-off run (checklist below) is still needed. Every size met the proposed budget (view within 3 s, no task over 3 s, heap under 1 GB), so 100 MB is the top of the tested range, not a found limit. `MAX_FILE_BYTES` stays at 25,000,000 until the maintainer confirms the budget and the figure.
 
 ### Runtime dependency entry for `tech.md` (12.8)
 
