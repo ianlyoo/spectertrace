@@ -121,6 +121,8 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 3.12 THE Autopsy SHALL list the Incident first and the real sample (`real-t45-approval-log`, replay-core 10.17) second, in the empty state and in the sample select, and SHALL show the real sample's Provenance label as `real, sanitized`. The synthetic samples keep `synthetic`.
 
+3.13 THE empty state and the sample select SHALL show the four hero samples (the Incident, the real sample, the session tour and the ACP stream tour) first, and SHALL put every other sample, the parser edge cases, behind a `More samples` disclosure that is closed on load. The select SHALL still list every sample, grouped so that the hero samples come first.
+
 ### Requirement 4: Timeline
 
 **User Story:** As a developer, I want every event on one horizontal timeline, so that I can see what happened and in what order at a glance.
@@ -177,6 +179,8 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 5.12 WHEN the user moves the pointer over a Marker without clicking or dragging, THE Autopsy SHALL leave the Cursor and the selected Event unchanged.
 
+5.13 WHEN the Cursor moves by `Go to it`, a jump, a Drawer link, a Decision trail row, an Issues row or a deep link, THE Timeline SHALL scroll so that the Cursor's Marker sits at about 40 % of the visible track from its left edge (anywhere from 30 % to 50 %), and not against either edge, so that the Markers just after it are visible. At the start or the end of the track, where it cannot scroll that far, it SHALL scroll as far as it can. Moving by a key step that keeps the Marker in view SHALL NOT scroll.
+
 ### Requirement 6: Event drawer
 
 **User Story:** As a developer, I want to open any event and see what it was, where it came from and who decided, so that I can trust what I read.
@@ -212,6 +216,14 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 6.14 THE Drawer SHALL render the Raw record view and every field value as text, and SHALL NOT interpret any of it as markup or script.
 
 6.15 WHEN the selected Event is on a merged Marker, THE Drawer SHALL let the user step through the merged Events and SHALL show each one's source record.
+
+6.16 WHEN the selected Event is a tool call that has folded records (`replay-core` 2.17, 2.18), THE Drawer SHALL show the call's `args` as its Arguments and SHALL list every record that contributed: the first record and each entry of `updates`, in order, each with its Source pointer, its status and a control that shows that record's source line. A tool call with no folded records lists its one record as before. The Timeline SHALL show the call as one Marker.
+
+6.17 THE Drawer SHALL show a string value of the Arguments, or of any other field it shows, with its real line breaks in a mono block, and SHALL NOT show it as escaped `\n` JSON. A block of more than 12 lines SHALL show 12 lines and a `Show all (N lines)` button that shows the rest (and `Show fewer` to cut it again), so that the sections after the Arguments stay on screen. The Source record block is held to the same limit by height and a `Show all` button. All values stay text children (6.14).
+
+6.18 WHEN a sample or a file has loaded and has at least one Event, THE Autopsy SHALL select its first Event, so that the Drawer shows it (6.13) and not the empty state. THE `Go to it` control of 10.12 and the deep link of 12.7 still move the Cursor and the selection to the Moment's Event.
+
+6.19 THE Drawer SHALL NOT show the tool-name source (`name source: acp-title`) beside the tool name. It SHALL show it as a field under the Event's details disclosure. A hook run SHALL read `Hook fired: <name>` in the explanation sentence, and not `Hook ran the hook <name>`.
 
 ### Requirement 7: Decision trail
 
@@ -317,6 +329,12 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 10.15 THE Autopsy SHALL keep requirements 10.1 to 10.8, 11 and 13 true under the Visual system: the layout, copy meaning, accessible names, keyboard model and existing tests do not change except where this requirement set names the change (the Marker text, the Drawer heading text, the focus ring width, the drawer breakpoint and the URL read in 12.7).
 
+10.16 WHILE the Narrow layout is shown, THE Timeline region SHALL NOT stay pinned to the top of the scroll area, and SHALL take less than a quarter of the viewport height when it is shown, so that the Drawer under it is readable. The menu button of the narrow top bar SHALL have the accessible name `Menu`, and SHALL NOT share a name with any item in the menu.
+
+10.17 WHILE the Incident is loaded with the Cursor on its Moment at 1920x1080, THE Drawer SHALL show the Moment's Arguments, the Linked events and the Source record inside the window, with the Source record's last line not cut by the bottom edge. The vertical spacing of the Drawer is set for that.
+
+10.18 THE smoke test of 13.12 SHALL check 5.13 (the Moment's Marker lies between 30 % and 50 % of the track after `Go to it`, and the Marker 48 ms after it on the real sample is visible), 6.18 (the Drawer shows an Event right after a sample loads), 10.16 and 10.17, and SHALL save the screenshots of 10.14 again.
+
 ### Requirement 11: Accessibility
 
 **User Story:** As a keyboard or screen reader user, I want to do everything with the keyboard and hear the state, so that the app is usable without a mouse.
@@ -338,6 +356,10 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 11.7 THE Autopsy SHALL NOT rely on colour alone to carry kind, actor, Decider or unresolved state.
 
 11.8 WHERE the user's system asks for reduced motion, THE Autopsy SHALL not animate Cursor moves or panel changes.
+
+11.9 THE focus ring SHALL be drawn only for `:focus-visible`. A heading that the app focuses with a script for assistive technology, such as the file name heading after a load, SHALL receive focus and SHALL NOT show a ring.
+
+11.10 THE Options popover SHALL close on a click outside it, on Escape (with focus back on its button) and when a sample is chosen.
 
 ### Requirement 12: Static site and deployment
 

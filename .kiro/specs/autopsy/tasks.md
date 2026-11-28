@@ -331,6 +331,40 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
 - [ ] 33. Final checkpoint
   - Run root `npm test`, `npm run build`, `npm run check:dist -w apps/autopsy`, `npm run scan -- --all` and `npm run e2e:smoke -w apps/autopsy`. Look at the saved screenshots. Update `MANUAL_CHECKLIST.md` for the new controls. Confirm no file or token comes from `apps/wards`.
 
+## Review pass (tasks 34 to 39)
+
+Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples. Requirements 3.13, 5.13, 6.16 to 6.19, 10.16 to 10.18, 11.9 and 11.10. The reviewer's dark theme is not taken: the two apps stay two products (`product.md`). Committed by the agent, locally, one commit for each task, after the spec commit. Task 34 needs replay-core task 53. After each task: `npm test`, `npm run e2e:smoke` in both apps, `npm run scan -- --all`. Wards keeps its five requests and its divergence point for the Incident.
+
+- [ ] 34. One call in the Drawer (needs replay-core 53; 6.16)
+  - Show the folded call's `args` as Arguments and list the contributing records, each with its pointer, status and a control that shows its source line. The Timeline, the Linked events, the labels and the Moment use the one call Event; update the tests that counted the two cards.
+  - _Requirements: 6.16, 4.1, 10.12_
+  - Tests: the Incident's Moment shows `/.kiro/` in its Arguments, one Marker for the call, and two listed records (the announcement and the update, not the result) with their stream indexes; each control shows its line (equal to `lineAt`); a call with no updates lists one record; `Go to it`, the deep link and the callout still land on the call; hostile text in an update stays text (6.14); `P-14` and the Decider properties still hold on the folded Events.
+
+- [ ] 35. Long values and where a jump lands (5.13, 6.17)
+  - A `LongText` block (real line breaks, mono, 12 lines, `Show all (N lines)` and `Show fewer`) for string values of Arguments and other fields; the same limit by height for the Source record block; scroll reveal that puts the Cursor's Marker at 40 % of the visible track (`nav/window.ts` function with a test).
+  - _Requirements: 5.13, 6.14, 6.17_
+  - Tests: a 40-line value shows 12 lines and the button `Show all (40 lines)`, then all lines and `Show fewer`; escaped `\n` never appears for a value with line breaks; a 12-line value has no button; hostile markup stays text; the pure function places a target at 40 % of the track, clamps at the start and the end, and does not move a Marker that is already within 30 to 50 %; a property: for any target and track the result is in range and the target is inside the window. The e2e of task 39 checks it in a browser.
+
+- [ ] 36. A first Event on load; focus rings; the Options popover (6.18, 11.9, 11.10)
+  - Select the first Event when a session loads (a deep link wins); draw focus rings only for `:focus-visible`; close the Options popover on outside click, Escape and sample change.
+  - _Requirements: 6.18, 6.13, 11.2, 11.9, 11.10_
+  - Tests: after a load the Drawer heading is `#0 ...` and the empty text is gone; a session with no Events still shows the empty state; the deep link event wins; after a sample switch the file name heading has focus and no ring (the static CSS test finds no `:focus` rule that draws an outline without `:focus-visible`); the popover closes for each of the three triggers and Escape returns focus to its button.
+
+- [ ] 37. Words (6.19)
+  - Hook runs read `Hook fired: <name>`; the tool-name source moves under a details disclosure of the Drawer; the marker and the accessible names keep their text.
+  - _Requirements: 6.19, 11.3_
+  - Tests: the explanation of a hook run for a named and an unnamed hook; no `name source:` text outside the details; the details hold it for the three name sources.
+
+- [ ] 38. Narrow screens and the landing card (3.13, 10.16)
+  - At the narrow breakpoint the Timeline is not sticky and is compact; the menu button is named `Menu`; the landing card and the select show the four hero samples and a `More samples` disclosure for the rest.
+  - _Requirements: 3.13, 10.4, 10.5, 10.16, 11.3_
+  - Tests: the static CSS test finds no `position: sticky` for the timeline region in the narrow block; the menu button's name is `Menu` and no menu item is named `Menu`; the hero samples are in order and visible, the others are inside a closed disclosure and still reachable with the keyboard; the select lists all samples; the 44 px target rule holds.
+
+- [ ] 39. Spacing at 1920x1080, e2e checks and screenshots (10.17, 10.18)
+  - Tighten the Drawer's vertical spacing; extend `e2e/smoke.spec.ts` with the checks of 10.18; run `npm run e2e:smoke -w apps/autopsy` to save the Autopsy screenshots again; run `npm run build:site` then `npm run site:shots` for the landing page screenshots. Update `MANUAL_CHECKLIST.md`.
+  - _Requirements: 10.14, 10.17, 10.18, 13.12_
+  - Tests: the e2e checks of 10.18, including that the Source record's bottom edge is inside the window at 1920x1080 on the Incident's Moment.
+
 ## Notes
 
 - Tasks 1 to 6 are done. Tasks 7 to 11, 13 to 17 and 20 can start in order of the dependency graph, because the Core exports they use are on the branch. Only the parts that need `lineAt` (replay-core 29a) or `DeciderBasis` (replay-core 29c) wait: P-1 in 9.3, the raw record view in 15.1 and 16.1, and `deciders.ts` in 8.3. Task 12 and 23 are checkpoints.
@@ -373,7 +407,10 @@ This pass adds the Visual system (requirements 10.9 to 10.15, design "Visual sys
     { "id": 26, "tasks": ["30.2"] },
     { "id": 27, "tasks": ["31.1"] },
     { "id": 28, "tasks": ["32.1"] },
-    { "id": 29, "tasks": ["33"] }
+    { "id": 29, "tasks": ["33"] },
+    { "id": 30, "tasks": ["34"] },
+    { "id": 31, "tasks": ["35", "36", "37", "38"] },
+    { "id": 32, "tasks": ["39"] }
   ]
 }
 ```
