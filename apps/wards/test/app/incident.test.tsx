@@ -149,4 +149,12 @@ describe('the Incident in the app', () => {
     expect(clone.textContent).not.toMatch(/CT-[A-Z]+-\d|APPROVAL-\d/);
     expect(document.querySelector('.checked-against')).not.toBeNull();
   });
+
+  it('[4.17] rows 4 and 5 are told apart by what they add', async () => {
+    await chooseIncident();
+    const words = [...document.querySelectorAll('tr.result-row .request-words')].map((e) => e.textContent);
+    expect(words[3]).toBe('write to /workspace/project/.gitignore (adds /.kiro/)');
+    expect(words[4]).toBe('write to /workspace/project/.gitignore (adds .cache/)');
+    expect(words[1]).toBe('write to /workspace/project/README.md (adds A small demo project.)');
+  });
 });

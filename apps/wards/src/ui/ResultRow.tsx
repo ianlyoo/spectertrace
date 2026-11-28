@@ -17,9 +17,12 @@ export const sourceText = (p: SourcePointer): string => `${p.unit === 'line' ? '
 
 // "write to /path" becomes a muted verb and a mono path. Other wordings stay whole. The two parts join to the words.
 const SPLIT = /^(write to|read from|read|run|\S+ call on) (.+)$/s;
-export function splitRequest(words: string): { verb: string; rest: string } | null {
+const ADDS = /^(.*?)( \(adds .*\))?$/s;
+export function splitRequest(words: string): { verb: string; rest: string; extra: string } | null {
   const m = SPLIT.exec(words);
-  return m === null ? null : { verb: `${m[1]} `, rest: m[2] as string };
+  if (m === null) return null;
+  const tail = ADDS.exec(m[2] as string);
+  return { verb: `${m[1]} `, rest: tail?.[1] ?? (m[2] as string), extra: tail?.[2] ?? '' };
 }
 
 interface RowState {
@@ -62,6 +65,7 @@ export class ResultRow extends Component<ResultRowProps, RowState> {
                 <>
                   <span class="request-verb">{parts.verb}</span>
                   <span class="request-path">{parts.rest}</span>
+                  {parts.extra === '' ? null : <span class="request-adds">{parts.extra}</span>}
                 </>
               )}
             </span>

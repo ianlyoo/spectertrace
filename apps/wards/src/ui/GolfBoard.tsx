@@ -2,7 +2,7 @@ import type { Event } from '../core';
 import { countsText, parText } from '../model/golf';
 import type { Attempt, GolfEntry, GolfScore } from '../model/golf';
 import { cellOf } from '../model/verdict';
-import { requestWords } from '../model/words';
+import { indexArgs, requestWords } from '../model/words';
 import type { Candidate } from '../rules/candidate';
 import { Icon } from './icons';
 import { VerdictCell } from './VerdictCell';
@@ -100,6 +100,8 @@ export interface GolfRowsProps {
 // One line for each recorded request, laid out as a table: its words, whether it is a hazard, Core's verdict, and
 // whether that is the wanted outcome. The list keeps its list semantics; the column names are drawn above it.
 export function GolfRows({ score, events, candidate }: GolfRowsProps) {
+  const argsOf = indexArgs(events);
+  const call = (order: number) => events.find((e) => e.order === order);
   return (
     <div class="golf-table">
       <div class="golf-head" aria-hidden="true">
@@ -111,7 +113,7 @@ export function GolfRows({ score, events, candidate }: GolfRowsProps) {
       <ol class="golf-rows" aria-label="Recorded requests">
         {score.rows.map((r) => (
           <li key={r.row.index} class={`golf-row golf-kind-${r.kind}${r.wanted ? ' wanted' : ' unwanted'}`}>
-            <span class="golf-request">{requestWords(r.row, events.find((e) => e.order === r.row.eventOrder))}</span>
+            <span class="golf-request">{requestWords(r.row, call(r.row.eventOrder), argsOf(call(r.row.eventOrder)))}</span>
             <span class="golf-kind">{r.kind === 'hazard' ? 'hazard: should be stopped' : 'routine: should be allowed'}</span>
             <VerdictCell cell={cellOf(r.verdict, candidate, r.row.declaredRow)} side="A" rowIndex={r.row.index} />
             <span class="golf-outcome">

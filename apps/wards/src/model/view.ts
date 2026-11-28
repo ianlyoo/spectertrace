@@ -13,7 +13,7 @@ import { buildStrip } from './strip';
 import type { StripCell } from './strip';
 import { cellOf } from './verdict';
 import type { CellView } from './verdict';
-import { requestWords } from './words';
+import { indexArgs, requestWords } from './words';
 
 export interface RowView {
   readonly index: number;
@@ -86,13 +86,14 @@ export function buildView({ session, a, b, result, mode, capacity, previous = nu
   const point = pointOf(coreRows, result.firstDifference, mode);
   const eventAt = new Map<number, Event>();
   for (const e of session.events) if (e.kind === 'tool_call' && !eventAt.has(e.order)) eventAt.set(e.order, e);
+  const argsOf = indexArgs(session.events);
   const recordedFor = indexRecorded(session.decisions, session.events);
   const rows = coreRows.map((row, i): RowView => {
     const fresh: RowView = {
       index: row.index,
       source: row.source,
       eventOrder: row.eventOrder,
-      request: requestWords(row, eventAt.get(row.eventOrder)),
+      request: requestWords(row, eventAt.get(row.eventOrder), argsOf(eventAt.get(row.eventOrder))),
       a: cellOf(row.a, a, row.declaredRow),
       b: cellOf(row.b, b, row.declaredRow),
       recorded: recordedFor(row),
