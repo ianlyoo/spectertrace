@@ -98,6 +98,8 @@ test('autopsy drawer columns', async ({ page }) => {
       );
       expect(tops.length, `${id} #${order} (${kind}): column 2 has content`).toBeGreaterThan(0);
       expect(Math.abs(Math.min(...tops) - f.y), `${id} #${order} (${kind}): column 2 top vs facts top`).toBeLessThanOrEqual(4);
+      // 6.21: the Previous part / Next part buttons keep their natural width.
+      for (const b of await page.locator('.stepper-nav button').all()) expect((await b.boundingBox())!.width, `${id} #${order}: stepper button width`).toBeLessThan(260);
       const overflow = await page.locator('.drawer').evaluate((el) => el.scrollWidth - el.clientWidth);
       expect(overflow, `${id} #${order}: drawer horizontal overflow`).toBeLessThanOrEqual(0);
       await page.keyboard.press('ArrowRight');

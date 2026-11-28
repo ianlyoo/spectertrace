@@ -82,18 +82,30 @@ function Linked({ groups, events, onActivate }: { groups: readonly LinkGroup[]; 
   );
 }
 
+/** The text of a message that is a single chunk, shown the way a merged message's text is (6.21). */
+function MessageText({ text }: { text: string }) {
+  return (
+    <section class="merged message-text" aria-label="Message text">
+      <h3>Text</h3>
+      <LongText text={text} />
+    </section>
+  );
+}
+
 function Stepper({ merged, onNavigate }: { merged: MergedView; onNavigate: (i: number) => void }) {
   return (
     <section class="merged" aria-label="Merged events">
       <p>
         Part {merged.part} of {merged.of}
       </p>
-      <button type="button" aria-disabled={merged.previousIndex === null ? 'true' : undefined} onClick={() => merged.previousIndex !== null && onNavigate(merged.previousIndex)}>
-        Previous part
-      </button>
-      <button type="button" aria-disabled={merged.nextIndex === null ? 'true' : undefined} onClick={() => merged.nextIndex !== null && onNavigate(merged.nextIndex)}>
-        Next part
-      </button>
+      <div class="stepper-nav">
+        <button type="button" aria-disabled={merged.previousIndex === null ? 'true' : undefined} onClick={() => merged.previousIndex !== null && onNavigate(merged.previousIndex)}>
+          Previous part
+        </button>
+        <button type="button" aria-disabled={merged.nextIndex === null ? 'true' : undefined} onClick={() => merged.nextIndex !== null && onNavigate(merged.nextIndex)}>
+          Next part
+        </button>
+      </div>
       <h3>Merged text</h3>
       <LongText text={merged.text} />
     </section>
@@ -339,6 +351,7 @@ export function Drawer({ view, session, headingRef, onNavigate }: DrawerProps) {
               </p>
             ))}
             {view.merged !== null ? <Stepper merged={view.merged} onNavigate={onNavigate} /> : null}
+            {view.merged === null && view.event.kind === 'message' ? <MessageText text={view.event.data.text} /> : null}
           </div>
           <div class="col-side">
             <Linked

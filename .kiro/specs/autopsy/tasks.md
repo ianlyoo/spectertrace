@@ -380,7 +380,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 6.16, 6.20_
   - Tests: the helper over calls with empty, one and several non-empty updates; on the Incident's Moment the expanded line contains `/.kiro/`; a property test: the chosen index is always in range.
 
-- [ ] 43. Single-chunk message text and stepper buttons (6.21)
+- [x] 43. Single-chunk message text and stepper buttons (6.21)
   - Show the text of a one-chunk message or thought; give the stepper buttons their natural width.
   - _Requirements: 6.15, 6.21_
   - Tests: Incident #1 and #14 show their text; the merged #2 still steps; the static CSS test finds no stretching rule for the stepper buttons.

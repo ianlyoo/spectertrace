@@ -825,6 +825,17 @@ button.link {
   font-weight: 600;
 }
 
+.stepper-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.stepper-nav > button {
+  flex: 0 0 auto;
+  width: auto;
+}
+
 .warning {
   padding: var(--space-2) var(--space-3);
   color: var(--tone-ask-ink);
