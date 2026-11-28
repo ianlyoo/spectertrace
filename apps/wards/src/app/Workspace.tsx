@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { bundledSamples } from '../core';
 import { announcement } from '../model/announce';
 import { INCIDENT_MANIFEST, incidentRulesFor, isIncident, requestNumberOf } from '../model/incident';
+import { CopyButton } from '../ui/CopyButton';
 import { Frame } from '../ui/Frame';
 import { IncidentCaption } from '../ui/IncidentCaption';
 import { HeadlessToggle } from '../ui/HeadlessToggle';
@@ -42,8 +43,8 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
       {renderLoadArea(view === null ? null : view.rows.length, rootHint)}
       <Frame id="editors" heading="Rule sets">
         <div class="editors">
-          <RuleEditor candidate={a} text={state.textA} onText={(text) => dispatch({ type: 'setText', name: 'A', text })} />
-          <RuleEditor candidate={b} text={state.textB} onText={(text) => dispatch({ type: 'setText', name: 'B', text })} />
+          <RuleEditor candidate={a} text={state.textA} onText={(text) => dispatch({ type: 'setText', name: 'A', text })} renderCopy={(entry) => <CopyButton entry={entry} name="A" />} />
+          <RuleEditor candidate={b} text={state.textB} onText={(text) => dispatch({ type: 'setText', name: 'B', text })} renderCopy={(entry) => <CopyButton entry={entry} name="B" />} />
         </div>
         <HeadlessToggle checked={state.headless} onChange={(value) => dispatch({ type: 'setHeadless', value })} />
       </Frame>

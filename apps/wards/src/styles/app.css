@@ -395,3 +395,19 @@ textarea {
   margin: 0 0 6px;
   max-width: 80ch;
 }
+
+.copy-out .snippet {
+  margin: 4px 0;
+  padding: 6px 8px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  background: var(--color-surface);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.copy-failed textarea {
+  display: block;
+  width: 100%;
+  font-family: var(--font-mono);
+}

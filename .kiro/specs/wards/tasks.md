@@ -234,11 +234,11 @@ Rules for every task:
     - **WAITS ON task 40:** `[10.5]` with the Headless toggle off the README edit is the point (A `ask`, B `allow`); with it on the point is the same row, A shows `unanswered`, every `.gitignore` write under B shows `unanswered` and none shows `deny`, and the README row and the shared moment are different rows. The assertions read the table, the strip and the summary.
     - _Requirements: 1.14, 3.11, 6.4, 10.1, 10.5, 10.6, 10.7_
 
-- [ ] 21. Copy-out (WAITS ON replay-core: `formatRules`; checked shapes appear after task 40)
-  - [ ] 21.1 Add `formatRules` to `core.ts`, `CopyButton` and rule text
+- [x] 21. Copy-out (WAITS ON replay-core: `formatRules`; checked shapes appear after task 40)
+  - [x] 21.1 Add `formatRules` to `core.ts`, `CopyButton` and rule text
     - Fill each entry's display text from `formatRules([rule])`. `CopyButton.tsx` renders only for an entry whose `copy.checked` is true, with "checked in Kiro v1, v2" and the row ids in a disclosure; on click it writes `formatRules([rule])` with `navigator.clipboard.writeText`, confirms in text, and on failure shows the snippet in a readonly textarea with "copy failed: select and copy this text". A line above the snippet: "For your own ~/.kiro/settings/permissions.yaml". No download, no file name, no repository path.
     - _Requirements: 2.7, 9.1 to 9.9_
-  - [ ] 21.2 Tests
+  - [x] 21.2 Tests
     - P-W17 (round trip half) `[9.6]` for any valid rule, `parsePermissions(formatRules([rule]), scope)` yields exactly one rule with an equal `ruleKey` once the scope is made equal.
     - `[9.2, 9.4]` a button exists only where `lookupCheckedShape` says checked (the test reads Core's answer for the rules it uses, so it follows the profile; with `conformanceInfo().checkedShapes` equal to 0 it asserts that no button and no "checked in Kiro" label exists); `[9.3, 9.8]` any other rule shows "local simulation only" and no button, invalid and unmodelled items have none; `[9.4]` clicking copies exactly the snippet and nothing else, and confirms; `[9.7]` a rejecting clipboard shows the textarea and the failure text; `[9.9]` the label and the button do not change when the verdicts change; `[2.7]` the clipboard is written only on a click.
     - _Requirements: 2.7, 9.1 to 9.9_
