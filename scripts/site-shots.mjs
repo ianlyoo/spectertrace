@@ -42,6 +42,13 @@ async function settle(page) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 }
 
+/** Removes focus from whatever the app focused, so no :focus-visible ring is in the capture (a mouse visitor never sees it). */
+async function blurFocus(page) {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+}
+
 async function noHorizontalScroll(page, name) {
   const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   if (scroll > client) problems.push(`${name}: page is ${scroll}px wide in a ${client}px viewport`);
@@ -68,6 +75,7 @@ try {
     await page.locator('#drawer-heading[data-event-order="10"]').waitFor({ timeout: 5000 });
     await page.locator('.marker.is-cursor[data-event-order="10"]').waitFor({ timeout: 5000 });
     await page.waitForTimeout(250); // the lane scrolls to the cursor after the next paint
+    await blurFocus(page);
     await settle(page);
     await noHorizontalScroll(page, 'autopsy');
     shots.set('autopsy.png', await page.screenshot());
@@ -86,7 +94,7 @@ try {
     await point.locator('[data-word="unanswered"]').first().waitFor({ timeout: 5000 }).catch(() => undefined);
     const words = await point.locator('[data-word]').evaluateAll((els) => els.map((e) => e.getAttribute('data-word')));
     if (words[0] !== 'unanswered' || words[1] !== 'allow') problems.push(`wards: the divergence shows ${JSON.stringify(words)}, not unanswered and allow`);
-    await toggle.blur();
+    await blurFocus(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await settle(page);
     await noHorizontalScroll(page, 'wards');
