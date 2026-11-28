@@ -68,3 +68,9 @@ export function renderLoaded(text: string, label = 'a.jsonl', options: RenderOpt
     />,
   );
 }
+
+/** Renders the app open on `text` with the event at `eventIndex` navigated to (cursor and selection). */
+export function renderAt(text: string, label: string, eventIndex: number, choice: 'auto' | 'session-jsonl' | 'acp-stream' = 'auto') {
+  const initial = appReducer(loadedState(text, label, choice), { type: 'navigate', eventIndex });
+  return render(<App initial={initial} makeLoader={(dispatch) => createLoader({ dispatch, nextPaint: () => Promise.resolve() })} />);
+}

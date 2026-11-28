@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { DropOverlay, useFileDrop } from '../components/DropOverlay';
 import { LiveRegion } from '../components/LiveRegion';
+import { Drawer } from '../components/Drawer';
 import { JumpToolbar } from '../components/JumpToolbar';
 import { LoadControls } from '../components/LoadControls';
 import { ShortcutsHelp } from '../components/ShortcutsHelp';
@@ -28,6 +29,7 @@ export function App(props: AppProps = {}) {
   const samples = useMemo(() => sampleOptions(), []);
   const loader = useMemo(() => (props.makeLoader ? props.makeLoader(dispatch) : createLoader({ dispatch })), []);
   const summaryRef = useRef<HTMLHeadingElement>(null);
+  const drawerHeading = useRef<HTMLHeadingElement>(null);
 
   const startFile = useCallback(
     (file: File) => {
@@ -165,9 +167,7 @@ export function App(props: AppProps = {}) {
           <ShortcutsHelp />
         </section>
         <section class="panel drawer" aria-labelledby="drawer-heading">
-          <h2 id="drawer-heading" tabindex={-1}>
-            Drawer
-          </h2>
+          <Drawer view={view.drawer} session={session} headingRef={drawerHeading} onNavigate={navigate} />
         </section>
         <aside class="side" aria-label="Decision trail and issues">
           <section class="panel" aria-labelledby="trail-heading">

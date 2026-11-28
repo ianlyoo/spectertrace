@@ -190,12 +190,12 @@ Rules for every task:
     - Component and interaction tests: `[4.4]` cursor and selected both marked and distinguishable on one marker; `[4.6, 4.7]` unrecognized and unresolved treatments; `[4.8]` the cursor marker stays mounted and revealed; `[5.1]` click and Enter/Space; `[5.2]` drag across markers shows each event in the drawer; `[5.3, 5.4]` arrows, Home, End; `[5.5, 5.7]` jump keys and disabled message; `[5.8]` shortcut ignored while a select has focus; `[5.9]` announcement text; `[5.12]` hover with no capture changes nothing; `[4.10]` mounted marker and row nodes with 5,000 events and 1,200 trail entries stay within `ceil(viewport / pitch) + 2 * overscan + 1`.
     - _Requirements: 4.4, 4.6, 4.7, 4.8, 4.10, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7, 5.8, 5.9, 5.12, 13.11_
 
-- [ ] 15. Drawer (needs 9.1; the raw record view WAITS ON replay-core 29a and the Decider explanation on 29c)
-  - [ ] 15.1 Drawer components and wiring
+- [x] 15. Drawer (needs 9.1; the raw record view WAITS ON replay-core 29a and the Decider explanation on 29c)
+  - [x] 15.1 Drawer components and wiring
     - Add `Drawer`, `EventView`, `RawRecordView` (`<pre>` with exact `lineAt` text), `LinkedEvents` (buttons that dispatch `navigate`, then focus the drawer heading), `MergedStepper` (Previous/Next through members, merged text built by Autopsy from `data.text`), `IssueView`, empty state with how-to text. Show kind, actor, time, order, tool name and its source (`acp-title`), arguments, source pointer with unit name, request and outcome details, the Decider block with basis code and explanation, "No answer was recorded", "gates no tool call" without warning style, Core warning for an empty outcome link, unrecognized with raw only. Every value is a Preact text child. Wire into `App.tsx`.
     - _Requirements: 4.5, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 6.10, 6.11, 6.12, 6.13, 6.14, 6.15, 8.5_
     - _Design: Drawer content_
-  - [ ] 15.2 Tests for the drawer
+  - [x] 15.2 Tests for the drawer
     - One example per event kind; `[6.2]` ACP name source; `[6.3]` raw text exact; `[6.4]` pointer text for both units; `[6.6]` unknown Decider shows `unknown` only; `[6.8]` linked activation moves the cursor and focuses the heading; `[6.9]` unresolved request; `[6.10]` warning shown; `[6.11]` `user_input` request gates nothing, no warning; `[6.12]` unrecognized shows no normalized meaning; `[6.15]` stepper.
     - P-16 `[6.5, 6.6, 13.7]` drawer and trail Decider equal the Event's; when `unknown`, text has no "decided by user/policy" and no `user` or `policy` as the Decider value.
     - P-18 `[6.14]` hostile strings in any text field create no element and appear as text nodes.
