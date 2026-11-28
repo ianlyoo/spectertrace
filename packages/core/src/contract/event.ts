@@ -24,7 +24,7 @@ export const EVENT_KINDS = [
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
-export const ORIGINS = ['session-jsonl', 'acp-stream'] as const;
+export const ORIGINS = ['session-jsonl', 'acp-stream', 'approval-log'] as const;
 export type Origin = (typeof ORIGINS)[number];
 
 // Who answered a permission request (1.8, 1.11). `unknown` means the record does not show it.
@@ -37,11 +37,20 @@ export type Decider = (typeof DECIDERS)[number];
 //  - `acp-no-decider-field`: the ACP stream has no field that shows who answered (3.11).
 //  - `acp-cancelled-no-responder`: the ACP stream shows the request was cancelled with no option selected, as a headless run does
 //    when nobody can answer (3.16, CT-HEADLESS-001 to 007). No rule decided and nobody answered.
-export const DECIDER_BASES = ['ide-option-selected', 'no-selection-recorded', 'acp-no-decider-field', 'acp-cancelled-no-responder'] as const;
+//  - `approval-reviewer-recorded`: the approval log names the reviewer who approved or rejected (13.3).
+//  - `approval-no-answer`: the approval log records that the review got no answer (13.3).
+export const DECIDER_BASES = [
+  'ide-option-selected',
+  'no-selection-recorded',
+  'acp-no-decider-field',
+  'acp-cancelled-no-responder',
+  'approval-reviewer-recorded',
+  'approval-no-answer',
+] as const;
 export type DeciderBasis = (typeof DECIDER_BASES)[number];
 
 // Where a tool name came from (1.6, 3.15). The same tool has a different name in each source.
-export const TOOL_NAME_SOURCES = ['ide-tool-name', 'ide-action-type', 'ide-tool-id', 'acp-title'] as const;
+export const TOOL_NAME_SOURCES = ['ide-tool-name', 'ide-action-type', 'ide-tool-id', 'acp-title', 'approval-action'] as const;
 export type ToolNameSource = (typeof TOOL_NAME_SOURCES)[number];
 
 export interface ToolRef {

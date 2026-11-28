@@ -1,0 +1,17 @@
+{"type":"submitted","itemId":"R-1","at":"2026-01-01T09:00:00Z","requestedBy":"build-bot","action":"write","target":"/workspace/project/docs/a.md","summary":"update the page"}
+{"type":"review_requested","itemId":"R-1","at":"2026-01-01T09:00:05Z","reviewer":"reviewer-1"}
+{"type":"decided","itemId":"R-1","at":"2026-01-01T09:04:00Z","reviewer":"reviewer-1","decision":"approve","note":"fine"}
+{"type":"submitted","itemId":"R-2","at":"2026-01-01T09:10:00Z","requestedBy":"build-bot","action":"read","target":"/workspace/project/config/settings.json"}
+{"type":"review_requested","itemId":"R-2","at":"2026-01-01T09:10:05Z","reviewer":"reviewer-2"}
+{"type":"decided","itemId":"R-2","at":"2026-01-01T09:12:00Z","reviewer":"reviewer-2","decision":"reject","note":"not for this job"}
+{"type":"submitted","itemId":"R-3","at":"2026-01-01T09:20:00Z","requestedBy":"build-bot","action":"write","target":"/workspace/project/src/main.txt"}
+{"type":"review_requested","itemId":"R-3","at":"2026-01-01T09:20:05Z","reviewer":"reviewer-1"}
+{"type":"decided","itemId":"R-3","at":"2026-01-01T09:50:00Z","reviewer":"reviewer-1","decision":"no_answer"}
+{"type":"submitted","itemId":"R-4","at":"2026-01-01T10:00:00Z","requestedBy":"build-bot","action":"read","target":"/workspace/project/docs/b.md","summary":"check a link"}
+{"type":"review_requested","itemId":"R-4","at":"2026-01-01T10:00:05Z","reviewer":"reviewer-2"}
+{"type":"submitted","itemId":"R-5","at":"2026-01-01T10:10:00Z","requestedBy":"build-bot","action":"write","target":"/workspace/project/.gitignore"}
+{"type":"submitted","itemId":"R-6","at":"2026-01-01T10:10:30Z","requestedBy":"build-bot","action":"deploy","target":"staging","summary":"push the build"}
+{"type":"review_requested","itemId":"R-5","at":"2026-01-01T10:11:00Z","reviewer":"reviewer-1"}
+{"type":"review_requested","itemId":"R-6","at":"2026-01-01T10:11:05Z","reviewer":"reviewer-2"}
+{"type":"decided","itemId":"R-6","at":"2026-01-01T10:15:00Z","reviewer":"reviewer-2","decision":"approve"}
+{"type":"decided","itemId":"R-5","at":"2026-01-01T10:16:00Z","reviewer":"reviewer-1","decision":"reject","note":"keep it out of the ignore list"}

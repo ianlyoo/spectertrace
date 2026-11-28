@@ -3,6 +3,7 @@
 
 import type { Event } from '../contract/event.js';
 import { parseAcpStream } from './acp-stream.js';
+import { parseApprovalLog } from './approval-log.js';
 import type { Rejected, RunStatus, UnsupportedSchema, Warning } from './lines.js';
 import { parseSessionJsonl } from './session-jsonl.js';
 import { detectFormat } from './source.js';
@@ -26,9 +27,9 @@ export interface LoadedLog {
   unsupportedSchema: UnsupportedSchema | null;
 }
 
-const isChoice = (format: unknown): format is LoadFormat => format === 'session-jsonl' || format === 'acp-stream';
+const isChoice = (format: unknown): format is LoadFormat => format === 'session-jsonl' || format === 'acp-stream' || format === 'approval-log';
 
-// Reads `text` as the log that `label` names. `format` is the user's choice; anything but the two adapter formats means
+// Reads `text` as the log that `label` names. `format` is the user's choice; anything but the adapter formats means
 // "detect from the content". Never throws.
 export function loadLog(text: string, label: string, format?: Format): LoadedLog {
   const body = typeof text === 'string' ? text : '';
@@ -45,6 +46,10 @@ export function loadLog(text: string, label: string, format?: Format): LoadedLog
   if (used === 'acp-stream') {
     const r = parseAcpStream(body, name);
     return { events: r.events, format: used, fellBack, rejected: r.rejected, warnings: r.warnings, recordsRead: r.recordsRead, runStatus: r.runStatus, unsupportedSchema: r.unsupportedSchema };
+  }
+  if (used === 'approval-log') {
+    const r = parseApprovalLog(body, name);
+    return { events: r.events, format: used, fellBack, rejected: r.rejected, warnings: r.warnings, recordsRead: r.recordsRead, runStatus: null, unsupportedSchema: null };
   }
   const r = parseSessionJsonl(body, name);
   return { events: r.events, format: used, fellBack, rejected: r.rejected, warnings: r.warnings, recordsRead: r.recordsRead, runStatus: null, unsupportedSchema: null };

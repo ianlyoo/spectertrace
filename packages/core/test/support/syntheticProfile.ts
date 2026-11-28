@@ -19,6 +19,7 @@ export const SYNTHETIC_TEST_PROFILE: ConformanceProfile = {
   path: filled({ relativeToRoot: true, dropDotSegments: true, resolveDotDot: true, collapseSeparators: true, stripTrailingSlash: true, tilde: 'unsupported', outsideMatching: 'as-given' }),
   glob: filled(ENGINE),
   tools: filled([]),
+  declaredTools: [],
   headlessEvaluate: filled('evaluate'),
   headlessDeny: filled(null),
   layout: filled(null),

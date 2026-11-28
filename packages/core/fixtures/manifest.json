@@ -37,6 +37,11 @@
       "description": "ACP stream with thought and message chunks, a tool call whose arguments arrive in pieces (empty, partial, then full) and completes, a second call that fails, and updates the adapter does not map (available commands, config options, a focus update, a plan). Shapes follow design 2.2; every value is invented."
     },
     {
+      "path": "synthetic/approval-log.jsonl",
+      "kind": "synthetic",
+      "description": "Approval log of six invented items: one approved write, one rejected read, one write with decision no_answer, one read still waiting for a decision, and an interleaved pair (a write that is rejected and a deploy action that is approved). Placeholder root, invented reviewers."
+    },
+    {
       "path": "synthetic/permissions-mixed.yaml",
       "kind": "synthetic",
       "description": "A permissions file with a policies key, workspaceTrusted, an unknown top-level key, three rules that are valid (one with an empty match list), two for capabilities that are not modelled, and eight invalid rules of the kinds that Kiro does not refuse the file for (an unknown capability, an unparseable pattern) or that no recording covers. Used to check the line and reason of every item. Every value is invented."
@@ -70,6 +75,11 @@
       "path": "synthetic/session-basic.jsonl",
       "kind": "synthetic",
       "description": "Session JSONL with one record of every type the adapter maps, a shell approval pair, and two records of types it does not know (session_event, sub_agent_start). Field names follow design 2.1; every value is invented."
+    },
+    {
+      "path": "synthetic/session-hook.jsonl",
+      "kind": "synthetic",
+      "description": "Sub-execution style session JSONL (the line shape of messages.jsonl): an fs_write tool call, a ContextualHookInvoked line 101 ms later, its result and the agent's next message. Shape observed in Kiro IDE 1.5.11 (design 2.4); every value is invented."
     }
   ]
 }
