@@ -241,7 +241,7 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   const decider = applicable.find((e) => e.rule.effect === winning) as Applicable;
   const alsoMatched = applicable.filter((e) => e !== decider).map((e) => e.ref);
   const count = applicable.length;
-  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? '' : 's'} that apply is ${winning}${skippedNote}`;
+  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? ' that applies' : 's that apply'} is ${winning}${skippedNote}`;
   return finish(profile, mode, flags, winning, decider.ref, alsoMatched, reason);
 }
 
