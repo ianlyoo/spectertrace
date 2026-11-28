@@ -152,8 +152,9 @@ Rules for every task:
     - P-W5 (state half) `[3.2]` folding the same actions twice gives equal states, and `setHeadless` twice returns the first state.
     - _Requirements: 1.8, 1.9, 1.10, 1.11, 1.14, 3.11_
 
-- [ ] 12. Checkpoint - Ensure all tests pass
+- [x] 12. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise. Confirm with the user whether `diverge`, `loadLog`, `formatRules` and the sample export have landed in Core and whether the assumed shapes of `core.ts` (G4) match.
+  - Checkpoint result (no user available, so the questions were answered from the repository): `diverge`, `loadLog`, `formatRules` and `bundledSamples` are exported by Core, and the `ASSUMED` block of `src/core.ts` is empty because every name exists. The shapes match (`test/core.types.test.ts` checks them). Still open in Core: `conformanceInfo().pending` lists P1 to P8 and `checkedShapes` is 0, so tests on a verdict wait on task 40. Core does not export its size limit for a Rule text (`MAX_PERMISSIONS_TEXT`) or a code for the refusal, so `parseCandidate` recognises Core's wording. A text with an error that Kiro refuses (`kiroRefuses`) returns an empty rule set, so cells of that Candidate describe no rule: `CandidateFlags.refused` carries it to the page.
 
 - [ ] 13. Styles and static page shell (START NOW)
   - [ ] 13.1 Tokens, layout CSS and shell
