@@ -133,15 +133,15 @@ Rules for every task:
     - Unit tests: describe tables are total and non-empty (`[4.3]`); every `DeciderBasis` has a non-empty sentence (`[6.5]`, waits on replay-core 29c); `[8.11]` a thrown `loadLog` (mock `core.ts`) gives a `LoadFailure`, not a throw.
     - _Requirements: 1.4, 1.5, 4.1, 4.2, 4.3, 4.5, 4.9, 6.3, 6.4, 6.5, 6.7, 8.1, 8.8, 8.11, 8.14, 13.6_
 
-- [ ] 10. App state and view model (needs 7.1 and 9.1)
-  - [ ] 10.1 Add `src/app/state.ts`
+- [x] 10. App state and view model (needs 7.1 and 9.1)
+  - [x] 10.1 Add `src/app/state.ts`
     - `AppState`, `AppAction`, pure `appReducer`. `navigate` applies Core's `moveCursor` action (`{ type: 'moveCursor', to }`) then `select` action (`{ type: 'select', order }`) through `reduceTimeline` and clears `activeIssue`; hover has no action. `activateIssue` navigates to the anchor then sets `activeIssue`. `sessionLoaded` resets cursor, selection and issue; stale tokens return the same state object; `loadFailed`, `oversize` and `cancelOversize` never touch session, timeline or `activeIssue`. Uses `createTimeline`, `reduceTimeline` and their types, all exported.
     - _Requirements: 1.7, 1.9, 1.10, 1.11, 5.1, 5.10, 5.12, 8.6, 8.11_
     - _Design: State model_
-  - [ ] 10.2 Add `src/app/view.ts` and `src/app/announce.ts`
+  - [x] 10.2 Add `src/app/view.ts` and `src/app/announce.ts`
     - `selectView(state)` returns plain data for header, slots with flags (cursor, selected, unresolved, issue badges), drawer model, trail rows with decider counts (pending counted as unresolved), issues, empty-state kind and control states (disabled jumps). `announce.ts` builds the cursor and load messages.
     - _Requirements: 5.9, 7.1, 7.2, 7.3, 7.6, 7.7, 8.1, 9.1, 11.5_
-  - [ ] 10.3 Tests for state and view
+  - [x] 10.3 Tests for state and view
     - P-7 (state half) `[1.9, 1.10, 8.11]` failures, oversize and stale tokens leave session, timeline and `activeIssue` unchanged.
     - P-8 `[1.7]` after `sessionLoaded` cursor is the first event (or −1), nothing selected, no active issue.
     - P-14 `[5.1, 5.2, 5.10, 5.11, 5.12, 6.13, 7.1, 7.2, 13.5]` for any events and action sequence (click, drag step, arrow, home, end, permission jump, issue jump, trail, link, merged step, hover): valid cursor, view equals folding the same core actions with `reduceTimeline`, selected equals the event at the cursor after every non-hover action, hover changes neither, trail is exactly the requests and outcomes at or before the cursor, running twice gives equal views on frozen inputs.
