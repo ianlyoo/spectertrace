@@ -298,8 +298,9 @@ Rules for every task:
     - Unit tests for scoring on each fixture with a known solution and a known failure; `[14.6]` nothing is written to storage; the manifest labels check of 20.1 covers the fixtures. These tests are not part of the required suite.
     - _Requirements: 14.1 to 14.6_
 
-- [ ] 28. Final checkpoint - Ensure all tests pass
+- [x] 28. Final checkpoint - Ensure all tests pass
   - Run `npm test`, `npm run build` and `npm run scan -- --all` from the root. Report which tasks were still waiting on replay-core, which assumed names of `core.ts` (G4) were confirmed, and whether any property ran vacuously.
+    - Result: no task waits on replay-core any more. Every name in `core.ts` exists in Core's public entry (`bundledSamples`, `loadLog`, `formatRules`, `diverge`, `lookupCheckedShape`, `conformanceInfo`, `createTimeline`, `validateEvents` and the types). No property runs vacuously: task 22 fails if P1 or P3 is pending. Open: task 26.3 (maintainer measurement) and optional task 27 (Permission Golf, not built).
 
 ## Notes
 
