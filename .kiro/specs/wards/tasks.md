@@ -107,12 +107,12 @@ Rules for every task:
     - `[8.4]` `conformance-pending` shows as Cannot assess with Core's reason, not a default; `[4.7]` the decided-by text names the candidate and the line.
     - _Requirements: 4.4 to 4.8, 6.9, 8.4_
 
-- [ ] 8. Request words and recorded decisions (START NOW)
-  - [ ] 8.1 Add `src/model/words.ts` and `src/model/recorded.ts`
+- [x] 8. Request words and recorded decisions (START NOW)
+  - [x] 8.1 Add `src/model/words.ts` and `src/model/recorded.ts`
     - `requestWords(row, event)` as in design 4.3: with a Request by capability; with none, from the tool name of the Event at `eventOrder` and Core's reason. Paths and commands are returned as plain strings.
     - `recordedOf(trailAll, events, row)` (design 4.3): the trail entry whose `gates` tool call has the row's `toolCallId` (or the row's `eventOrder` for a call with no id), the last if several; wording from the table of 4.3, including the three "no permission request in the log" forms read from the `success` flag of the row's `tool_result` Event. The Decider is copied from the entry. `hasRecorded(events, rows)` is true when the log holds a permission request or a tool result for some row. Nothing here takes a verdict as input.
     - _Requirements: 4.3, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
-  - [ ] 8.2 Tests
+  - [x] 8.2 Tests
     - P-W10 `[6.2, 6.3, 6.4]` for every generated trail entry shape and for a call with no entry and a tool result that succeeded, failed or is missing, the text is the one in design 4.3; "by user" and "by policy" appear only when the entry's decider is `user` or `policy`; an `unknown` decider never yields a name; no text contains `allowed` or names a rule.
     - P-W13 (model half) `[4.3, 4.12]` for any path, tool name or command, `requestWords` returns it unchanged inside the words, as a string, and no function in `model/` returns markup.
     - Unit tests: `[6.2]` accepted by user, by policy, decider not shown; `[6.3]` rejected by user, an unresolved request and a cancelled request (`replay-core` 3.16) both read "recorded: asked, no answer in the log"; `[6.4]` a call with a successful result reads "the call ran"; `[4.3]` a row with no Request names the tool and the reason.
