@@ -131,11 +131,11 @@ Rules for every task:
     - Unit tests: `[5.4]` no difference with M not comparable rows; `[4.15]` N = 0; `[7.3]` the headless sentence says the call does not run and never says the run stops; `[4.9]` reason counts cover the counted rows only.
     - _Requirements: 4.9, 4.10, 5.1 to 5.7, 7.1 to 7.7, 7.10, 13.7_
 
-- [ ] 10. The view (START NOW; takes plain rows and events)
-  - [ ] 10.1 Add `src/model/view.ts`
+- [x] 10. The view (START NOW; takes plain rows and events)
+  - [x] 10.1 Add `src/model/view.ts`
     - `buildView({ session, a, b, result, mode })` as in design 4.1: one `RowView` per `DivergenceRow` in order (cells from `cellOf`, words, recorded, `comparable`, `differs`, `isPoint`, `dimmed`), `hasRecorded`, `point`, `summary`, `strip`, and the flags per candidate. A pure function; it reuses an unchanged `RowView` object when its inputs are equal.
     - _Requirements: 4.1, 4.2, 4.14, 5.1 to 5.7, 6.5, 6.6, 7.2 to 7.5_
-  - [ ] 10.2 Tests
+  - [x] 10.2 Tests
     - P-W4 (model half) `[4.1]` for any generated `DivergenceResult` the view has exactly one row per `DivergenceRow`, in order, including not comparable rows and rows with no request.
     - P-W5 `[3.2, 6.8, 6.12]` equal inputs give deeply equal views, on deep-frozen inputs that stay unchanged; turning Headless on and then off returns the first view.
     - P-W7 (view half) `[5.3, 5.7, 7.4]` rows after the point are all `dimmed`, no row at or before it is, and nothing in the summary or the strip depends on them.

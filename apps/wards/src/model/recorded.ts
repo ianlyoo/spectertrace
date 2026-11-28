@@ -12,24 +12,6 @@ export type RecordedView =
 
 export const ASKED_NO_ANSWER = 'recorded: asked, no answer in the log' as const;
 
-function callIdAt(events: readonly Event[], row: Row): string | null {
-  const call = events.find((e) => e.order === row.eventOrder);
-  return call !== undefined && call.kind === 'tool_call' ? call.data.toolCallId : null;
-}
-
-// The tool result of a row: the last `tool_result` Event with the row's tool call id. A call with no id has none.
-function resultOf(events: readonly Event[], id: string | null): ToolResultEvent | null {
-  if (id === null) return null;
-  let found: ToolResultEvent | null = null;
-  for (const e of events) if (e.kind === 'tool_result' && e.data.toolCallId === id) found = e;
-  return found;
-}
-
-// The trail entries that gate the row's call: by tool call id, or for a call with no id by the Event's order.
-function entriesOf(trailAll: readonly TrailEntry[], id: string | null, row: Row): TrailEntry[] {
-  return trailAll.filter((t) => t.gates !== null && (id === null ? t.gates.order === row.eventOrder : t.gates.data.toolCallId === id));
-}
-
 const by = (decider: Decider): string => (decider === 'unknown' ? 'decider not shown in the log' : `by ${decider}`);
 
 function wording(entry: TrailEntry): RecordedView {
@@ -47,21 +29,43 @@ function wording(entry: TrailEntry): RecordedView {
   return { kind: 'asked-no-answer', label: ASKED_NO_ANSWER };
 }
 
+// Indexes of the log, built once so that a view of thousands of rows does not scan the log for each row.
+export function indexRecorded(trailAll: readonly TrailEntry[], events: readonly Event[]): (row: Row) => RecordedView {
+  const idByOrder = new Map<number, string | null>();
+  const lastResult = new Map<string, ToolResultEvent>();
+  for (const e of events) {
+    if (e.kind === 'tool_call') idByOrder.set(e.order, e.data.toolCallId);
+    else if (e.kind === 'tool_result' && e.data.toolCallId !== null) lastResult.set(e.data.toolCallId, e);
+  }
+  // The trail entries that gate a call: by tool call id, or for a call with no id by the Event's order. The last wins.
+  const entryById = new Map<string, TrailEntry>();
+  const entryByOrder = new Map<number, TrailEntry>();
+  for (const t of trailAll) {
+    if (t.gates === null) continue;
+    entryByOrder.set(t.gates.order, t);
+    if (t.gates.data.toolCallId !== null) entryById.set(t.gates.data.toolCallId, t);
+  }
+  return (row) => {
+    const id = idByOrder.get(row.eventOrder) ?? null;
+    const entry = id === null ? entryByOrder.get(row.eventOrder) : entryById.get(id);
+    if (entry !== undefined) return wording(entry);
+    const success = id === null ? null : (lastResult.get(id)?.data.success ?? null);
+    if (success === true) return { kind: 'no-request', ran: true, label: 'recorded: no permission request in the log; the call ran' };
+    if (success === false) return { kind: 'no-request', ran: false, label: 'recorded: no permission request in the log; the call failed' };
+    return { kind: 'no-request', ran: null, label: 'recorded: no permission request in the log' };
+  };
+}
+
 export function recordedOf(trailAll: readonly TrailEntry[], events: readonly Event[], row: Row): RecordedView {
-  const id = callIdAt(events, row);
-  const entries = entriesOf(trailAll, id, row);
-  const last = entries[entries.length - 1];
-  if (last !== undefined) return wording(last);
-  const success = resultOf(events, id)?.data.success ?? null;
-  if (success === true) return { kind: 'no-request', ran: true, label: 'recorded: no permission request in the log; the call ran' };
-  if (success === false) return { kind: 'no-request', ran: false, label: 'recorded: no permission request in the log; the call failed' };
-  return { kind: 'no-request', ran: null, label: 'recorded: no permission request in the log' };
+  return indexRecorded(trailAll, events)(row);
 }
 
 // True when the log holds a permission request or a tool result for some row (6.1).
 export function hasRecorded(events: readonly Event[], rows: readonly Row[]): boolean {
+  const idByOrder = new Map<number, string | null>();
+  for (const e of events) if (e.kind === 'tool_call') idByOrder.set(e.order, e.data.toolCallId);
   const callOrders = new Map<number, string | null>();
-  for (const row of rows) callOrders.set(row.eventOrder, callIdAt(events, row));
+  for (const row of rows) callOrders.set(row.eventOrder, idByOrder.get(row.eventOrder) ?? null);
   const ids = new Set([...callOrders.values()].filter((id): id is string => id !== null));
   const orders = new Set(callOrders.keys());
   return events.some((e) => {
