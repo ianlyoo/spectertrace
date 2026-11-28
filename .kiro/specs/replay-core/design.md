@@ -115,7 +115,7 @@ export type { DisplayItem } from './reducer/chunks.js';                    // 10
 export { lineAt, detectFormat } from './adapters/source.js';               // 10.5, 10.6 (section 5.6)
 export type { Format } from './adapters/source.js';
 export { loadLog } from './adapters/load.js';                              // 10.11 (section 5.7)
-export { bundledSamples } from './samples/index.js';                       // 10.12, 10.13 (section 5.8)
+export { bundledSamples, loadSampleText } from './samples/index.js';          // 10.12 to 10.17 (section 5.8)
 export type { BundledSample, SampleMoment } from './samples/index.js';
 export type { LoadedLog, LoadFormat } from './adapters/load.js';
 // DeciderBasis (10.8) is exported with the other contract types, from './contract/event.js'.
@@ -463,6 +463,7 @@ interface BundledSample {
   kiroVersion: string;     // the version whose log shape the text follows (a synthetic text follows a shape; it is not a recording)
   description: string;     // one line
   workspaceRoot: string;   // the root of the run: the stream has no consent block, so no log field names it
+  lazy: boolean;           // true: `text` is '' and `loadSampleText` gets it (10.17)
   moment: SampleMoment;    // `source` points at the tool_call Event that starts the call, in the stream the text holds
 }
 ```
@@ -484,6 +485,12 @@ Each call is written as Kiro's stream writes it: a `tool_call` record with the t
 **Verdicts.** The tool table that maps these titles (P4) and the glob and path policy (P3) are pending, so the public `diverge` gives `conformance-pending` for every row until task 40. Tests run the Incident under the synthetic profile with a synthetic table: under it rule A and rule B first differ at call 2, in both modes. A test that runs the public function on the Incident and expects the same first difference is task 40's, and the present test says so.
 
 **The `success` flag.** The ACP mapping sets `success` on the `tool_result` that a `completed` update produces (`true`) and on a `failed` update (`false`); a progress record produces no result. A test on the Incident checks that all five results are linked to their calls and carry `success: true`.
+
+**The real sample** (`id: 'real-t45-approval-log'`, label `sanitized`, format `session-jsonl`, file label `real-t45-approval-log.jsonl`, root `/workspace/project`, `kiroVersion` `Kiro IDE 1.5.11`, `lazy: true`; requirements 10.14 to 10.17). It is the record of the IDE spec-task sub-agent that ran task 45: 132 lines, 337,857 bytes, sanitized by `tools/sanitize-file.mjs` at task 48 and read by a person. Its description begins with "sanitized from a real Kiro IDE session: Kiro building this repository's approval-log adapter". The only identity in it is the public GitHub repository (owner and name) in `_meta.kiro.resources`, accepted by the person who read it.
+
+The file is `fixtures/sanitized/real-t45-approval-log.jsonl`, byte-identical to the approved file (sha256 `ecafb5bdd884c26e1a5031b7f78ee6cd77e9fdd9524ad9489c5af69f04a86641`, in the manifest entry and in a test). **The moment** is the `tool_call` Event at line 43 (`unit: 'line'`, `position: 43`, tool call id `toolu_bdrk_013bdZ7cW9xFFJUYGxk15twA`), the `fs_write` that creates `adapters/approval-log.ts`. The `tool_result` of the call is line 44 and the `hook_run` of the repository's `new-adapter-contract` hook is line 45, so the hook is the second Event after the moment, directly after the call's result. `SampleMoment` names only a call, and that is enough.
+
+**Lazy loading.** Core cannot read a file at run time (5.8 above), so the text of the real sample is a generated module, `samples/real/real-t45-approval-log.ts`, that holds one line, `export const TEXT: string = "<the file as a JSON string>";`. `bundledSamples` holds the item with `lazy: true` and `text: ''`, so the list and the first chunk of both apps stay small. `loadSampleText(sample)` returns `sample.text` for an eager item and `import('./real/real-t45-approval-log.js')` for a lazy one, through a table of loaders keyed by sample id in `samples/index.ts`. A dynamic import of a module is a script request to the app's own origin: Vite makes it a separate chunk, and it is allowed by `script-src 'self'` with `connect-src 'none'`. `fetch` is not used, and the purity guard still forbids it. The module is data: the purity guard skips `src/samples/real/`, and a test checks that every file there is the one-line shape above and nothing else. The module is a second copy of the fixture file by necessity (`tsc` copies no data files into `dist`); a test checks that its text equals the fixture file's bytes, so the copy cannot drift. To regenerate it after a new approved file: `node -e` as in `fixtures/README.md`.
 
 ### 5.9 Adapter extension, the shared adapter contract and the hooks (Requirement 12)
 
@@ -1232,7 +1239,7 @@ Other tests: golden mapping tests per record type; link cases (5.5); trail at sp
 
 **The maintainer tool and the manifest of sanitized fixtures (task 28).** `tools/sanitize-file.mjs <input> <output> [--root <path>]...` reads one file, writes the sanitized text, and prints a JSON object of numbers: the package version (`sanitizedWith`) and the report (`linesTotal`, `linesChanged`, `categories`, `distinctValues`), which the maintainer pastes into the manifest. It imports `dist/index.js` (the `test` script builds first), never has a default path (not in a home folder, not anywhere), never prints an input value, a root, or either path, and writes with the exclusive flag, so an existing output file is never overwritten or changed. Exit codes: 0 done; 1 refused or failed (output exists, input missing or not a file, input and output are the same file, `dist` not built); 2 usage. A `--root` value is a known workspace root (`options.knownRoots`). The tool is not exported and the agent does not run it on real files.
 
-A fixture in `fixtures/sanitized/` has a manifest entry with `kind: "sanitized"` and three more fields: `sanitizedWith` (the version that the tool printed), `report` (the counts that it printed) and `reviewer` (`note`, a sentence about what was checked, and `reviewedOn`, an ISO date). `fixtures/README.md` says that sanitizing is a safety net and that a person reads the output before it is added (7.10). The check is `manifestProblems` in `test/support/fixtureManifest.ts`; a synthetic entry must not have the three fields.
+A fixture in `fixtures/sanitized/` has a manifest entry with `kind: "sanitized"` and three more fields: `sanitizedWith` (the version that the tool printed), `report` (the counts that it printed) and `reviewer` (`note`, a sentence about what was checked, and `reviewedOn`, an ISO date), and, for a file that a bundled sample carries, `sha256` (the digest of the file, 64 lowercase hex digits; the test of 10.15 compares it). `fixtures/README.md` says that sanitizing is a safety net and that a person reads the output before it is added (7.10). The check is `manifestProblems` in `test/support/fixtureManifest.ts`; a synthetic entry must not have the three fields.
 
 ### 11.4 Purity guard
 
