@@ -55,12 +55,12 @@ Rules for every task:
     - _Requirements: 1.4, 2.2, 2.3, 2.6, 3.12, 9.1, 11.2, 13.3, 13.11_
     - Tests: `[2.2, 2.3, 2.6, 3.12, 11.2, 1.4]` each scanner fails on a defective string and passes on the real `src/`.
 
-- [ ] 3. Test support (START NOW)
-  - [ ] 3.1 Runtime guards and jsdom setup
+- [x] 3. Test support (START NOW)
+  - [x] 3.1 Runtime guards and jsdom setup
     - Add `test/support/guards.ts`: `installGuards()` replaces `fetch`, `XMLHttpRequest`, `navigator.sendBeacon`, `WebSocket`, `EventSource`, the `Storage.prototype` methods, `indexedDB`, `caches`, the `document.cookie` accessor and every `console` method with recorders that throw, and records calls. Add the layout stubs for jsdom (`clientWidth`, `ResizeObserver`, `scrollIntoView`, `matchMedia` absent on purpose), a `deepFreeze`, and a fake `navigator.clipboard` that can resolve or reject and records the text written.
     - _Requirements: 2.2, 2.3, 2.6, 2.7, 13.3_
     - Tests: `[13.3]` each guarded API records a call and throws when used; `deepFreeze` makes mutation throw; the fake clipboard records only what it is given.
-  - [ ] 3.2 Generators
+  - [x] 3.2 Generators
     - Add `test/support/arb.ts`: `arbPathText` (short segments, dotfiles, `..`, spaces, non-ASCII, hostile text with angle brackets and quotes), `arbVerdict` (every `status`, every Verdict effect including `unanswered`, `ruleEffect`, `decidedBy` with or without a rule reference, reasons, both flags, every `CannotAssessCode`), `arbDivergenceRow` and `arbDivergenceResult` (consistent: `differs` only on comparable rows with different effects, `firstDifference` the smallest differing index, counts correct), `arbEventsFor(rows)` (tool-call Events, optional permission requests and outcomes with every decider and decision, optional tool results with `success` true, false and absent, a call with no id), `arbCandidateText` (valid, partial, invalid and unmodelled content, hostile strings), `arbRuleSet`. They build plain objects typed by Core's types (Core exports no builders); they implement no Kiro behaviour.
     - _Requirements: 13.6_
     - Tests: the generated `DivergenceResult` satisfies its own consistency rules; generated Events pass `validateEvents`; generators shrink (a smoke check).
