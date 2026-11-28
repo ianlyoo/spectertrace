@@ -21,6 +21,9 @@ export const RECORDED_PROFILE: ConformanceProfile = {
   // both pairs (an allow in user against an ask in workspace; a deny in user against an allow in workspace). Scope stays a
   // label, so the value is null. The session scope and the scopes that only the documentation names are not recorded.
   scopes: { value: null, rows: ['CT-SCOPE-001', 'CT-SCOPE-002', 'CT-PRECEDENCE-001', 'CT-PRECEDENCE-002', 'CT-PRECEDENCE-003'], versions: CLI },
+  // P5: in a headless run an evaluate rule is not active: the record is that of no rule (CT-HEADLESS-008). Not recorded: evaluate
+  // in the IDE, and an evaluate rule next to another rule in a headless run (assumed to be skipped the same way).
+  headlessEvaluate: { value: 'skipped', rows: ['CT-HEADLESS-008'], versions: CLI },
   // P7: a top-level mapping; an unknown top-level key, anchors and aliases and policies: are accepted; a bare list and an
   // unquoted `*` pattern are refused. The YAML version is not recorded.
   // P3, path normalisation: a path inside the workspace is named relative to it, with ./ and // removed and .. resolved; a

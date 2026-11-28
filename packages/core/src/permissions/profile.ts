@@ -74,8 +74,8 @@ export interface ConformanceProfile {
   readonly glob: Field<GlobOptions>;
   // P4
   readonly tools: Field<readonly ToolRow[]>;
-  // P5: what a winning `evaluate` becomes in headless mode.
-  readonly headlessEvaluate: Field<'evaluate' | 'unanswered'>;
+  // P5: what an `evaluate` rule does in headless mode. `skipped`: the rule is not active and does not apply (CT-HEADLESS-008).
+  readonly headlessEvaluate: Field<'evaluate' | 'unanswered' | 'skipped'>;
   // P6: the shape of an explicit deny in a headless stream. No code reads it yet.
   readonly headlessDeny: Recorded;
   // P7: the layout of the file. The parser reads the observed layout; this records what is still open.

@@ -174,7 +174,7 @@ This spec adds no UI. It adds no runtime dependency to core unless the design ju
 
 5.5 WHEN Rules from more than one scope apply, THE Core SHALL apply the most restrictive effect across all scopes and SHALL name the scope of the deciding Rule.
 
-5.6 WHEN the winning effect is `evaluate`, THE Core SHALL return the effect `evaluate` with the reason "Kiro decides at run time" and SHALL NOT simulate the evaluation.
+5.6 WHILE the Mode is `interactive`, WHEN the winning effect is `evaluate`, THE Core SHALL return the effect `evaluate` with the reason "Kiro decides at run time" and SHALL NOT simulate the evaluation. WHILE the Mode is `headless`, THE Core SHALL treat an `evaluate` Rule as not active: it does not apply, it is not listed as a deciding or matched Rule, and the reason says how many were skipped (CT-HEADLESS-008). Not recorded: `evaluate` in the IDE.
 
 5.7 WHILE the Mode is `headless`, WHEN the winning effect is `ask`, THE Core SHALL return the Verdict effect `unanswered` and SHALL state in the reason that the rule's effect is `ask`, that Kiro raises the permission request and cancels it because no interactive channel can answer it, that the tool call therefore does not run, and that this is neither a `deny` by a rule nor a rejection by a person. WHEN the winning effect is `deny`, THE Core SHALL return `deny`.
 
@@ -292,7 +292,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 9.6 (Requirement 5.9) For any Rule set, Request and Mode, permuting the Rules within one scope returns the same Verdict.
 
-9.7 (Requirements 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`, and its Verdict effect equals the one in `interactive` Mode with `ask` replaced by `unanswered`.
+9.7 (Requirements 5.6, 5.7, 5.8) For any Rule set and Request in `headless` Mode, the Verdict is never `ask`, and its Verdict effect equals the one in `interactive` Mode for the same Rule set without its `evaluate` Rules, with `ask` replaced by `unanswered`.
 
 9.8 (Requirement 5.3) For any Rule and Request, adding an `exclude` glob to the Rule never makes the Rule apply to more Requests.
 

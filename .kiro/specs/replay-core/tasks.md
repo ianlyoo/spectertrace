@@ -273,7 +273,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.4, 5.5_
   - Tests: one test per row; P-5 re-runs with the scope names `user` and `workspace`; the scope-label unit test uses them.
 
-- [ ] 37. P5: `evaluate` in headless mode
+- [x] 37. P5: `evaluate` in headless mode
   - **Unblocked by:** CT-HEADLESS-008.
   - `profile.headlessEvaluate` gets a third value, `skipped`: in a headless run an `evaluate` rule is not active and does not apply. The profile says `skipped`. In the interactive mode `evaluate` is returned as before (not probed). Requirements 5.6, 9.7 and property P-6 are reworded (headless equals interactive for the same rules without their `evaluate` rules, with `ask` replaced by `unanswered`).
   - **Stays open:** `evaluate` in the IDE.

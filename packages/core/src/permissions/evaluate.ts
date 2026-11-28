@@ -166,12 +166,23 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   if (typeof rules === 'string') return cannot('bad-request', rules, flags);
   const unrecorded = unrecordedCase(profile.path.value, profile.unverifiedFeatures, normalised.inside, rules.filter((e) => e.rule.capability === read.capability));
   if (unrecorded !== null) return cannot('conformance-pending', unrecorded, flags);
-  const applicable: Applicable[] = [];
+  let applicable: Applicable[] = [];
   for (const entry of rules) {
     if (entry.rule.capability !== read.capability) continue;
     const applies = ruleApplies(entry.rule, normalised.path, profile.glob.value);
     if (typeof applies !== 'boolean') return cannot(applies.code, applies.reason, flags);
     if (applies) applicable.push(entry);
+  }
+
+  // Step 6b: in a headless run an `evaluate` rule is not active (P5, CT-HEADLESS-008), so it does not apply and is not
+  // listed. The reasons say how many were skipped.
+  let skippedNote = '';
+  if (mode === 'headless' && profile.headlessEvaluate !== PENDING && profile.headlessEvaluate.value === 'skipped') {
+    const skipped = applicable.filter((e) => e.rule.effect === 'evaluate').length;
+    if (skipped > 0) {
+      applicable = applicable.filter((e) => e.rule.effect !== 'evaluate');
+      skippedNote = `; ${skipped} evaluate rule${skipped === 1 ? ' was' : 's were'} skipped because Kiro does not run evaluate rules in a headless run`;
+    }
   }
 
   // Step 7: no rule applies, so the built-in default decides.
@@ -183,7 +194,7 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
     }
     const effect = normalised.inside ? policy.inside : policy.outside;
     const where = normalised.inside ? 'inside' : 'outside';
-    return finish(profile, mode, flags, effect, null, [], `no matching rule: Kiro's built-in default for ${read.capability} ${where} the workspace is ${effect}`);
+    return finish(profile, mode, flags, effect, null, [], `no matching rule: Kiro's built-in default for ${read.capability} ${where} the workspace is ${effect}${skippedNote}`);
   }
 
   // Step 8: the most restrictive effect wins. The deciding rule is the smallest key among the rules with that effect.
@@ -192,7 +203,7 @@ function evaluateChecked(profile: ConformanceProfile, ruleSet: RuleSet, request:
   const decider = applicable.find((e) => e.rule.effect === winning) as Applicable;
   const alsoMatched = applicable.filter((e) => e !== decider).map((e) => e.ref);
   const count = applicable.length;
-  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? '' : 's'} that apply is ${winning}`;
+  const reason = `the most restrictive effect among the ${count} rule${count === 1 ? '' : 's'} that apply is ${winning}${skippedNote}`;
   return finish(profile, mode, flags, winning, decider.ref, alsoMatched, reason);
 }
 
@@ -301,7 +312,8 @@ function finish(profile: ConformanceProfile, mode: Mode, flags: Flags, winning: 
     const why = `${reason}. Kiro decides at run time`;
     if (mode === 'interactive') return done('evaluate', why);
     if (profile.headlessEvaluate === PENDING) return cannot('conformance-pending', pendingReason(['headlessEvaluate']), flags);
-    return done(profile.headlessEvaluate.value, why);
+    const how = profile.headlessEvaluate.value;
+    return done(how === 'skipped' ? 'evaluate' : how, why);
   }
   if (winning === 'ask' && mode === 'headless') return done('unanswered', `${reason}; in headless mode ${UNANSWERED_REASON}`);
   return done(winning, reason);
