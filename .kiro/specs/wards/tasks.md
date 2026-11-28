@@ -143,11 +143,11 @@ Rules for every task:
     - Unit tests: `[4.14]` no text of the view predicts what the agent would have done after a request; `[4.15]` an empty session gives zero rows and no point.
     - _Requirements: 3.2, 4.1, 4.14, 5.3, 5.6, 5.7, 6.5, 6.6, 6.8, 6.12, 7.4_
 
-- [ ] 11. App state (START NOW; samples typed from `BundledSample`)
-  - [ ] 11.1 Add `src/app/state.ts`
+- [x] 11. App state (START NOW; samples typed from `BundledSample`)
+  - [x] 11.1 Add `src/app/state.ts`
     - `AppState` and the pure `appReducer` of design 3.2: `sessionLoaded` (replaces the session, keeps both texts, sets the root text from the sample or to empty), `loadFailed`, `setText`, `setHeadless`, `setWorkspaceRoot`, `chooseSample` (the Incident sets both texts and the root; another sample sets only the session and root), `resetIncidentRules`, `dismissNotice`, `oversize` and `cancelOversize` (the gate, 1.11). A stale load token returns the same state object.
     - _Requirements: 1.8, 1.9, 1.10, 1.11, 1.14, 3.2, 3.11, 6.7, 6.8_
-  - [ ] 11.2 Tests
+  - [x] 11.2 Tests
     - `[1.9, 1.10, 1.11]` failures, oversize and a stale token leave session, texts and the root field unchanged. `[1.8]` a new session leaves both texts. `[1.14]` a picked file empties the root field; a sample fills it from its manifest value. `[3.11]` only `chooseSample` for the Incident and `resetIncidentRules` replace text; `setText` never touches the session.
     - P-W5 (state half) `[3.2]` folding the same actions twice gives equal states, and `setHeadless` twice returns the first state.
     - _Requirements: 1.8, 1.9, 1.10, 1.11, 1.14, 3.11_
