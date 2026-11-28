@@ -26,7 +26,8 @@ describe('results pipeline with real Core', () => {
   it('[4.1] one row per recorded request of the log, in order, and none before a log is loaded', async () => {
     render(<App />);
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByText(/No log is loaded/)).toBeTruthy();
+    expect(document.querySelector('.empty-state')).not.toBeNull();
+    expect((document.getElementById('results') as HTMLElement).hidden).toBe(true);
     await open();
     const rows = tableRows();
     expect(rows.map((r) => r.request)).toEqual([`read ${ROOT}/a.txt`, `write to ${ROOT}/a.txt`, `write to ${ROOT}/b.txt`]);

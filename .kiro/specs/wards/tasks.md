@@ -312,8 +312,8 @@ Rules for every task:
     - One-row top bar with the mark, the wordmark, the purpose, the tabs "Compare" and "Permission Golf" (`aria-current`), and the links "Autopsy" and "Source" (constants in `src/app/links.ts`); skip links hidden until focused and first in the DOM; footer with the fixed statement, the profile line and the version line. Tests: the statement and the profile line are in the footer and still in one place (8.1, 8.3); the tabs switch screens and keep the comparison's state (14.8); the links come from the constants; skip links are the first focusable elements.
     - _Requirements: 8.1, 8.3, 11.9, 11.12, 14.8_
 
-- [ ] 31. Empty state and file bar (design 5.1; 1.13, 11.13)
-  - [ ] 31.1 Split `Loader` into the empty panel and the file bar
+- [x] 31. Empty state and file bar (design 5.1; 1.13, 11.13)
+  - [x] 31.1 Split `Loader` into the empty panel and the file bar
     - Empty panel with "Load the Incident", "Open a log file" (styled label around the hidden input), the dashed drop zone, the other samples as quiet buttons; the file bar with the file name, provenance, format, counts, "Log settings" (Format, Workspace root and hint) and "Close". `Close` clears the session and keeps the texts. Tests: pick, drop and sample still end in one handler set; Close returns to the empty state and keeps both texts; the drag-over state; the file bar shows the same counts as before; Format and the root field are reachable in "Log settings".
     - _Requirements: 1.1, 1.2, 1.3, 1.7, 1.13, 1.14, 11.13_
 

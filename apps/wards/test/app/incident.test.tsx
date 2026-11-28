@@ -16,7 +16,7 @@ const rootField = (): HTMLInputElement => screen.getByLabelText('Workspace root 
 // Chooses the Incident and waits until both candidates and the table have settled.
 async function chooseIncident(): Promise<void> {
   render(<App />);
-  await userEvent.click(screen.getByRole('button', { name: sample.title }));
+  await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
   await loaded();
   await waitFor(() => expect(tableRows().map((r) => r.isPoint)).toContain(true));
   await waitFor(() => expect(tableRows()[1]?.b).toBe('allow'));

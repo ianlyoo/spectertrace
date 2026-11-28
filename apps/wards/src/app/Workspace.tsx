@@ -29,8 +29,6 @@ export function focusRow(index: number): void {
   row.scrollIntoView?.({ block: 'nearest' });
 }
 
-export const EMPTY_STATE_TEXT = 'No log is loaded. Pick a file, drop a file here, or choose a bundled sample to see what rule A and rule B would have decided for each recorded request.';
-
 // Keeps `--strip-reserve` (app.css) equal to the height of the sticky strip, which changes when its cells wrap.
 function useStripReserve(): void {
   useEffect(() => {
@@ -65,7 +63,7 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
         </div>
         <HeadlessToggle checked={state.headless} onChange={(value) => dispatch({ type: 'setHeadless', value })} />
       </Frame>
-      <Frame id="results" heading="Results">
+      <Frame id="results" heading="Results" hidden={view === null}>
         {incident === undefined || state.session === null ? null : (
           <IncidentCaption
             sample={incident}
@@ -73,7 +71,7 @@ export function Workspace({ state, dispatch, renderLoadArea }: WorkspaceProps) {
             onReset={reset}
           />
         )}
-        {view === null ? <p class="empty-state">{EMPTY_STATE_TEXT}</p> : <ResultsTable view={view} headless={state.headless} />}
+        {view === null ? null : <ResultsTable view={view} headless={state.headless} />}
         {view === null ? null : (
           <p class="visually-hidden" role="status" aria-live="polite" id="mode-announcement">
             {announcement(mode, view.point)}

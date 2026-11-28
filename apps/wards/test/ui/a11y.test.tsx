@@ -23,7 +23,7 @@ const CONTROLS = 'button, input, select, textarea, summary, a[href]';
 
 async function openIncident(): Promise<void> {
   render(<App />);
-  await userEvent.click(screen.getByRole('button', { name: incident.title }));
+  await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
   await loaded();
   await waitFor(() => expect(tableRows()[1]?.b).toBe('allow'));
 }

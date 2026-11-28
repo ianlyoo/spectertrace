@@ -60,6 +60,8 @@ export type Action =
   | { readonly type: 'setWorkspaceRoot'; readonly text: string }
   | { readonly type: 'setFormat'; readonly format: Format | null }
   | { readonly type: 'resetIncidentRules'; readonly rules: RuleTexts }
+  // "Close": back to the empty state. Both rule texts stay; the log, its root and its format choice go.
+  | { readonly type: 'closeSession' }
   | { readonly type: 'dismissNotice' };
 
 export function appReducer(state: AppState, action: Action): AppState {
@@ -97,6 +99,8 @@ export function appReducer(state: AppState, action: Action): AppState {
       return state.formatOverride === action.format ? state : { ...state, formatOverride: action.format };
     case 'resetIncidentRules':
       return { ...state, textA: action.rules.a, textB: action.rules.b };
+    case 'closeSession':
+      return { ...state, session: null, sampleId: null, workspaceRoot: '', formatOverride: null, notice: null, busy: false };
     case 'dismissNotice':
       return state.notice === null ? state : { ...state, notice: null };
     default:

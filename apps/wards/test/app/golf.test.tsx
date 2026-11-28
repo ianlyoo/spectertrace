@@ -45,7 +45,7 @@ describe('[14.8] the Golf entry point', () => {
 
   it('[14.8] switching to Golf and back keeps the comparison state, and focus lands on the Golf heading', async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: bundledSamples[0]!.title }));
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
     await waitFor(() => expect(tableRows()).toHaveLength(5));
     const textA = rules(rule('fs_write', 'deny'));
     setText('A', textA);

@@ -35,6 +35,7 @@ const props = (over: Partial<LoaderProps> = {}): LoaderProps => ({
   onFormat: vi.fn(),
   onRetry: vi.fn(),
   onRoot: vi.fn(),
+  onClose: vi.fn(),
   ...over,
 });
 
@@ -84,8 +85,52 @@ describe('Loader', () => {
     render(<Loader {...p} />);
     const item = screen.getByRole('listitem');
     expect(within(item).getByText('synthetic')).toBeTruthy();
-    await userEvent.click(within(item).getByRole('button', { name: 'The Incident' }));
+    expect(within(item).getByText('The Incident')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
     expect(p.onSample).toHaveBeenCalledWith('incident-gitignore');
+  });
+
+  it('[1.13] the empty state is one panel: two sentences, a primary button, a styled file button, no Format and no root field', () => {
+    const { container } = render(<Loader {...props()} />);
+    const panel = container.querySelector('.empty-state') as HTMLElement;
+    expect(panel.getAttribute('role')).toBe('group');
+    expect(panel.querySelectorAll('p.empty-lead, p.empty-how')).toHaveLength(2);
+    expect(panel.querySelector('button.btn-primary')?.textContent).toBe('Load the Incident');
+    const picker = panel.querySelector('label.file-btn') as HTMLElement;
+    expect(picker.textContent).toBe('Open a log file');
+    expect(picker.querySelector('input[type="file"]')?.getAttribute('aria-label')).toBe('Log file');
+    expect(screen.queryByLabelText('Format')).toBeNull();
+    expect(screen.queryByLabelText('Workspace root of the recorded run')).toBeNull();
+    expect(container.querySelector('.session-line')).toBeNull();
+  });
+
+  it('[1.13] the drop state names itself in the panel and in the loaded file bar', () => {
+    const { container, rerender } = render(<Loader {...props()} />);
+    fireEvent.dragEnter(screen.getByRole('group', { name: 'Drop target' }));
+    expect(container.querySelector('.empty-state')?.classList.contains('is-dragging')).toBe(true);
+    expect(container.querySelector('.empty-how')?.textContent).toBe('Release to load the first file.');
+    rerender(<Loader {...props({ session: session() })} />);
+    expect(screen.getByRole('group', { name: 'Drop target' }).classList.contains('file-bar-row')).toBe(true);
+  });
+
+  it('[1.8, 1.13] Close in the file bar calls its handler, and the file bar has a picker for another log', async () => {
+    const p = props({ session: session(), requestCount: 5 });
+    const { container } = render(<Loader {...p} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+    await userEvent.upload(screen.getByLabelText('Log file'), file('b.jsonl'));
+    expect(p.onFile).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('.stat b')?.textContent).toBeTruthy();
+    expect(container.querySelector('.session-facts')?.textContent).toContain('5 requests');
+  });
+
+  it('[1.7] Format and the workspace root live in the "Log settings" disclosure, closed by default', () => {
+    const { container } = render(<Loader {...props({ session: session() })} />);
+    const details = container.querySelector('details.log-settings') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toBe('Log settings');
+    expect(details.contains(screen.getByLabelText('Format'))).toBe(true);
+    expect(details.contains(screen.getByLabelText('Workspace root of the recorded run'))).toBe(true);
   });
 
   it('[10.1] the synthetic label is shown for a sample and not for a picked file', () => {
@@ -116,7 +161,7 @@ describe('Loader', () => {
   });
 
   it('[1.4] the format selector passes the choice, and Auto passes null', async () => {
-    const p = props();
+    const p = props({ session: session() });
     render(<Loader {...p} />);
     await userEvent.selectOptions(screen.getByLabelText('Format'), 'ACP stream');
     expect(p.onFormat).toHaveBeenLastCalledWith('acp-stream');
@@ -125,14 +170,14 @@ describe('Loader', () => {
   });
 
   it('[1.14] typing in the root field calls the handler with the text; the hint shows without a number', async () => {
-    const p = props();
+    const p = props({ session: session() });
     const { container, rerender } = render(<Loader {...p} />);
     const field = screen.getByLabelText('Workspace root of the recorded run');
     expect(field.getAttribute('placeholder')).toBe('empty: use the root the log shows, if any');
     expect(container.querySelector('.hint')).toBeNull();
     await userEvent.type(field, 'x');
     expect(p.onRoot).toHaveBeenCalledWith('x');
-    rerender(<Loader {...props({ rootHint: true })} />);
+    rerender(<Loader {...props({ session: session(), rootHint: true })} />);
     expect(container.querySelector('.hint')?.textContent).toBe('Some rows need a workspace root to be assessed. Enter the root of the recorded run.');
     expect(container.querySelector('.hint')?.textContent).not.toMatch(/\d/);
   });
@@ -153,15 +198,16 @@ describe('Loader', () => {
     render(<Loader {...p} />);
     const user = userEvent.setup();
     const seen: string[] = [];
-    for (let i = 0; i < 6; i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       await user.tab();
       const el = document.activeElement as HTMLElement;
       seen.push(`${el.tagName}:${el.getAttribute('type') ?? ''}`);
     }
-    expect(seen).toEqual(['INPUT:file', 'BUTTON:button', 'SELECT:', 'BUTTON:button', 'INPUT:text', 'BODY:']);
+    // Retry, the picker, the disclosure, the samples, Format, the root field, Close, then out of the loader.
+    expect(seen.slice(0, 7)).toEqual(['BUTTON:button', 'INPUT:file', 'SUMMARY:', 'BUTTON:button', 'SELECT:', 'INPUT:text', 'BUTTON:button']);
     // Enter and Space operate the buttons, with the drag state on and off
     fireEvent.dragEnter(screen.getByRole('group', { name: 'Drop target' }));
-    screen.getByRole('button', { name: 'The Incident' }).focus();
+    screen.getByRole('button', { name: 'Load the Incident' }).focus();
     await user.keyboard('{Enter}');
     await user.keyboard(' ');
     expect(p.onSample).toHaveBeenCalledTimes(2);

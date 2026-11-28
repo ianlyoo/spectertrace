@@ -15,7 +15,7 @@ const sessionLine = (): HTMLElement => document.getElementById('session-line') a
 describe('App loading', () => {
   it('[1.3, 1.5] choosing the sample loads it through the same function as a file, under its file label', async () => {
     render(<App />);
-    await userEvent.click(screen.getByRole('button', { name: incident.title }));
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
     await waitFor(() => expect(sessionLine()).not.toBeNull());
     expect(sessionLine().textContent).toContain(incident.fileLabel);
     expect(sessionLine().textContent).toContain('format used ACP stream');
@@ -25,17 +25,22 @@ describe('App loading', () => {
     render(<App />);
     await upload(pick(incident.fileLabel, incident.text));
     await waitFor(() => expect(sessionLine()).not.toBeNull());
-    expect(sessionLine().textContent).toContain('rejected records 0, unrecognized events 0');
+    expect(sessionLine().textContent).toContain('rejected records 0 unrecognized events 0');
   });
 
   it('[1.14] choosing a sample fills the root field from the sample; a picked file empties it', async () => {
     render(<App />);
-    const field = screen.getByLabelText('Workspace root of the recorded run') as HTMLInputElement;
-    await userEvent.type(field, '/typed');
+    // The field belongs to the open log: it appears with the file bar, and a new file empties it.
+    expect(screen.queryByLabelText('Workspace root of the recorded run')).toBeNull();
     await upload(pick('a.jsonl', acpLog(ACP_CALLS)));
     await waitFor(() => expect(sessionLine()).not.toBeNull());
+    const field = screen.getByLabelText('Workspace root of the recorded run') as HTMLInputElement;
     expect(field.value).toBe('');
-    await userEvent.click(screen.getByRole('button', { name: incident.title }));
+    await userEvent.type(field, '/typed');
+    await upload(pick('c.jsonl', acpLog(ACP_CALLS)));
+    await waitFor(() => expect(sessionLine().textContent).toContain('c.jsonl'));
+    expect(field.value).toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
     await waitFor(() => expect(field.value).toBe(incident.workspaceRoot));
     await upload(pick('b.jsonl', sessionLog()));
     await waitFor(() => expect(sessionLine().textContent).toContain('b.jsonl'));
@@ -102,5 +107,22 @@ describe('App loading', () => {
     await userEvent.selectOptions(screen.getByLabelText('Format'), 'session-jsonl');
     await waitFor(() => expect(sessionLine().textContent).toContain('format used Session JSONL'));
     expect(field.value).toBe('/typed');
+  });
+
+  it('[1.8, 1.13] Close returns to the empty state, keeps both rule texts and puts focus on the primary button', async () => {
+    render(<App />);
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
+    await waitFor(() => expect(document.activeElement).toBe(sessionLine()));
+    const textA = (screen.getByLabelText('Rule set A (permissions.yaml)') as HTMLTextAreaElement).value;
+    expect(textA).not.toBe('');
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.getElementById('session-line')).toBeNull();
+    expect(document.querySelector('.empty-state')).not.toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+    expect((screen.getByLabelText('Rule set A (permissions.yaml)') as HTMLTextAreaElement).value).toBe(textA);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Load the Incident' }));
+    // The same sample opens again, with its rules.
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
+    await waitFor(() => expect(screen.getAllByRole('row').length).toBeGreaterThan(5));
   });
 });

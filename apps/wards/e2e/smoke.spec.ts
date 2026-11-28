@@ -11,7 +11,7 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await page.goto('/wards/');
   await expect(page.getByRole('heading', { level: 1, name: 'Wards' })).toBeVisible();
 
-  await page.getByRole('button', { name: /^The Incident/ }).click();
+  await page.getByRole('button', { name: 'Load the Incident' }).click();
   const rows = page.locator('tr.result-row');
   await expect(rows).toHaveCount(5);
   await expect(page.locator('tr.point-row')).toHaveCount(1);

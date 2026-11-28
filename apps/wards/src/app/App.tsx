@@ -45,6 +45,7 @@ export function App() {
         onFormat={loading.onFormat}
         onRetry={loading.onRetry}
         onRoot={(text) => dispatch({ type: 'setWorkspaceRoot', text })}
+        onClose={loading.onClose}
       />
       <Notice notice={state.notice} onDismiss={() => dispatch({ type: 'dismissNotice' })} onLoadAnyway={loading.onLoadAnyway} onCancel={loading.onCancel} />
     </div>

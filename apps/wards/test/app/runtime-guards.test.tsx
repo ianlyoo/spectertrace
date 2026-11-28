@@ -32,7 +32,7 @@ describe('[2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 13.3] the page touches no network, stor
     fireEvent.drop(screen.getByRole('group', { name: 'Drop target' }), { dataTransfer: { files: [new File([sessionLog()], 'b.jsonl'), new File(['x'], 'c.jsonl')] } });
     await waitFor(() => expect(document.getElementById('session-line')?.textContent).toContain('b.jsonl'));
     // the sample, the format selector, the root field
-    await userEvent.click(screen.getByRole('button', { name: bundledSamples[0]!.title }));
+    await userEvent.click(screen.getByRole('button', { name: 'Load the Incident' }));
     await waitFor(() => expect(tableRows()).toHaveLength(5));
     await userEvent.selectOptions(screen.getByLabelText('Format'), 'acp-stream');
     const root = screen.getByLabelText('Workspace root of the recorded run');

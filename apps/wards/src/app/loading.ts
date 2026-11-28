@@ -20,6 +20,7 @@ export interface Loading {
   readonly onRetry: () => void;
   readonly onLoadAnyway: () => void;
   readonly onCancel: () => void;
+  readonly onClose: () => void;
 }
 
 type Focus = 'session' | 'notice';
@@ -89,6 +90,14 @@ export function useLoading(state: AppState, dispatch: Dispatch<Action>, rulesFor
     onCancel: () => {
       waiting.current = null;
       dispatch({ type: 'cancelOversize' });
+    },
+    // A new token makes any load that is still running stale, so it cannot reopen the log that was just closed.
+    onClose: () => {
+      token.current += 1;
+      open.current = null;
+      waiting.current = null;
+      focus.current = null;
+      dispatch({ type: 'closeSession' });
     },
   };
 }

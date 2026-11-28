@@ -99,6 +99,15 @@ describe('app state', () => {
     expect(appReducer(fold([{ type: 'ignoredFiles', names: ['x'] }], before), { type: 'cancelOversize' }).notice).toEqual({ kind: 'ignored', names: ['x'] });
   });
 
+  it('[1.13] closing the session returns to the empty state and keeps both rule texts', () => {
+    const before = fold([{ type: 'setFormat', format: 'acp-stream' }], loaded());
+    const after = appReducer(before, { type: 'closeSession' });
+    expect([after.session, after.sampleId, after.workspaceRoot, after.formatOverride, after.notice, after.busy]).toEqual([null, null, '', null, null, false]);
+    expect([after.textA, after.textB, after.headless]).toEqual(['a text', 'b text', false]);
+    // a load that was still running is stale afterwards only because the app bumps its token; the reducer keeps the token
+    expect(after.loadToken).toBe(before.loadToken);
+  });
+
   it('[1.9] the ignored files are named', () => {
     expect(fold([{ type: 'ignoredFiles', names: ['b.jsonl', 'c.jsonl'] }]).notice).toEqual({ kind: 'ignored', names: ['b.jsonl', 'c.jsonl'] });
   });
