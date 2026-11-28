@@ -7,6 +7,7 @@ export interface ManifestEntry {
   sanitizedWith?: unknown;
   report?: unknown;
   reviewer?: unknown;
+  sha256?: unknown;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -25,7 +26,7 @@ export function entryProblems(entry: unknown): string[] {
   const kind = entry['kind'];
   const has = (key: string): boolean => Object.hasOwn(entry, key);
   if (kind === 'synthetic') {
-    for (const key of ['sanitizedWith', 'report', 'reviewer']) if (has(key)) add(`a synthetic entry has no ${key}`);
+    for (const key of ['sanitizedWith', 'report', 'reviewer', 'sha256']) if (has(key)) add(`a synthetic entry has no ${key}`);
   } else if (kind === 'sanitized') {
     if (typeof entry['sanitizedWith'] !== 'string' || entry['sanitizedWith'] === '') add('a sanitized entry needs sanitizedWith (the version the tool printed)');
     const report = entry['report'];
@@ -41,6 +42,7 @@ export function entryProblems(entry: unknown): string[] {
       if (typeof reviewer['note'] !== 'string' || reviewer['note'].trim().length <= 10) add('reviewer.note must be a sentence');
       if (typeof reviewer['reviewedOn'] !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(reviewer['reviewedOn'])) add('reviewer.reviewedOn must be an ISO date');
     }
+    if (has('sha256') && (typeof entry['sha256'] !== 'string' || !/^[0-9a-f]{64}$/.test(entry['sha256']))) add('sha256 must be 64 lowercase hex digits');
     if (typeof entry['path'] === 'string' && !entry['path'].startsWith('sanitized/')) add('a sanitized fixture lives under sanitized/');
   } else {
     add('kind must be synthetic or sanitized');

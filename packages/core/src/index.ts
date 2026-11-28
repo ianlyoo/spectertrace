@@ -49,7 +49,7 @@ export { detectFormat, lineAt } from './adapters/source.js';
 export type { Format } from './adapters/source.js';
 export { loadLog } from './adapters/load.js';
 export type { LoadedLog, LoadFormat } from './adapters/load.js';
-export { bundledSamples } from './samples/index.js';
+export { bundledSamples, loadSampleText } from './samples/index.js';          // 10.12 to 10.17 (section 5.8)
 export type { BundledSample, SampleMoment } from './samples/index.js';
 
 export { createTimeline, reduceTimeline } from './reducer/timeline.js';

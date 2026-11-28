@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { bundledSamples, createTimeline, detectFormat, diverge, evaluate, loadLog, parsePermissions, reduceTimeline, validateEvents } from '../src/index.js';
+import { bundledSamples, createTimeline, detectFormat, diverge, evaluate, loadLog, loadSampleText, parsePermissions, reduceTimeline, validateEvents } from '../src/index.js';
 import type { BundledSample, Event, Mode, Request, RuleSet, Verdict } from '../src/index.js';
 import { evaluateWith } from '../src/permissions/evaluate.js';
 import { extractRequests, workspaceRootOf } from '../src/permissions/requests.js';
@@ -17,11 +17,14 @@ describe('bundledSamples: the list', () => {
     expect(bundledSamples.length).toBeGreaterThan(0);
     expect(new Set(bundledSamples.map((s) => s.id)).size).toBe(bundledSamples.length);
     for (const s of bundledSamples) {
-      expect(Object.keys(s).sort()).toEqual(['description', 'fileLabel', 'format', 'id', 'kiroVersion', 'label', 'moment', 'text', 'title', 'workspaceRoot']);
-      for (const key of ['id', 'title', 'fileLabel', 'text', 'kiroVersion', 'description', 'workspaceRoot'] as const) {
+      expect(Object.keys(s).sort()).toEqual(['description', 'fileLabel', 'format', 'id', 'kiroVersion', 'label', 'lazy', 'moment', 'text', 'title', 'workspaceRoot']);
+      for (const key of ['id', 'title', 'fileLabel', 'kiroVersion', 'description', 'workspaceRoot'] as const) {
         expect(typeof s[key], key).toBe('string');
         expect(s[key].length, key).toBeGreaterThan(0);
       }
+      expect(typeof s.text).toBe('string');
+      expect(typeof s.lazy).toBe('boolean');
+      expect(s.text === '', s.id).toBe(s.lazy);
       expect(['synthetic', 'sanitized']).toContain(s.label);
       expect(['session-jsonl', 'acp-stream']).toContain(s.format);
       expect(s.description).not.toContain('\n');
@@ -48,17 +51,18 @@ describe('bundledSamples: the list', () => {
   });
 
   for (const s of bundledSamples) {
-    describe(`sample ${s.id}`, () => {
-      const loaded = loadLog(s.text, s.fileLabel);
+    describe(`sample ${s.id}`, async () => {
+      const text = await loadSampleText(s);
+      const loaded = loadLog(text, s.fileLabel);
 
       it('[10.12] the text is detected as its format and loads with no fallback, no rejected record and no warning', () => {
-        expect(detectFormat(s.text)).toBe(s.format);
+        expect(detectFormat(text)).toBe(s.format);
         expect(loaded.format).toBe(s.format);
         expect(loaded.fellBack).toBe(false);
         expect(loaded.rejected).toEqual([]);
         expect(loaded.warnings).toEqual([]);
         expect(loaded.events.length).toBeGreaterThan(0);
-        expect(loaded.recordsRead).toBe(s.text.split('\n').length - 1);
+        expect(loaded.recordsRead).toBe(text.split('\n').length - 1);
         if (s.format === 'acp-stream') {
           expect(loaded.runStatus).toBe('finished');
           expect(loaded.unsupportedSchema).toBeNull();
@@ -66,10 +70,10 @@ describe('bundledSamples: the list', () => {
       });
 
       it('[10.12] the text is plain: line feeds only, a final newline, no byte order mark, one JSON object per line', () => {
-        expect(s.text.includes('\r')).toBe(false);
-        expect(s.text.charCodeAt(0)).not.toBe(0xfeff);
-        expect(s.text.endsWith('\n')).toBe(true);
-        for (const line of s.text.slice(0, -1).split('\n')) {
+        expect(text.includes('\r')).toBe(false);
+        expect(text.charCodeAt(0)).not.toBe(0xfeff);
+        expect(text.endsWith('\n')).toBe(true);
+        for (const line of text.slice(0, -1).split('\n')) {
           const v: unknown = JSON.parse(line);
           expect(typeof v === 'object' && v !== null && !Array.isArray(v)).toBe(true);
         }

@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { bundledSamples, sanitize } from '../src/index.js';
+import { bundledSamples, loadSampleText, sanitize } from '../src/index.js';
 import { CATEGORIES } from '../src/sanitize/patterns.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -80,7 +80,7 @@ describe('sanitize: opaque signatures leave the other categories alone on the fi
   const files: string[] = [];
   for (const dir of readdirSync(root, { withFileTypes: true })) if (dir.isDirectory()) for (const f of readdirSync(root + dir.name)) if (f.endsWith('.jsonl')) files.push(root + dir.name + '/' + f);
 
-  it('[7.12] no fixture holds a signature member, so sanitizing with the rule equals sanitizing without it', () => {
+  it('[7.12] no fixture holds a signature member, so sanitizing with the rule equals sanitizing without it', async () => {
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
       const t = readFileSync(f, 'utf8');
@@ -88,7 +88,7 @@ describe('sanitize: opaque signatures leave the other categories alone on the fi
       expect(r.report.categories['opaque-signature'], f).toBe(0);
       expect(sanitize(r.text).text, f).toBe(r.text);
     }
-    for (const s of bundledSamples) expect(sanitize(s.text).report.categories['opaque-signature'], s.id).toBe(0);
+    for (const s of bundledSamples) expect(sanitize(await loadSampleText(s)).report.categories['opaque-signature'], s.id).toBe(0);
   });
 });
 

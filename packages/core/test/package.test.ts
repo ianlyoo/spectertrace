@@ -8,10 +8,11 @@ import { listFiles, readText, rel } from './support/files.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const srcDir = join(root, 'src');
+const DATA_FOLDER = 'src/samples/real/';
 
 describe('scaffold', () => {
   it('[10.1] the public entry exports only what the finished tasks add', () => {
-    expect(Object.keys(core).sort()).toEqual(['MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'lookupCheckedShape', 'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents']);
+    expect(Object.keys(core).sort()).toEqual(['MAX_PERMISSIONS_TEXT', 'bundledSamples', 'coalesceChunks', 'conformanceInfo', 'createTimeline', 'detectFormat', 'diverge', 'evaluate', 'formatRules', 'lineAt', 'loadLog', 'loadSampleText', 'lookupCheckedShape', 'parseAcpStream', 'parseApprovalLog', 'parsePermissions', 'parseSessionJsonl', 'reduceTimeline', 'ruleKey', 'sameRuleSet', 'sanitize', 'validateEvents']);
   });
 
   it('[9.2] fast-check runs a trivial property with the configured run count', () => {
@@ -31,6 +32,8 @@ describe('purity guard (design 11.4)', () => {
   it('[10.4] src/ has no clock, randomness, I/O, locale or Node-only code', () => {
     const problems: string[] = [];
     for (const file of listFiles(srcDir, '.ts')) {
+      // Recorded text, not code: src/samples/real/ is checked by its own test (real-sample.test.ts, 10.17).
+      if (rel(root, file).startsWith(DATA_FOLDER)) continue;
       for (const f of findForbidden(readText(file))) {
         problems.push(`${rel(root, file)}:${f.line}: ${f.rule}`);
       }

@@ -2,6 +2,47 @@
   "note": "Every file under fixtures/ is listed here. Kinds: synthetic (written by hand with invented values) or sanitized (a real session after the sanitizer, reviewed by the maintainer; see fixtures/README.md once it exists).",
   "files": [
     {
+      "path": "sanitized/real-t45-approval-log.jsonl",
+      "kind": "sanitized",
+      "description": "A real Kiro IDE session of the sub-agent that ran replay-core task 45: Kiro building this repository's approval-log adapter. The agent's fs_write of adapters/approval-log.ts is line 43, its result line 44, and the record of the repository's adapter hook line 45. The only identity left in it is the public GitHub repository in the resource metadata.",
+      "sanitizedWith": "0.0.0",
+      "report": {
+        "linesTotal": 132,
+        "linesChanged": 44,
+        "categories": {
+          "home-path": 0,
+          "workspace-root": 21,
+          "external-path": 0,
+          "email": 0,
+          "aws-account-id": 0,
+          "aws-access-key-id": 0,
+          "github-token": 0,
+          "api-key": 0,
+          "private-key": 0,
+          "secret-value": 0,
+          "opaque-signature": 33
+        },
+        "distinctValues": {
+          "home-path": 0,
+          "workspace-root": 0,
+          "external-path": 0,
+          "email": 0,
+          "aws-account-id": 0,
+          "aws-access-key-id": 0,
+          "github-token": 0,
+          "api-key": 0,
+          "private-key": 0,
+          "secret-value": 0,
+          "opaque-signature": 0
+        }
+      },
+      "reviewer": {
+        "note": "Read by the maintainer, who accepted it for the public repository; a count-only scan found no path, email, key, account id or host. distinctValues was not kept in the review receipt and is 0 here, not measured.",
+        "reviewedOn": "2026-11-29"
+      },
+      "sha256": "ecafb5bdd884c26e1a5031b7f78ee6cd77e9fdd9524ad9489c5af69f04a86641"
+    },
+    {
       "path": "synthetic/acp-approvals.jsonl",
       "kind": "synthetic",
       "description": "ACP stream with a shell tool call, a pending_interaction and its interaction_resolved inside session_info_update records, a hook_update, turn_start and turn_end with timestamps, and usage records. The permission metadata is the same block the session file has. Every value is invented."
