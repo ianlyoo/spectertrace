@@ -353,7 +353,7 @@ Task 45 stays reserved for the IDE. Task 46 does not touch the adapters folder.
 
 ## Part N. Added after the first real sample was sanitized (Requirement 7.12)
 
-- [ ] 48. Sanitizer: opaque signatures
+- [x] 48. Sanitizer: opaque signatures
   - Implement requirement 7.12 and design 9.1 step 5 and the 9.2 row: category `opaque-signature` in `CATEGORIES` with the fixed placeholder `<REDACTED_SIGNATURE>`, a field rule in `sanitize/sanitize.ts` for members named `reasoningSignature`. `tools/sanitize-file.mjs` prints the report as it is, so it needs no change. Add no real file to the repository.
   - _Requirements: 7.12, 7.3, 7.5, 7.6, 7.8, 9.9_
   - Tests: the member at top level and nested (in an array, in an ACP stream record) is replaced; the report counts it with distinct values; a second run changes nothing and counts nothing; a value with an email or a key inside counts only under `opaque-signature`; array and object values are replaced; a number value is kept; the placeholder is not matched by the scan; the other categories are unchanged on every existing fixture. Property: no output contains an input signature value, the run is idempotent, and the report holds no part of the value.

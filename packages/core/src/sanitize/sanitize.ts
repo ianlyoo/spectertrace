@@ -7,7 +7,7 @@ import { MAX_JSON_DEPTH } from '../contract/json.js';
 import { MAX_LINE_LENGTH, inspectJson } from '../adapters/lines.js';
 import { createRootTable, redactPaths } from './paths.js';
 import type { RootTable } from './paths.js';
-import { BEGIN_PRIVATE_KEY, END_PRIVATE_KEY, accountIdSpans, createAllocator, redactSecrets, redactValueOfSecretKey } from './patterns.js';
+import { BEGIN_PRIVATE_KEY, SIGNATURE_KEY, SIGNATURE_PLACEHOLDER, END_PRIVATE_KEY, accountIdSpans, createAllocator, redactSecrets, redactValueOfSecretKey } from './patterns.js';
 import type { Allocator, SanitizeCategory } from './patterns.js';
 
 export type { SanitizeCategory } from './patterns.js';
@@ -105,6 +105,13 @@ function walk(value: Json, alloc: Allocator, roots: RootTable): Walked {
     let changed = false;
     const out: { [key: string]: Json } = {};
     for (const [key, member] of Object.entries(value)) {
+      // The field rule (7.12): the value is replaced whole, before it is walked, so nothing in it is counted elsewhere.
+      if (key === SIGNATURE_KEY && member !== SIGNATURE_PLACEHOLDER && (typeof member === 'string' || (typeof member === 'object' && member !== null))) {
+        alloc.take('opaque-signature', typeof member === 'string' ? member : JSON.stringify(member));
+        changed = true;
+        Object.defineProperty(out, key, { value: SIGNATURE_PLACEHOLDER, enumerable: true, writable: true, configurable: true });
+        continue;
+      }
       const newKey = cleanText(key, alloc, roots, false);
       const w = walk(member, alloc, roots);
       let next = w.value;

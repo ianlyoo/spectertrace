@@ -14,8 +14,13 @@ export const CATEGORIES = [
   'api-key',
   'private-key',
   'secret-value',
+  'opaque-signature',
 ] as const;
 export type SanitizeCategory = (typeof CATEGORIES)[number];
+
+// The value of every `reasoningSignature` member after sanitizing (requirement 7.12).
+export const SIGNATURE_PLACEHOLDER = '<REDACTED_SIGNATURE>';
+export const SIGNATURE_KEY = 'reasoningSignature';
 
 // The placeholder for the n-th distinct original value (n from 1) of a category. None of them matches a pattern of
 // this file (7.6): they hold no run of the shapes below, and an email placeholder is a noreply address, which is allowed.
@@ -41,6 +46,9 @@ export function placeholderOf(category: SanitizeCategory, n: number): string {
       return `<REDACTED_PRIVATE_KEY_${n}>`;
     case 'secret-value':
       return `<REDACTED_SECRET_${n}>`;
+    case 'opaque-signature':
+      // Fixed: the blob has no use for a reader, so the values are not told apart (7.12).
+      return SIGNATURE_PLACEHOLDER;
   }
 }
 

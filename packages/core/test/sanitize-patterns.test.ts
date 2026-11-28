@@ -361,11 +361,12 @@ describe('placeholders match none of the patterns (7.6)', () => {
     }
   });
 
-  it('[7.6] the categories are the ten of the design, each with a placeholder', () => {
-    expect([...CATEGORIES].sort()).toEqual(['api-key', 'aws-access-key-id', 'aws-account-id', 'email', 'external-path', 'github-token', 'home-path', 'private-key', 'secret-value', 'workspace-root']);
+  it('[7.6] the categories are the eleven of the design, each with a placeholder', () => {
+    expect([...CATEGORIES].sort()).toEqual(['api-key', 'aws-access-key-id', 'aws-account-id', 'email', 'external-path', 'github-token', 'home-path', 'opaque-signature', 'private-key', 'secret-value', 'workspace-root']);
     const seen = new Set<string>();
     for (const c of CATEGORIES) for (let n = 1; n <= 5; n++) seen.add(placeholderOf(c as SanitizeCategory, n));
-    expect(seen.size).toBe(CATEGORIES.length * 5);
+    // The signature placeholder is fixed (7.12): one value for all n.
+    expect(seen.size).toBe((CATEGORIES.length - 1) * 5 + 1);
   });
 });
 
