@@ -266,7 +266,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.10_
   - Tests: one test per row; `[5.10]` the reason says "no matching rule"; P-6 re-runs.
 
-- [ ] 36. P2: scopes
+- [x] 36. P2: scopes
   - **Unblocked by:** CT-SCOPE-001, 002, CT-PRECEDENCE-001 to 003.
   - Fill `profile.scopes` (rows only: the value stays `null`, because scope is a label). No scope overrides another in the pairs that the rows show, so 5.4 and 5.5 stand as written and the resolution step of 7.4 does not change.
   - **Stays open:** the session scope and the scopes that only the documentation names.
