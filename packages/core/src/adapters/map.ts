@@ -221,13 +221,15 @@ function mapOutcome(rec: NormalizedRecord): EventBody {
   // session file says so. An ACP stream has no field that shows who answered (3.11), so its decider is unknown.
   const fromUser = rec.origin === 'session-jsonl' && (outcome === 'answered' || (outcome === 'selected' && selectedOption !== null));
   const decider: Decider = fromUser ? 'user' : 'unknown';
+  // 3.16: an ACP request cancelled with no option selected. No rule decided and nobody answered.
+  const cancelled = rec.origin === 'acp-stream' && outcome === 'cancelled' && selectedOption === null;
   const data: PermissionOutcomeData = {
-    decision: decisionFromOption(outcome, selectedOption),
+    decision: cancelled ? 'cancelled' : decisionFromOption(outcome, selectedOption),
     selectedOption,
     optionKind: null, // set by linking, from the paired request's options
     appliesTo: str(get(obj(get(meta, 'consentOutcome')), 'scope')),
     decider,
-    deciderBasis: fromUser ? 'ide-option-selected' : rec.origin === 'acp-stream' ? 'acp-no-decider-field' : 'no-selection-recorded',
+    deciderBasis: fromUser ? 'ide-option-selected' : cancelled ? 'acp-cancelled-no-responder' : rec.origin === 'acp-stream' ? 'acp-no-decider-field' : 'no-selection-recorded',
     requestOrder: null, // set by linking
     gatesOrder: null, // set by linking
     askId: str(get(meta, 'askId')),

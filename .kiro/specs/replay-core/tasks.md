@@ -287,7 +287,7 @@ Each task turns a `PENDING` profile field into a cited value, so that the replay
   - _Requirements: 5.17_
   - Tests: one test per row; `[5.17]` a tool name that is not in the table is still `cannot-assess` with the name in the reason; `diverge` golden test re-run with real rows.
 
-- [ ] 39. P6: the cancelled outcome and the headless denial
+- [x] 39. P6: the cancelled outcome and the headless denial
   - **Unblocked by:** CT-HEADLESS-001 to 008, CT-NOMATCH-002 to 006 (the cancelled request), CT-PRECEDENCE-003, CT-SCOPE-002 (the explicit deny).
   - Map a cancelled request (an `interaction_resolved` with outcome `cancelled` and no option) to the decision `cancelled` (a new value of `PermissionOutcomeData.decision`, in the contract and the validator), the decider `unknown` and the new `DeciderBasis` code `acp-cancelled-no-responder`; never `policy` or `user` (3.16). The explicit deny has a shape of its own, but it has no permission events at all (a failed tool call with the rule named in its message), so no outcome exists whose decider could be `policy`: the adapter adds nothing, and 3.11 says why.
   - **Stays blocked:** the recorded `runError`: no probe produced one, so the fixture of task 9 stays the assumed shape (it says so).

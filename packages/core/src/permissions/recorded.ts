@@ -51,6 +51,9 @@ export const RECORDED_PROFILE: ConformanceProfile = {
     rows: range('CAPMAP', 1, 18),
     versions: ['kiro-cli 3.5.0', 'Kiro IDE 1.5.11'],
   },
+  // P6: an explicit deny in a headless run is a failed tool call whose message names the rule, with no permission events; a
+  // cancelled ask has the cancelled outcome (CT-HEADLESS-001 to 007, CT-NOMATCH-002 to 006). No code reads the value.
+  headlessDeny: { value: null, rows: ['CT-PRECEDENCE-003', 'CT-SCOPE-002', ...range('HEADLESS', 1, 7), ...range('NOMATCH', 2, 6)], versions: CLI },
   // P7: a top-level mapping; an unknown top-level key, anchors and aliases and policies: are accepted; a bare list and an
   // unquoted `*` pattern are refused. The YAML version is not recorded.
   // P3, path normalisation: a path inside the workspace is named relative to it, with ./ and // removed and .. resolved; a

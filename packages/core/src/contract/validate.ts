@@ -1,6 +1,6 @@
 // Validator for the log contract (1.9). It never throws, whatever it is given, so it can check hostile data too.
 
-import { ACTORS, DECIDER_BASES, DECIDERS, EVENT_KINDS, ORIGINS, TOOL_NAME_SOURCES } from './event.js';
+import { ACTORS, DECIDER_BASES, DECIDERS, EVENT_KINDS, ORIGINS, PERMISSION_DECISIONS, TOOL_NAME_SOURCES } from './event.js';
 import { MAX_JSON_DEPTH } from './json.js';
 
 export type ViolationCode =
@@ -219,7 +219,7 @@ const DATA_SHAPES: Record<(typeof EVENT_KINDS)[number], Check> = {
     ),
   }),
   permission_outcome: shape({
-    decision: oneOf(['accept', 'reject', 'answered', 'unknown']),
+    decision: oneOf(PERMISSION_DECISIONS),
     selectedOption: textOrNull,
     optionKind: textOrNull,
     appliesTo: textOrNull,
