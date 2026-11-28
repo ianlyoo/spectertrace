@@ -243,11 +243,11 @@ Rules for every task:
     - `[9.2, 9.4]` a button exists only where `lookupCheckedShape` says checked (the test reads Core's answer for the rules it uses, so it follows the profile; with `conformanceInfo().checkedShapes` equal to 0 it asserts that no button and no "checked in Kiro" label exists); `[9.3, 9.8]` any other rule shows "local simulation only" and no button, invalid and unmodelled items have none; `[9.4]` clicking copies exactly the snippet and nothing else, and confirms; `[9.7]` a rejecting clipboard shows the textarea and the failure text; `[9.9]` the label and the button do not change when the verdicts change; `[2.7]` the clipboard is written only on a click.
     - _Requirements: 2.7, 9.1 to 9.9_
 
-- [ ] 22. Verdict-backed properties (WAITS ON replay-core: `diverge`, `formatRules`, and task 40)
-  - [ ] 22.1 Generators for rule texts
+- [x] 22. Verdict-backed properties (WAITS ON replay-core: `diverge`, `formatRules`, and task 40)
+  - [x] 22.1 Generators for rule texts
     - Add to `test/support/arb.ts`: `arbRuleSetOfEffects` (valid `fs_read` and `fs_write` rules with every effect, `match` absent or present, `exclude`), `tighten(rules, op)` for the operations of P-W1 (an effect moved toward `deny` among `allow`, `ask` and `deny`; an `exclude` added to an `allow` rule; a `match` glob removed from an `allow` rule that keeps one; an `ask` or `deny` rule added; `evaluate` rules are never touched), `toText(rules)` using `formatRules`, `permute`, and `arbRecordedLog` (tool-call Events of the three ACP file tools with paths from `arbPathText` and a consent block that names `/workspace/project`).
     - _Requirements: 13.6_
-  - [ ] 22.2 Properties through Core
+  - [x] 22.2 Properties through Core
     - Run each as a property over real `parsePermissions` and `diverge`, with the profile that task 40 fills. They fail the build if `conformanceInfo().pending` still lists P1 or P3 (so they cannot pass vacuously), with a message that says so.
     - P-W1 `[13.6]` tightening one rule never increases the number of rows whose verdict for that Candidate is `allow`, in both modes.
     - P-W2 `[13.6]` rewriting the text from the same rules in another order changes no verdict effect, no deciding rule key, no point and no count.

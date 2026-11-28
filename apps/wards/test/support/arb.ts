@@ -1,6 +1,9 @@
 // Generators for the Wards tests (13.6). Core exports none, so these build plain objects typed by Core's types. They
 // implement no Kiro behaviour: a generated verdict is data, not the result of a rule.
 import fc from 'fast-check';
+import { formatRules, loadLog } from '@spectertrace/core';
+import { acpLog } from './logs';
+import type { SyntheticCall } from './logs';
 import type {
   CannotAssessCode,
   DivergenceResult,
@@ -304,3 +307,107 @@ export const arbRuleSet: fc.Arbitrary<RuleSet> = fc.record({
   invalid: fc.array(arbInvalid, { maxLength: 2 }),
   unmodelled: fc.array(arbUnmodelled, { maxLength: 2 }),
 });
+
+
+// ---- Rule texts and recorded logs for the properties that run through Core (22.1) ----
+
+const PATTERNS = ['**', '*.md', '.gitignore', 'src/**', 'docs/*.md', '**/*.md', '**/*.ts', 'README.md'] as const;
+const arbPattern = fc.constantFrom(...PATTERNS);
+
+// Valid `fs_read` and `fs_write` rules with every effect, `match` absent or present, and `exclude`.
+export const arbRuleSetOfEffects: fc.Arbitrary<Rule[]> = fc.array(
+  fc.record({
+    scope: fc.constant('A'),
+    capability: fc.constantFrom('fs_read', 'fs_write'),
+    match: fc.option(fc.uniqueArray(arbPattern, { minLength: 1, maxLength: 3 }), { nil: null }),
+    exclude: fc.uniqueArray(arbPattern, { maxLength: 2 }),
+    effect: fc.constantFrom(...RULE_EFFECTS),
+    position: fc.record({ line: fc.constant(1) }),
+  }),
+  { maxLength: 5 },
+);
+
+export type TightenOp = 'effect' | 'exclude' | 'dropMatch' | 'addRule';
+export const TIGHTEN_OPS: readonly TightenOp[] = ['effect', 'exclude', 'dropMatch', 'addRule'];
+
+const STRICTER: Readonly<Record<'allow' | 'ask', readonly Effect[]>> = { allow: ['ask', 'deny'], ask: ['deny'] };
+
+// One tightening step (P-W1): an effect moved toward `deny` among allow, ask and deny; an `exclude` added to an `allow`
+// rule; a `match` glob removed from an `allow` rule that keeps one; an `ask` or `deny` rule added. `evaluate` rules are
+// never touched. `pick` chooses which applicable rule or value; an operation that does not apply to these rules adds a
+// rule instead, so that every input is tightened.
+export function tighten(rules: readonly Rule[], op: TightenOp, pick: number): Rule[] {
+  const at = (candidates: readonly number[]): number | null => (candidates.length === 0 ? null : (candidates[pick % candidates.length] as number));
+  const indexes = (test: (r: Rule) => boolean): number[] => rules.flatMap((r, i) => (test(r) ? [i] : []));
+  const replace = (i: number, next: Rule): Rule[] => rules.map((r, j) => (j === i ? next : r));
+  if (op === 'effect') {
+    const i = at(indexes((r) => r.effect === 'allow' || r.effect === 'ask'));
+    if (i !== null) {
+      const r = rules[i] as Rule;
+      const options = STRICTER[r.effect as 'allow' | 'ask'];
+      return replace(i, { ...r, effect: options[pick % options.length] as Effect });
+    }
+  }
+  if (op === 'exclude') {
+    const i = at(indexes((r) => r.effect === 'allow'));
+    if (i !== null) {
+      const r = rules[i] as Rule;
+      return replace(i, { ...r, exclude: [...r.exclude, PATTERNS[pick % PATTERNS.length] as string] });
+    }
+  }
+  if (op === 'dropMatch') {
+    const i = at(indexes((r) => r.effect === 'allow' && r.match !== null && r.match.length >= 2));
+    if (i !== null) {
+      const r = rules[i] as Rule;
+      const match = r.match as readonly string[];
+      const drop = pick % match.length;
+      return replace(i, { ...r, match: match.filter((_, k) => k !== drop) });
+    }
+  }
+  const added: Rule = {
+    scope: 'A',
+    capability: pick % 2 === 0 ? 'fs_write' : 'fs_read',
+    match: pick % 3 === 0 ? null : [PATTERNS[pick % PATTERNS.length] as string],
+    exclude: [],
+    effect: pick % 5 < 3 ? 'ask' : 'deny',
+    position: { line: 1 },
+  };
+  return [...rules, added];
+}
+
+export const arbTighten: fc.Arbitrary<{ rules: Rule[]; op: TightenOp; pick: number }> = fc.record({
+  rules: arbRuleSetOfEffects,
+  op: fc.constantFrom(...TIGHTEN_OPS),
+  pick: fc.nat({ max: 1000 }),
+});
+
+// The text of a rule list, written by Core's formatter.
+export const toText = (rules: readonly Rule[]): string => (rules.length === 0 ? '' : formatRules(rules));
+
+export function permute<T>(items: readonly T[], seed: number): T[] {
+  const out = [...items];
+  let state = seed >>> 0 || 1;
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    [out[i], out[j]] = [out[j] as T, out[i] as T];
+  }
+  return out;
+}
+
+const WORKSPACE = '/workspace/project';
+const REAL_PATHS = ['README.md', 'src/a.ts', 'docs/x.md', '.gitignore', `${WORKSPACE}/src/a.ts`, `${WORKSPACE}/README.md`, `${WORKSPACE}/docs/x.md`];
+
+// The text of a recorded log: tool calls of the three ACP file tools, paths from `arbPathText` or ordinary ones, and a
+// consent block that names the workspace root.
+export const arbRecordedLog: fc.Arbitrary<string> = fc
+  .array(
+    fc.record({
+      title: fc.constantFrom('Read File', 'Replace in File', 'Write File'),
+      path: fc.oneof(arbPathText, fc.constantFrom(...REAL_PATHS)),
+    }),
+    { minLength: 1, maxLength: 8 },
+  )
+  .map((calls) => acpLog(calls.map((c, i): SyntheticCall => ({ id: `call-${i + 1}`, title: c.title, path: c.path })), WORKSPACE));
+
+export const eventsOfLog = (text: string): Event[] => loadLog(text, 'generated.jsonl').events;
