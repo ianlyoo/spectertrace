@@ -20,7 +20,8 @@
     "hooks": "git config core.hooksPath .githooks",
     "compare": "node packages/core/tools/compare.mjs",
     "site:shots": "npm run build && node scripts/site-shots.mjs",
-    "build:site": "node scripts/build-site.mjs"
+    "build:site": "node scripts/build-site.mjs",
+    "e2e:site": "npm run build:site && playwright test -c e2e/site"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
