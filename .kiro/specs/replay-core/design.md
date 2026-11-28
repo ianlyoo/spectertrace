@@ -1074,7 +1074,8 @@ The matching change for the adapter is requirement 3.16 and is built in task 39:
 2. **Per line.** If the line parses as a JSON object, walk every string value and every key (iteratively, depth-capped) and replace. If anything changed, re-serialize with `JSON.stringify` (key order preserved); an unchanged line keeps its original bytes. If the line is not JSON, apply the same replacements to the text (7.9).
 3. **Private key blocks** that span several lines in non-JSON text: each line from the begin marker to the end marker is replaced by the placeholder, so the line count is kept.
 4. Replacement passes run in a fixed order: private-key blocks, GitHub tokens, `sk-` keys, AWS access key ids, emails, AWS account ids, high-entropy values after `key|token|secret`, then paths.
-5. Line count and order never change (7.7). Placeholder text contains no quote, backslash or control character, so JSON stays valid.
+5. **Field rule (7.12).** In the walk of step 2, a member whose key is `reasoningSignature` has its value replaced before the value is walked, so nothing inside the blob is counted under another category. A string value, or an array or object value (as its JSON text), is taken as the original for the `opaque-signature` count and distinct count. A value equal to the placeholder is left alone and not counted (this keeps 7.5). A value that is a number, boolean or null holds no blob and is left alone. The placeholder is the same for every value, so `n` plays no part. A line that is not JSON is not covered by the rule.
+6. Line count and order never change (7.7). Placeholder text contains no quote, backslash or control character, so JSON stays valid.
 
 ### 9.2 Categories and placeholders (7.2, 7.3, 7.6)
 
@@ -1090,6 +1091,7 @@ The matching change for the adapter is requirement 3.16 and is built in task 39:
 | `api-key` | `<REDACTED_API_KEY_n>` | `sk-` shape |
 | `private-key` | `<REDACTED_PRIVATE_KEY_n>` | |
 | `secret-value` | `<REDACTED_SECRET_n>` | 32+ characters of a token alphabet with Shannon entropy at least 3.5, after `key`, `token` or `secret` |
+| `opaque-signature` | `<REDACTED_SIGNATURE>` (fixed, no `n`) | the value of every JSON member named `reasoningSignature`, at any depth (7.12). A field rule, not a text pattern: the blob has no shape to match |
 
 `n` is the order of first appearance of that exact original value within the category in this run. Equal values get equal placeholders (7.3). No placeholder matches any pattern in the table (7.6), which is also what makes `sanitize(sanitize(x)) = sanitize(x)` (7.5): a second run learns the placeholder roots, skips them, and finds nothing else to replace. Patterns use bounded quantifiers and have no nested repetition.
 

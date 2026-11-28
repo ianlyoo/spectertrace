@@ -260,6 +260,8 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 7.11 THE Core SHALL also replace workspace root paths recorded in the input (values of keys named `workspaceRoot`, and roots given by the caller), absolute paths under a mounted-volume prefix (`/Volumes/<name>/`), and Windows home paths whose backslashes are JSON-escaped, with stable placeholders, and SHALL count each under its own category.
 
+7.12 THE Core SHALL replace the value of every member named `reasoningSignature`, at any depth of a JSON record (a session record or an ACP stream record), with the fixed placeholder string `<REDACTED_SIGNATURE>`, and SHALL count each replacement, and each distinct original value, under the category `opaque-signature`. The value is an opaque, provider-issued blob tied to the account that produced the log. THE Core SHALL NOT print or keep the value in the report, and SHALL NOT count anything found inside it under another category. A member that already holds the placeholder is left as it is and is not counted, so that 7.5 holds.
+
 ### Requirement 8: Divergence
 
 **User story:** As a user of Wards, I want to see where two rule sets first give different results on the same run, so that I can find the request that matters.
@@ -304,7 +306,7 @@ This requirement is not part of the launch scope. It is recorded here so that it
 
 9.8 (Requirement 5.3) For any Rule and Request, adding an `exclude` glob to the Rule never makes the Rule apply to more Requests.
 
-9.9 (Requirements 7.4, 7.5, 7.6, 7.7, 7.8) For any text input, sanitizing is deterministic and idempotent, preserves line count, and produces output where none of the shapes in 7.2 remain, and the report contains no substring of any replaced value.
+9.9 (Requirements 7.4, 7.5, 7.6, 7.7, 7.8, 7.12) For any text input, sanitizing is deterministic and idempotent, preserves line count, and produces output where none of the shapes in 7.2 remain, and the report contains no substring of any replaced value.
 
 9.10 (Requirements 8.6, 8.7) For any two Rule sets and any Events, swapping the Rule sets returns the same first-difference index, and two equal Rule sets return none.
 
