@@ -62,3 +62,8 @@ Rules for every task:
     - _Requirements: 1.4, 1.4a, 1.4b, 2.1 to 2.3, 2.5, 2.6_
   - [x] 8.3 In the README, recompute every count in "Repository numbers" (tests from `npm test`, top-level tasks from each `.kiro/specs/*/tasks.md`, this task included). In "Licence", name the demo video's voice (Google Gemini TTS), music (Google Lyria 3.5) and sound effects (synthesised in code for the video), say they carry their own terms and are not MIT. Keep "Demo video: (link added at submission)". Change nothing else.
     - _Requirements: 3.5 (the README shows the same numbers the repository has); task 6.1_
+
+- [ ] 9. Demo video link
+  - [ ] 9.1 In the README, replace the "Demo video" placeholder with `https://youtu.be/XwW8_c_qY5A`; search the repository for any other placeholder for the link and fill it the same way; recompute "Repository numbers" if any count changed (this task and Wards task 47 included). Change nothing else.
+    - _Requirements: 3.6, 3.5_
+

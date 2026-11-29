@@ -387,6 +387,10 @@ Rules for every task:
   - [x] 46.1 Give the A and B columns the width of the longest chip, so "allow" stays on one line at 1280, 1440, 1536 and 1920 wide in both modes; add a Playwright check (`e2e/chips.spec.ts`) for one-line labels and equal A and B widths across modes, and regenerate the screenshots
     - _Requirements: 11.18, 11.15_
 
+- [ ] 47. Each extra sample shows its title once (1.13)
+  - [ ] 47.1 In `Loader.tsx`, the empty state's extra samples render one button ("Load" and the title in a `sample-title` span) and the provenance label next to it, with no repeated title line; the Incident keeps its button and line. Update the component test, check 1440x900 and 390x844, and run the Wards e2e.
+    - _Requirements: 1.13, 10.1, 11.15_
+
 ## Notes
 
 - Tasks 1 to 17 can start now. Tasks 18, 19, 20, 21, 22 and 25 wait on the replay-core exports named in their titles. Tasks 22.2, 20.3 (the 10.5 assertions), 25.1 (its last step), 26 and 27 also wait on replay-core task 40. Tasks 12 and 28 are checkpoints.

@@ -70,6 +70,8 @@ This spec adds the landing page, a screenshot script, an assemble script, a brow
 
 3.5 The PNGs contain no personal data: the apps show only the synthetic Incident. The screenshots are reviewed by the maintainer after they are regenerated.
 
+3.6 The README "Live links" list gives the demo video as its public URL (https://youtu.be/XwW8_c_qY5A), not a placeholder, and no other file says the link comes later.
+
 ### 4. Assemble
 
 4.1 `scripts/build-site.mjs`, run with `npm run build:site`, runs each app's `build` script, then writes `_site/` fresh: `apps/autopsy/dist` to `_site/autopsy/`, `apps/wards/dist` to `_site/wards/`, the contents of `site/` to `_site/`, and a `404.html`.
@@ -122,6 +124,6 @@ This spec adds the landing page, a screenshot script, an assemble script, a brow
 
 ## Out of scope
 
-- A custom domain, analytics, a sitemap, social preview images, or a README change.
+- A custom domain, analytics, a sitemap, social preview images, or a README change other than the one in 3.6.
 - Changing the apps' UI or build base. If an app's screenshot state needs a change in the app, that is a separate spec.
 - Core changes. This spec touches no adapter, reducer or evaluator, so it adds no property-based test over Core's invariants (`testing.md`). The one invariant it owns is that the assembled tree equals its inputs, and it is a property test over generated file trees (task 3).
