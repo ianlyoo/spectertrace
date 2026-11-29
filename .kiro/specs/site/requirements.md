@@ -42,6 +42,8 @@ This spec adds the landing page, a screenshot script, an assemble script, a brow
 
 1.7 The footer has a link to the source, the word "MIT", and the text "built with Kiro for Kiroween 2026".
 
+1.7a (n4) The footer, next to the source link, has a plain link to the demo video, `https://youtu.be/XwW8_c_qY5A`, with the text "Demo video". It is an ordinary link: no embed, no script, no remote source. The page's contrast and `:focus-visible` rules apply to it.
+
 1.8 The page has no gradients, glows, glass effects, emoji, eyebrow labels, grids of icon + heading + text cards, or stock imagery. It has no remote font, script or image.
 
 ### 2. Look and accessibility
@@ -71,6 +73,8 @@ This spec adds the landing page, a screenshot script, an assemble script, a brow
 3.5 The PNGs contain no personal data: the apps show only the synthetic Incident. The screenshots are reviewed by the maintainer after they are regenerated.
 
 3.6 The README "Live links" list gives the demo video as its public URL (https://youtu.be/XwW8_c_qY5A), not a placeholder, and no other file says the link comes later.
+
+3.7 (n1) The README says the site is deployed by the Pages workflow on every push to main, and does not say "once the repository is public".
 
 ### 4. Assemble
 

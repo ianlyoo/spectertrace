@@ -71,9 +71,11 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 1.12 THE Wards SHALL give the same result for a file loaded by picking, by dropping and by sample choice when the file text and file label are equal.
 
-1.13 WHILE no session is loaded, THE Wards SHALL show an empty state that offers the three ways to load and SHALL show no results table. THE empty state SHALL show the title of each Bundled sample once: for a sample other than the Incident, the title is the text of its load button (accessible name "Load " followed by the title), with its provenance label (synthetic or sanitized) next to it, and no second line repeats it. The Incident keeps its "Load the Incident" button and its own title line with its label.
+1.13 WHILE no session is loaded, THE Wards SHALL show an empty state that offers the three ways to load and SHALL show no results table. THE empty state SHALL show the title of each Bundled sample once: for a sample other than the Incident, the title is the text of its load button (accessible name "Load " followed by the title), with its provenance label (synthetic or sanitized) next to it, and no second line repeats it. The Incident keeps its "Load the Incident" button and its own title line with its label. At rest the load button of an extra sample SHALL read as a control (a visible border, as the other quiet buttons), and at 390 px wide its "Load" SHALL align with the first line of the title.
 
 1.14 THE Wards SHALL provide an optional text field, "Workspace root of the recorded run", empty by default. WHEN it is not empty, THE Wards SHALL pass its trimmed text to Core's `diverge` as `workspaceRoot`, which overrides the root that Core reads from the log (`replay-core` 5.18). WHEN it is empty, THE Wards SHALL NOT pass the option, so that Core uses the log's root, and SHALL NOT pass `null`, which would say that there is none. WHEN a Bundled sample's manifest names a workspace root, THE Wards SHALL fill the field from it when the sample is chosen, so that the Incident needs no typing. WHEN any other session is loaded, THE Wards SHALL empty the field. WHEN the field changes, THE Wards SHALL recompute the table. WHEN any Verdict is `cannot-assess` with the code `no-workspace-root`, THE Wards SHALL say next to the field that some rows need a workspace root, without a count, and SHALL leave the rows as Core returned them. THE Wards SHALL NOT validate or interpret the text, and SHALL show Core's reason for a root that Core cannot use.
+
+1.16 (r3.1) THE Wards SHALL load every Bundled sample, lazy or not, through Core's `loadSampleText` and then Core's `loadLog`, the same path Autopsy and `npm run compare` use, so that a lazy sample (its `text` is the empty string) is never parsed from its empty `text`. A test over every Bundled sample SHALL load it through Wards' own load path and assert that it is read in the format its manifest names, with no "matched neither format" notice, and with at least one Recorded request where the sample holds tool calls. A Playwright step SHALL click the real session on the start screen and see its requests.
 
 ### Requirement 2: Local-only handling
 
@@ -169,7 +171,7 @@ This spec covers app behaviour, layout and tests. It does not change `packages/c
 
 4.14 THE Wards SHALL show no prediction of what the agent would have done after a request. Every sentence it writes about a Verdict SHALL be about that recorded request only.
 
-4.15 WHILE the Loaded session has no Recorded requests, THE Wards SHALL show a message that says so, and SHALL show a table with zero rows and no divergence point.
+4.15 WHILE the Loaded session has no Recorded requests, THE Wards SHALL show a message that says so exactly once (the summary headline and the table's empty text SHALL NOT both say it), and SHALL show a table with zero rows and no divergence point.
 
 4.16 WHEN a Result row's Request was built from a tool row that the adapter declares and no Kiro recording shows (`declaredRow` of `DivergenceRow`, `replay-core` 13.7), THE explanation of both its Verdicts SHALL say in words that the log names an action and not a Kiro tool, that Wards reads "read" and "write" as reading and writing a file, and that Kiro's own recordings do not show that mapping. The row id SHALL be shown only inside "checked against".
 

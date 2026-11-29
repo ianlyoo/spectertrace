@@ -67,3 +67,8 @@ Rules for every task:
   - [x] 9.1 In the README, replace the "Demo video" placeholder with `https://youtu.be/XwW8_c_qY5A`; search the repository for any other placeholder for the link and fill it the same way; recompute "Repository numbers" if any count changed (this task and Wards task 47 included). Change nothing else.
     - _Requirements: 3.6, 3.5_
 
+- [ ] 10. Public wording and the video link on the page
+  - [ ] 10.1 In the README, say that the Pages workflow deploys main on every push (the repository is public); recompute "Repository numbers" if a count changed. Change nothing else.
+    - _Requirements: 3.7, 3.5_
+  - [ ] 10.2 In `site/index.html`, add a plain "Demo video" link to `https://youtu.be/XwW8_c_qY5A` near the source link; update `scripts/site-page.test.mjs` and `e2e/site/site.spec.ts` where they pin the links; check contrast and `:focus-visible`.
+    - _Requirements: 1.7a, 2.1, 2.2_
