@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { DropOverlay, useFileDrop } from '../components/DropOverlay';
 import { LiveRegion } from '../components/LiveRegion';
 import { DecisionTrail } from '../components/DecisionTrail';
@@ -70,10 +70,11 @@ export function App(props: AppProps = {}) {
     else dispatch({ type: 'notice', notice: { type: 'error', message: `No sample is named ${wanted}.` } });
   }, []);
 
-  // After a successful load, focus goes to the summary heading (11.5).
+  // After a successful load, focus goes to the summary heading (11.5). A layout effect runs in the same commit as the
+  // render, so the move is done when the session is on screen and never lands after a key the person pressed (11.11).
   const session = state.session;
   const first = useRef(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (first.current) {
       first.current = false;
       return;

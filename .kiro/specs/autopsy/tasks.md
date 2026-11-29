@@ -390,7 +390,7 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 10.20, 11.3_
   - Tests: with a session open, activating the name shows the sample picker, by click and by keyboard; the heading level and accessible name stay.
 
-- [ ] 45. Focus moves to the summary heading synchronously after a load (11.11)
+- [x] 45. Focus moves to the summary heading synchronously after a load (11.11)
   - In `App.tsx`, move the focus-after-load effect from `useEffect` to `useLayoutEffect`, so focus is on the summary heading as soon as the loaded session renders. The deferred effect let focus jump away from an element focused right after a load (a CI-only failure of the 10.20 keyboard test). Check the other tests that focus something right after a load, in both apps, for the same race.
   - _Requirements: 11.5, 11.11, 10.20_
   - Tests: after the load of a sample resolves, the summary heading has focus with no further wait; the 10.20 keyboard test passes 30 runs in a row.

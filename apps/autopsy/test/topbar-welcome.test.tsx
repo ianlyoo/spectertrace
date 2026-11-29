@@ -133,6 +133,13 @@ describe('[10.20] the name returns to the landing screen', () => {
     expect(document.querySelector('.drawer .event-view')).toBeNull();
   });
 
+  it('[11.11] the summary heading has focus as soon as the loaded session shows', async () => {
+    renderApp();
+    await userEvent.selectOptions(sampleSelect(), INCIDENT_SAMPLE_ID);
+    await waitFor(() => expect(heading().textContent).toBe('incident-gitignore.jsonl'));
+    expect(document.activeElement).toBe(heading());
+  });
+
   it('the keyboard works, and a sample can be opened again afterwards', async () => {
     renderApp();
     await userEvent.selectOptions(sampleSelect(), INCIDENT_SAMPLE_ID);
