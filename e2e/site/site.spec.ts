@@ -50,7 +50,7 @@ test('[5.2] the landing page links resolve, and every local reference exists', a
   const refs = await page.evaluate(() => [...document.querySelectorAll('[src], [href]')].map((e) => (e as HTMLAnchorElement).href || (e as HTMLImageElement).src));
   for (const url of refs) {
     if (!url.startsWith(origin)) {
-      expect(['https://github.com/ianlyoo/spectertrace', 'https://github.com/ianlyoo/spectertrace#how-we-used-kiro'], url).toContain(url);
+      expect(['https://github.com/ianlyoo/spectertrace', 'https://youtu.be/XwW8_c_qY5A', 'https://github.com/ianlyoo/spectertrace#how-we-used-kiro'], url).toContain(url);
       continue;
     }
     expect((await request.get(url)).status(), url).toBe(200);

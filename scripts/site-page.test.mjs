@@ -9,7 +9,7 @@ const read = (f) => readFileSync(join(SITE, f), 'utf8');
 const html = read('index.html');
 const notFound = read('404.html');
 const css = read('site.css');
-const ALLOWED_REMOTE = ['https://github.com/ianlyoo/spectertrace', 'https://github.com/ianlyoo/spectertrace#how-we-used-kiro'];
+const ALLOWED_REMOTE = ['https://github.com/ianlyoo/spectertrace', 'https://youtu.be/XwW8_c_qY5A', 'https://github.com/ianlyoo/spectertrace#how-we-used-kiro'];
 
 function pngSize(file) {
   const b = readFileSync(join(SITE, file));
@@ -42,6 +42,7 @@ test('[1.4, 1.6, 1.7] links and footer text', () => {
   assert.ok(html.includes('#how-we-used-kiro'));
   const footer = html.slice(html.indexOf('<footer>'));
   assert.match(footer, /Source<\/a>/);
+  assert.match(footer, /<a href="https:\/\/youtu\.be\/XwW8_c_qY5A">Demo video<\/a>/);
   assert.match(footer, /MIT/);
   assert.match(footer, /built with Kiro for Kiroween 2026/);
 });

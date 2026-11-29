@@ -11,7 +11,7 @@ A permissions rule is normally tested by writing it and waiting for the next run
 - Wards: https://ianlyoo.github.io/spectertrace/wards/
 - Demo video: https://youtu.be/XwW8_c_qY5A
 
-The site is deployed by the Pages workflow (`.github/workflows/pages.yml`) once the repository is public.
+The site is deployed by the Pages workflow (`.github/workflows/pages.yml`), which deploys main on every push. The repository is public.
 
 ## Screenshots
 
@@ -130,4 +130,4 @@ Built for Kiroween 2026, Skeleton Crew.
 
 ## Repository numbers
 
-Tests passing (`npm test`): core 1626, autopsy 440, wards 347, root scripts 44. Top-level tasks: replay-core 56, autopsy 46, wards 47, site 9.
+Tests passing (`npm test`): core 1626, autopsy 448, wards 350, root scripts 44. Top-level tasks: replay-core 56, autopsy 46, wards 48, site 10.
