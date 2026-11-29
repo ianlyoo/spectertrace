@@ -371,6 +371,8 @@ This spec covers app behaviour, layout and tests. The maintainer's decisions on 
 
 11.10 THE Options popover SHALL close on a click outside it, on Escape (with focus back on its button) and when a sample is chosen.
 
+11.11 WHEN a session has loaded, THE Autopsy SHALL have moved focus to the summary heading by the time the loaded session is on screen, so that no focus move happens afterwards. A key pressed right after a load goes to the element that has focus in the loaded page, and focus never moves away from an element the person has just focused.
+
 ### Requirement 12: Static site and deployment
 
 **User Story:** As a maintainer, I want the app to build into a static site that runs under a sub-path, so that it can be published on GitHub Pages.

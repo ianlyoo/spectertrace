@@ -390,6 +390,11 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
   - _Requirements: 10.20, 11.3_
   - Tests: with a session open, activating the name shows the sample picker, by click and by keyboard; the heading level and accessible name stay.
 
+- [ ] 45. Focus moves to the summary heading synchronously after a load (11.11)
+  - In `App.tsx`, move the focus-after-load effect from `useEffect` to `useLayoutEffect`, so focus is on the summary heading as soon as the loaded session renders. The deferred effect let focus jump away from an element focused right after a load (a CI-only failure of the 10.20 keyboard test). Check the other tests that focus something right after a load, in both apps, for the same race.
+  - _Requirements: 11.5, 11.11, 10.20_
+  - Tests: after the load of a sample resolves, the summary heading has focus with no further wait; the 10.20 keyboard test passes 30 runs in a row.
+
 ## Notes
 
 - Tasks 1 to 6 are done. Tasks 7 to 11, 13 to 17 and 20 can start in order of the dependency graph, because the Core exports they use are on the branch. Only the parts that need `lineAt` (replay-core 29a) or `DeciderBasis` (replay-core 29c) wait: P-1 in 9.3, the raw record view in 15.1 and 16.1, and `deciders.ts` in 8.3. Task 12 and 23 are checkpoints.
@@ -436,7 +441,8 @@ Added after a reviewer used Autopsy at 1920x1080 and 390x844 on the hero samples
     { "id": 30, "tasks": ["34"] },
     { "id": 31, "tasks": ["35", "36", "37", "38"] },
     { "id": 32, "tasks": ["39"] },
-    { "id": 33, "tasks": ["40", "41", "42", "43", "44"] }
+    { "id": 33, "tasks": ["40", "41", "42", "43", "44"] },
+    { "id": 34, "tasks": ["45"] }
   ]
 }
 ```
