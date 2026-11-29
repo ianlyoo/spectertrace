@@ -725,6 +725,21 @@ button.target.tab[aria-current='page'] {
   margin-top: 4px;
 }
 
+/* An extra sample is one button: "Load" and the title, which wraps on a narrow screen (1.13). */
+.samples button.target .sample-title {
+  min-width: 0;
+  text-align: start;
+}
+
+.samples button.target {
+  height: auto;
+  min-height: 0;
+}
+
+.samples .sample-verb {
+  flex: none;
+}
+
 .provenance {
   display: inline-block;
   padding: 0 7px;

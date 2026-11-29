@@ -136,12 +136,15 @@ export function Loader(p: LoaderProps) {
           <ul class="samples">
             {p.samples.map((s) => (
               <li key={s.id}>
-                {s === main ? null : (
+                {s === main ? (
+                  <span class="sample-title">{s.title}</span>
+                ) : (
+                  // The title is the button's text, once: the name reads "Load" and the title (1.13).
                   <button type="button" class="target btn-quiet" onClick={() => p.onSample(s.id)}>
-                    {primaryName(s)}
+                    <span class="sample-verb">Load</span> <span class="sample-title">{s.title}</span>
                   </button>
-                )}
-                <span class="sample-title">{s.title}</span> <span class="provenance">{s.label}</span>
+                )}{' '}
+                <span class="provenance">{s.label}</span>
               </li>
             ))}
           </ul>

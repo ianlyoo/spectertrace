@@ -104,6 +104,21 @@ describe('Loader', () => {
     expect(container.querySelector('.session-line')).toBeNull();
   });
 
+  it('[1.13] an extra sample shows its title once, as the button text, with its label next to it', async () => {
+    const title = 'Real session: Kiro writes the approval-log adapter and its hook fires';
+    const p = props({ samples: [{ id: 'incident-gitignore', title: 'The Incident', label: 'synthetic' }, { id: 'real-x', title, label: 'sanitized' }] });
+    const { container } = render(<Loader {...p} />);
+    expect(container.querySelector('.empty-state')?.textContent?.split(title)).toHaveLength(2);
+    const items = container.querySelectorAll('.samples li');
+    const extra = items[1] as HTMLElement;
+    expect(extra.querySelectorAll('.sample-title')).toHaveLength(1);
+    expect(within(extra).getByText('sanitized')).toBeTruthy();
+    // The Incident keeps its own title line next to its button above.
+    expect(items[0]?.textContent).toContain('The Incident');
+    await userEvent.click(screen.getByRole('button', { name: `Load ${title}` }));
+    expect(p.onSample).toHaveBeenCalledWith('real-x');
+  });
+
   it('[1.13] the drop state names itself in the panel and in the loaded file bar', () => {
     const { container, rerender } = render(<Loader {...props()} />);
     fireEvent.dragEnter(screen.getByRole('group', { name: 'Drop target' }));

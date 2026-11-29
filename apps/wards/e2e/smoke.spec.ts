@@ -26,6 +26,12 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
   await page.goto('/wards/');
   await expect(page.getByRole('heading', { level: 1, name: 'Wards' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load the Incident' })).toBeVisible();
+  // 1.13: each extra sample shows its title once, and the page does not scroll sideways.
+  for (const title of await page.locator('.empty-state .sample-title').allTextContents()) {
+    expect(await page.locator('.empty-state').getByText(title, { exact: false }).count(), title).toBe(1);
+  }
+  const empty = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(empty.scroll).toBeLessThanOrEqual(empty.client);
   await shot('empty');
 
   await page.getByRole('button', { name: 'Load the Incident' }).click();
