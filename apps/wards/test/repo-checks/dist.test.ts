@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ALLOWED_URLS, checkDist, checkText } from '../../tools/check-dist.mjs';
+import { ALLOWED_URLS, SAMPLE_CHUNK, checkDist, checkText } from '../../tools/check-dist.mjs';
 import { APP_ROOT } from './tree';
 
 const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'">`;
@@ -24,6 +24,14 @@ describe('[2.2, 2.4, 12.1, 12.2, 12.5] the dist scan', () => {
     expect(checkText('index.html', '<!doctype html><html><head></head></html>')).toEqual([expect.stringContaining('Content-Security-Policy')]);
     expect(checkText('index.html', `<meta http-equiv="Content-Security-Policy" content="default-src *">`)).toEqual([expect.stringContaining('lacks')]);
     expect(checkText('assets/a.css', '@font-face { src: url(/fonts/a.woff2); }')).toEqual([expect.stringContaining('not relative')]);
+  });
+
+  it('the lazy sample chunk is exempt from the node: and require( rules only', () => {
+    const code = 'x="import fs from \'node:fs\'; require(y)"';
+    expect(checkText('assets/real-t45-approval-log-CqyK_ODR.js', code)).toEqual([]);
+    expect(checkText('assets/index-CqyK_ODR.js', code).length).toBe(2);
+    expect(checkText('assets/real-t45-approval-log-CqyK_ODR.js', 'x="https://example.test/"')).toEqual([expect.stringContaining('absolute URL')]);
+    expect(SAMPLE_CHUNK.test('assets/real-t45-approval-log-CqyK_ODR.js')).toBe(true);
   });
 
   const dist = join(APP_ROOT, 'dist');

@@ -391,12 +391,12 @@ Rules for every task:
   - [x] 47.1 In `Loader.tsx`, the empty state's extra samples render one button ("Load" and the title in a `sample-title` span) and the provenance label next to it, with no repeated title line; the Incident keeps its button and line. Update the component test, check 1440x900 and 390x844, and run the Wards e2e.
     - _Requirements: 1.13, 10.1, 11.15_
 
-- [ ] 48. Every bundled sample loads through Core's loading path; the empty state and the sample button (1.16, 4.15, 1.13)
-  - [ ] 48.1 Add a test over every Bundled sample that loads it through `startLoad` and asserts its manifest format, no fallback, and at least one Recorded request; confirm it fails on the old code. Fix `startLoad` so a sample is read with Core's `loadSampleText`. Add a Playwright step that clicks "Load Real session: ..." on the start screen and sees its requests.
+- [x] 48. Every bundled sample loads through Core's loading path; the empty state and the sample button (1.16, 4.15, 1.13)
+  - [x] 48.1 Add a test over every Bundled sample that loads it through `startLoad` and asserts its manifest format, no fallback, and at least one Recorded request; confirm it fails on the old code. Fix `startLoad` so a sample is read with Core's `loadSampleText`. Add a Playwright step that clicks "Load Real session: ..." on the start screen and sees its requests.
     - _Requirements: 1.16, 1.12_
-  - [ ] 48.2 Show "No recorded requests in this session." once in the empty Results state.
+  - [x] 48.2 Show "No recorded requests in this session." once in the empty Results state.
     - _Requirements: 4.15_
-  - [ ] 48.3 Make the extra sample's quiet button read as a control at rest (visible border) and align "Load" with the first line of the title at 390 px; title still shown once. Check 1440x900 and 390x844.
+  - [x] 48.3 Make the extra sample's quiet button read as a control at rest (visible border) and align "Load" with the first line of the title at 390 px; title still shown once. Check 1440x900 and 390x844.
     - _Requirements: 1.13, 11.15_
 
 ## Notes

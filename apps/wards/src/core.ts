@@ -10,6 +10,7 @@ export {
   evaluate,
   formatRules,
   loadLog,
+  loadSampleText,
   lookupCheckedShape,
   parsePermissions,
   ruleKey,

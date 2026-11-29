@@ -151,7 +151,7 @@ describe('results pipeline with real Core', () => {
     await loaded();
     expect(tableRows()).toEqual([]);
     expect(document.querySelector('#strip')?.hasAttribute('hidden')).toBe(true);
-    expect(within(document.getElementById('results') as HTMLElement).getAllByText('No recorded requests in this session.').length).toBeGreaterThan(0);
+    expect(within(document.getElementById('results') as HTMLElement).getAllByText('No recorded requests in this session.')).toHaveLength(1);
   });
 
   it('[8.4] a refused file reads "file refused" in every row of that side and is not a deny', async () => {

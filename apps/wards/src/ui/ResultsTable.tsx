@@ -18,7 +18,6 @@ export const HEADLESS_CAPTION =
 // The band after the Divergence point (7.4). Its first words are the strip's label, `outcome unknown from here`.
 export const BAND_LABEL = 'Outcome unknown from here';
 export const BAND_TAIL = ': the run would have changed';
-export const NO_REQUESTS_TEXT = 'No recorded requests in this session.';
 
 // The summary, the caption while Headless is on, and a real table with one row per recorded request (4.1).
 export function ResultsTable({ view, headless, lead }: ResultsTableProps) {
@@ -43,7 +42,6 @@ export function ResultsTable({ view, headless, lead }: ResultsTableProps) {
       <Summary summary={view.summary} hasPoint={point !== null} />
       {lead}
       {headless ? <p class="headless-caption">{HEADLESS_CAPTION}</p> : null}
-      {rows.length === 0 ? <p class="no-requests">{NO_REQUESTS_TEXT}</p> : null}
       <table class="results-table" role="table" aria-label="Verdicts for each recorded request">
         <thead>
           <tr role="row">

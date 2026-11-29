@@ -22,14 +22,20 @@ function files(dir) {
   return out;
 }
 
+// The lazy chunk of Core's real sample (`assets/real-<id>-<hash>.js`). It is recorded session text, and a real session of
+// this repository holds source code that mentions `node:` imports and `require(`. Those two rules look for code, so they
+// do not apply to it. The URL and CDN rules still do.
+export const SAMPLE_CHUNK = /^assets\/real-[a-z0-9-]+-[A-Za-z0-9_-]+\.js$/;
+
 // The problems of one file's text. `name` is relative to the dist folder.
 export function checkText(name, text) {
   const problems = [];
   const add = (why) => problems.push(`${name}: ${why}`);
   for (const url of text.match(URL_RE) ?? []) if (!ALLOWED_URLS.includes(url)) add(`absolute URL ${url.slice(0, 60)}`);
   if (CDN.test(text)) add('mentions a CDN host');
-  if (/(?:from|import\s*\(|require\s*\()\s*["']node:/.test(text)) add('imports a node: module');
-  if (/\brequire\s*\(/.test(text)) add('calls require(');
+  const sampleData = SAMPLE_CHUNK.test(name);
+  if (!sampleData && /(?:from|import\s*\(|require\s*\()\s*["']node:/.test(text)) add('imports a node: module');
+  if (!sampleData && /\brequire\s*\(/.test(text)) add('calls require(');
   if (name.endsWith('.html')) {
     for (const m of text.matchAll(/\b(src|href|action|poster)\s*=\s*(["'])(.*?)\2/g)) {
       const value = m[3];

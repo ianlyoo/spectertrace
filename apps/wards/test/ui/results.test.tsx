@@ -180,9 +180,10 @@ describe('ResultsTable', () => {
     expect(container.querySelector('.band')).toBeNull();
   });
 
-  it('[4.15] zero rows: a message that says so, a table with no rows and no point', () => {
+  it('[4.15] zero rows: the message once (the summary), a table with no rows and no point', () => {
     const { container } = render(<ResultsTable view={viewOf([])} headless={false} />);
-    expect(container.querySelector('.no-requests')?.textContent).toBe('No recorded requests in this session.');
+    expect(container.querySelector('.no-requests')).toBeNull();
+    expect(container.textContent?.split('No recorded requests in this session.').length).toBe(2);
     expect(container.querySelectorAll('tbody tr')).toHaveLength(0);
     expect(container.querySelector('.point-text, .band')).toBeNull();
   });

@@ -147,3 +147,21 @@ test('the Incident loads, fits the page, and the point is the README edit in bot
 
   expect(problems).toEqual([]);
 });
+
+test('the real session loads from the start screen and shows its requests (1.16)', async ({ page }, info) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
+  });
+  mkdirSync('test-results/screens', { recursive: true });
+  await page.goto('/wards/');
+  await page.getByRole('button', { name: /^Load Real session/ }).click();
+  const rows = page.locator('tr.result-row');
+  await expect(rows.first()).toBeVisible();
+  expect(await rows.count()).toBeGreaterThan(0);
+  await expect(page.getByText('No recorded requests in this session.')).toHaveCount(0);
+  await expect(page.getByText('matched neither format')).toHaveCount(0);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-real-session.png`, fullPage: true });
+  expect(problems).toEqual([]);
+});

@@ -1,6 +1,6 @@
 // The one place that loads a log (design 3.3, 6; 1.1 to 1.6, 1.10 to 1.12). A file and a bundled sample end in the same
 // call to Core's `loadLog`. There is no detection, adapter choice or fallback here: Core does all three.
-import { createTimeline, loadLog } from '../core';
+import { createTimeline, loadLog, loadSampleText } from '../core';
 import type { BundledSample, Format } from '../core';
 import { checkSize } from './gate';
 import type { LoadedSession } from './session';
@@ -50,7 +50,8 @@ const messageOf = (error: unknown): string => (error instanceof Error && error.m
 export async function startLoad(source: LoadSource, override: Format | null, gate: LoadGate): Promise<LoadOutcome> {
   const label = labelOf(source);
   try {
-    if (isSample(source)) return { status: 'loaded', session: sessionOf(source.text, label, override, source.id) };
+    // A lazy sample's `text` is empty: Core's `loadSampleText` is the one way to its text (1.16).
+    if (isSample(source)) return { status: 'loaded', session: sessionOf(await loadSampleText(source), label, override, source.id) };
     const size = checkSize(source.size, gate.allowLarge, gate.limit);
     if (!size.ok) return { status: 'oversize', file: label, size: size.size, limit: size.limit };
     const text = await source.text();
