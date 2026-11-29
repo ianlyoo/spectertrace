@@ -9,7 +9,7 @@ A permissions rule is normally tested by writing it and waiting for the next run
 - Landing page: https://ianlyoo.github.io/spectertrace/
 - Autopsy: https://ianlyoo.github.io/spectertrace/autopsy/
 - Wards: https://ianlyoo.github.io/spectertrace/wards/
-- Demo video: (link added at submission)
+- Demo video: https://youtu.be/XwW8_c_qY5A
 
 The site is deployed by the Pages workflow (`.github/workflows/pages.yml`) once the repository is public.
 
@@ -130,4 +130,4 @@ Built for Kiroween 2026, Skeleton Crew.
 
 ## Repository numbers
 
-Tests passing (`npm test`): core 1626, autopsy 439, wards 346, root scripts 44. Top-level tasks: replay-core 56, autopsy 45, wards 46, site 8.
+Tests passing (`npm test`): core 1626, autopsy 440, wards 347, root scripts 44. Top-level tasks: replay-core 56, autopsy 46, wards 47, site 9.
